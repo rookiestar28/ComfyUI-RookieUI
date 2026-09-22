@@ -164,6 +164,34 @@ class CurrentHostGraphContractTests(unittest.TestCase):
             )
         )
 
+    def test_supported_source_ids_allow_reference_words_but_not_private_locators(self) -> None:
+        payload = json.loads((FIXTURES / WORKFLOW_TEMPLATE_SUPPORTED_GRAPH_FIXTURE).read_text(encoding="utf-8"))
+        index = next(
+            position
+            for position, row in enumerate(payload["profiles"])
+            if row["source_kind"] == "workflow-template-package"
+        )
+        accepted = json.loads(json.dumps(payload))
+        accepted["profiles"][index]["source_id"] = "image_style_reference.json"
+        parsed = supported_graph_contract.parse_supported_graph_contract_text(json.dumps(accepted))
+        self.assertEqual(parsed.profiles[index].source_id, "image_style_reference.json")
+        for locator in ("reference.json", "reference_ComfyUI.json", "localhost_index.json"):
+            rejected = json.loads(json.dumps(payload))
+            rejected["profiles"][index]["source_id"] = locator
+            with self.subTest(locator=locator), self.assertRaisesRegex(ValueError, "content-free"):
+                supported_graph_contract.parse_supported_graph_contract_text(json.dumps(rejected))
+        # Core blueprint ids carry no suffix, so the bare checkout name must fail on its own.
+        blueprint = next(
+            position
+            for position, row in enumerate(payload["profiles"])
+            if row["source_kind"] == "core-blueprint"
+        )
+        for locator in ("reference", "Reference"):
+            rejected = json.loads(json.dumps(payload))
+            rejected["profiles"][blueprint]["source_id"] = locator
+            with self.subTest(locator=locator), self.assertRaisesRegex(ValueError, "content-free"):
+                supported_graph_contract.parse_supported_graph_contract_text(json.dumps(rejected))
+
     def test_workflow_template_candidate_mapping_matches_manifest_and_profile_graph(self) -> None:
         contract = supported_graph_contract.load_supported_graph_contract(
             FIXTURES / WORKFLOW_TEMPLATE_SUPPORTED_GRAPH_FIXTURE

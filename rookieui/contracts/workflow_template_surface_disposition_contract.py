@@ -96,7 +96,14 @@ class SurfaceDispositionEntry:
         if not isinstance(self.id, str) or not _SURFACE_PATTERN.fullmatch(self.id):
             raise ValueError("surface id must be a content-free logical identifier.")
         lowered = self.id.lower()
-        if "reference" in lowered or "localhost" in lowered or "://" in self.id:
+        # IMPORTANT: path separators are already impossible here; only a leading "reference"
+        # token can stand for the private checkout. Upstream names like "style_reference" are ids.
+        if (
+            lowered == "reference"
+            or lowered.startswith(("reference.", "reference_", "reference-"))
+            or "localhost" in lowered
+            or "://" in self.id
+        ):
             raise ValueError("surface id must not contain a path, URL, or private locator.")
         if self.change_kind not in _CHANGE_KINDS:
             raise ValueError("surface change_kind is invalid.")

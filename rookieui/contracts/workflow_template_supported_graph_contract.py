@@ -150,7 +150,9 @@ def _require_source_id(value: object, context: str) -> str:
     lowered = source_id.lower()
     if (
         any(character in source_id for character in ("/", "\\", ":", "\x00"))
-        or "reference" in lowered
+        # Separators are rejected above, so only a leading token can name the private checkout.
+        or lowered == "reference"
+        or lowered.startswith(("reference.", "reference_", "reference-"))
         or "localhost" in lowered
         or "://" in source_id
     ):

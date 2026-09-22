@@ -207,6 +207,16 @@ class WorkflowTemplateSurfaceDispositionContractTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     contract_module.parse_surface_disposition_contract(payload)
 
+    def test_reference_words_are_surface_ids_but_private_locators_fail(self) -> None:
+        entry = contract_module.load_surface_disposition_contract().entries[0]
+        # Upstream gallery names such as style or multiframe references are ordinary ids.
+        for surface in ("api_recraft_v4_style_reference", "video_minimax_h3_multiframe_reference"):
+            with self.subTest(surface=surface):
+                self.assertEqual(replace(entry, id=surface).id, surface)
+        for locator in ("reference", "reference.ComfyUI", "reference_ComfyUI", "localhost_index"):
+            with self.subTest(locator=locator), self.assertRaises(ValueError):
+                replace(entry, id=locator)
+
     def test_contract_dataclasses_are_frozen(self) -> None:
         contract = contract_module.load_surface_disposition_contract()
         with self.assertRaises(AttributeError):
