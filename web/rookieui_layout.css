@@ -782,6 +782,39 @@
   line-height: 14px;
 }
 
+/* The picture of a reference, whole and centred. An empty frame shows the image sign. */
+.rookieui-shell__reference-preview {
+  position: relative;
+  flex: none;
+  height: 160px;
+  border-radius: var(--rookieui-radius-plate);
+  background: var(--rookieui-bg-input);
+  box-shadow: var(--rookieui-shadow-well);
+}
+
+.rookieui-shell__reference-preview > * {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+
+.rookieui-shell__reference-preview > svg {
+  width: 24px;
+  height: 24px;
+  color: var(--rookieui-text-muted);
+}
+
+.rookieui-shell__reference-preview > canvas {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.rookieui-shell__reference-preview:not([data-filled]) > canvas,
+.rookieui-shell__reference-preview[data-filled] > svg {
+  display: none;
+}
+
 .rookieui-shell__reference-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

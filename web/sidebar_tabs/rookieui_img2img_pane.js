@@ -32,7 +32,7 @@ import {
 import { createImg2ImgController } from "./img2img/rookieui_img2img_controller.js";
 import { createImg2ImgLifecycle } from "./img2img/rookieui_img2img_lifecycle.js";
 import { appendQwen21EditControls, promoteQwen21Reference } from "./img2img/rookieui_qwen21_edit_controls.js";
-import { appendImageEditReferenceCard } from "./img2img/rookieui_image_edit_reference_card.js";
+import { appendImageEditReferenceCard, createCardPreview } from "./img2img/rookieui_image_edit_reference_card.js";
 
 export function buildImg2ImgPane(parent, bootstrapState, formRegistry, context) {
   const {
@@ -1483,6 +1483,8 @@ export function buildImg2ImgPane(parent, bootstrapState, formRegistry, context) 
           "Uses the source image canvas and Image Asset field above.",
           "rookieui-img2img-reference-status-1",
         );
+        const primaryReferencePreview = createCardPreview(primaryReferenceCard, primaryReferenceStatus, 1,
+          elements.imageAsset, elements.imageData, img2imgLifecycle);
         const createAdditionalReferenceSlot = (slotNumber, assetInput, dataInput) => appendImageEditReferenceCard({
           slotNumber, assetInput, dataInput, grid: referenceGrid, lifecycle: img2imgLifecycle,
           createField, createInput, createActionButton, appendTextElement, syncBoundControls,
@@ -1526,6 +1528,7 @@ export function buildImg2ImgPane(parent, bootstrapState, formRegistry, context) 
                 : sourceData
                   ? "Uploaded source image is ready as Reference 1."
                   : "Reference 1 uses the source image canvas and Image Asset field above.";
+              primaryReferencePreview.sync();
             },
           },
           referenceSlotTwo,

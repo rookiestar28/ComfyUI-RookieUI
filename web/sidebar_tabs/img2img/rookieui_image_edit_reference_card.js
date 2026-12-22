@@ -1,3 +1,22 @@
+import { createPreviewQueue, createReferencePreview } from "./rookieui_reference_preview.js";
+
+// One decode queue per pane; the pane's lifecycle is what its cards share.
+const paneQueues = new WeakMap();
+
+/** The preview of one card, in front of `anchor`. A typed asset name shows the empty frame, as the status says. */
+export function createCardPreview(card, anchor, slotNumber, assetInput, dataInput, lifecycle) {
+  if (!paneQueues.has(lifecycle)) paneQueues.set(lifecycle, createPreviewQueue());
+  const preview = createReferencePreview({
+    title: `Reference ${slotNumber}`,
+    readValue: () => (String(assetInput.value ?? "").trim() ? "" : dataInput.value),
+    isVisible: () => !card.hidden,
+    queue: paneQueues.get(lifecycle),
+  });
+  card.insertBefore(preview.frame, anchor);
+  lifecycle.own?.(preview);
+  return preview;
+}
+
 export function appendImageEditReferenceCard({
   slotNumber, assetInput, dataInput, grid, lifecycle, createField, createInput,
   createActionButton, appendTextElement, syncBoundControls, statusNode,
@@ -44,6 +63,7 @@ export function appendImageEditReferenceCard({
   fileInput.hidden = true;
   fileInput.tabIndex = -1;
   card.appendChild(fileInput);
+  const preview = createCardPreview(card, assetInput, slotNumber, assetInput, dataInput, lifecycle);
   const updateStatus = () => {
     const assetValue = String(assetInput.value ?? "").trim();
     const dataValue = String(dataInput.value ?? "").trim();
@@ -51,6 +71,7 @@ export function appendImageEditReferenceCard({
       ? `Asset: ${assetValue}`
       : dataValue ? "Uploaded reference image ready." : "No additional reference selected.";
     clearButton.disabled = !assetValue && !dataValue;
+    preview.sync();
   };
   assetInput.__syncBinding = updateStatus;
   dataInput.__syncBinding = updateStatus;

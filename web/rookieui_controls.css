@@ -44,7 +44,8 @@
   line-height: 18px;
 }
 
-.rookieui-shell :is(img, video) {
+.rookieui-shell :is(img, video),
+.rookieui-shell__reference-preview > canvas {
   outline: 1px solid var(--rookieui-media-edge);
   outline-offset: -1px;
 }
