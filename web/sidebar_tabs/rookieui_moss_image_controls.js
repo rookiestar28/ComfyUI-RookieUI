@@ -41,6 +41,11 @@ export function createMossImageController({ elements, form, submitButton, profil
     "templateLoraTriggerWord", "loraName", "loraStrengthModel", "loraStrengthClip", "hiresEnabled",
     "hiresScale", "hiresScaleSlider", "hiresSteps", "hiresStepsSlider", "hiresDenoise", "hiresDenoiseSlider",
     "hiresUpscaleMethod", "adetailer", "controlnetUnits"];
+  // IMPORTANT: the panes recompute these after every profile change, before this runs. Writing the saved
+  // state back on leaving MOSS would undo that and leave them disabled. Clip Skip is not listed: its owner
+  // always enables it, so restoring it gives the same value.
+  const ownedByPane = ["shift", "fluxGuidance", "promptEnhancementEnabled", "templateLoraName",
+    "templateLoraEnabled", "templateLoraStrength", "templateLoraTriggerWord"].map(key => elements[key]);
   const roleControls = [["checkpoint", "diffusion_models"], ["textEncoder", "text_encoders"], ["vae", "vae"]];
   const valuesFor = role => inventory.catalog?.categories?.[role]?.items ?? inventory[role] ?? [];
   const layoutController = elements.mossLayoutState ? createMossLayoutEditor({ container: field, elements,
@@ -79,7 +84,7 @@ export function createMossImageController({ elements, form, submitButton, profil
     });
     unsupported.forEach(input => {
       if (active) {
-        if (!disabledBefore.has(input)) disabledBefore.set(input, input.disabled);
+        if (!disabledBefore.has(input) && !ownedByPane.includes(input)) disabledBefore.set(input, input.disabled);
         input.disabled = true;
       } else if (disabledBefore.has(input)) {
         input.disabled = disabledBefore.get(input);
