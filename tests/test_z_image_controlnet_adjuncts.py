@@ -113,7 +113,7 @@ class ZImageTurboCombinationTests(_Base):
         for scope, lora, mask in itertools.product(SCOPES, (False, True), (False, True)):
             first_patched, second_patched = SCOPES[scope]
             with self.subTest(scope=scope, lora=lora, mask=mask):
-                prompt = f"synthetic <lora:{LORA}:0.8>" if lora else "synthetic"
+                prompt = f"synthetic <lora:{LORA}.safetensors:0.8>" if lora else "synthetic"
                 workflow = self.graph(prompt=prompt, controlnet_units=[_unit(mask=mask, hr_option=scope)], **HIRES)
                 first = _sampler(workflow, "EmptySD3LatentImage")
                 second = _sampler(workflow, "LatentUpscaleBy")
@@ -215,7 +215,8 @@ class ZImageTurboCombinationTests(_Base):
 
 class Qwen34bPairingTests(unittest.TestCase):
     def test_a_file_named_qwen3_4b_is_paired_before_any_other_qwen_file(self) -> None:
-        for profile in ("z_image", "z_image_turbo", "klein_4b", "klein_4b_distilled"):
+        # klein_4b_distilled is deferred (CURRENT_HOST_DEFERRED_PROFILE_IDS): it is not offered and has no hints.
+        for profile in ("z_image", "z_image_turbo", "klein_4b"):
             with self.subTest(profile=profile):
                 def paired(*names: str, profile: str = profile) -> str:
                     inventory = ModelInventorySnapshot(source="host", text_encoders=list(names))

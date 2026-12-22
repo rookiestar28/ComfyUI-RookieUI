@@ -191,9 +191,12 @@ class ProfileSupportMatrixTests(_Base):
 
     def test_every_refusal_text_fits_in_120_characters(self) -> None:
         everything = {key: value for extra in FEATURES.values() for key, value in extra.items()}
+        # Z-Image Turbo takes all three at once, so it is asked for what it still refuses: a second unit.
+        second_unit = {**everything, "controlnet_units": [CONTROLNET_UNIT, CONTROLNET_UNIT]}
         for entry in self.entries:
             for surface in self._surfaces(entry):
-                message = _refusal(lambda: self.normalize(entry.id, surface, **everything))
+                extra = second_unit if entry.id == "z_image_turbo" else everything
+                message = _refusal(lambda: self.normalize(entry.id, surface, **extra))
                 with self.subTest(profile=entry.id, surface=surface):
                     if entry.id not in SD_PROFILES:
                         self.assertIsNotNone(message)
