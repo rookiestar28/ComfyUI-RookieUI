@@ -274,22 +274,26 @@ describe("createImg2ImgMaskCanvasEditor", () => {
       },
       allowJsdomCanvas: true,
     });
-    const keys = ["fill", "erase", "invert", "clear"].map(
-      (name) => document.getElementById(`mask-editor-keys-${name}-selection`),
-    );
-    const off = () => keys.map((key) => key.disabled);
+    const key = (name) => document.getElementById(`mask-editor-keys-${name}`);
+    const keys = [
+      "fill-selection", "erase-selection", "invert-selection", "clear-selection",
+      "nudge-left", "nudge-right", "nudge-up", "nudge-down",
+    ].map(key);
+    const off = () => keys.filter((button) => button.disabled).length;
     const rect = { x: 12, y: 10, width: 48, height: 36 };
 
-    expect(off()).toEqual([true, true, true, true]);
+    expect(off()).toBe(8);
     await editor.refreshFromInputs();
     editor.setSelectionRect(rect);
-    expect(off()).toEqual([false, false, false, false]);
-    keys[3].click();
-    expect(off()).toEqual([true, true, true, true]);
+    expect(off()).toBe(0);
+    key("clear-selection").focus();
+    key("clear-selection").click();
+    expect(off()).toBe(8);
+    expect(document.activeElement).toBe(key("tool-select"));
     editor.setSelectionRect(rect);
     imageDataInput.value = "data:image/png;base64,another";
     await editor.refreshFromInputs();
-    expect(off()).toEqual([true, true, true, true]);
+    expect(off()).toBe(8);
   });
 
   test("keeps Opacity and Zoom slider position synchronized with numeric defaults at mount", () => {

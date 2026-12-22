@@ -304,8 +304,11 @@ export function createImg2ImgMaskCanvasEditor({
   const updateSelectionBox = () => {
     const selection = state.selection;
     const selected = Boolean(selection && selection.width > 0 && selection.height > 0);
-    // Off without a selection, as drawn. The nudge keys stay: requireSelection tells what they need.
-    [fillSelectionButton, eraseSelectionButton, invertSelectionButton, clearSelectionButton].forEach((button) => {
+    // The eight keys that act on the selection box are off without one, as drawn.
+    [
+      fillSelectionButton, eraseSelectionButton, invertSelectionButton, clearSelectionButton,
+      nudgeLeftButton, nudgeRightButton, nudgeUpButton, nudgeDownButton,
+    ].forEach((button) => {
       button.disabled = !selected;
     });
     if (!selected) {
@@ -869,6 +872,8 @@ export function createImg2ImgMaskCanvasEditor({
   nudgeUpButton.addEventListener("click", () => nudgeSelection(0, -8));
   nudgeDownButton.addEventListener("click", () => nudgeSelection(0, 8));
   clearSelectionButton.addEventListener("click", () => {
+    // The key is about to be disabled: a focus it holds goes on to the tool that makes the next selection.
+    if (document.activeElement === clearSelectionButton) selectButton.focus();
     clearSelection();
     updateStatus("Selection cleared.");
   });
