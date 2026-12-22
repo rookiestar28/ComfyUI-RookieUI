@@ -13,6 +13,7 @@ const SD = ["sd15", "sdxl", "pony", "illustrious", "noob"];
 const HIRES_AND_ADETAILER = ["anima", "z_image", "hidream_i1_fast", "hidream_i1_full", "hidream_i1_dev_fp8"];
 const PRESETS = ["sd15", "flux", "z_image", "z_image_turbo", "qwen_image_edit"];
 const MODEL = "synthetic_canny.safetensors";
+const HISTORY_JOB = { id: "job-1", status: "completed", reusable_outputs: ["history-image.png"] };
 
 const preset = (id) => ({
   id, title: id, profile: id, checkpoint_name: "model.safetensors", vae_name: "Automatic",
@@ -52,8 +53,9 @@ function createBootstrapState(sent) {
         mode_scopes: ["txt2img"], value_input_mode: "int_csv",
       }])),
     },
-    queue: { queue_remaining: 0, jobs: [] },
-    fetchQueueRequest: async () => ({ ok: true, data: { queue_remaining: 0, jobs: [] } }),
+    queue: { queue_remaining: 0, jobs: [HISTORY_JOB] },
+    fetchQueueRequest: async () => ({ ok: true, data: { queue_remaining: 0, jobs: [HISTORY_JOB] } }),
+    inspectPngInfoRequest: async () => ({ ok: true, data: inspected }),
     submitTxt2ImgRequest: submit("txt2img"),
     submitImg2ImgRequest: submit("img2img"),
   };
@@ -69,12 +71,16 @@ const setChecked = (id, checked) => change(id, (node) => { node.checked = checke
 const setValue = (id, value) => change(id, (node) => { node.value = value; });
 const greyed = (id) => element(id).matches(":disabled");
 
-const SWITCHES = [
-  "rookieui-hires-enabled", "rookieui-txt2img-adetailer-enabled", "rookieui-txt2img-controlnet-enabled-0",
+// Hires, ADetailer and ControlNet, in that order.
+const switchIds = (surface) => [
+  surface === "txt2img" ? "rookieui-hires-enabled" : "rookieui-img2img-hires-enabled",
+  `rookieui-${surface}-adetailer-enabled`,
+  `rookieui-${surface}-controlnet-enabled-0`,
 ];
-const switchStates = () => SWITCHES.map((id) => element(id).checked);
-const greyStates = () => SWITCHES.map(greyed);
+const switchStates = (surface = "txt2img") => switchIds(surface).map((id) => element(id).checked);
+const greyStates = (surface = "txt2img") => switchIds(surface).map(greyed);
 
+let inspected;
 let sent;
 let container;
 let dispose;
@@ -95,13 +101,42 @@ const features = (payload) => ({
   controlnet: payload.controlnet_units.filter((unit) => unit.enabled !== false).length,
 });
 
-function turnEverythingOn() {
-  setChecked("rookieui-hires-enabled", true);
-  setValue("rookieui-hires-scale", "1.8");
-  setChecked("rookieui-txt2img-adetailer-enabled", true);
-  setValue("rookieui-txt2img-adetailer-prompt-0", "repair eyes");
-  setChecked("rookieui-txt2img-controlnet-enabled-0", true);
-  setValue("rookieui-txt2img-controlnet-model-0", MODEL);
+function turnEverythingOn(surface = "txt2img") {
+  const [hires, adetailer, controlnet] = switchIds(surface);
+  setChecked(hires, true);
+  setValue(hires.replace("-enabled", "-scale"), "1.8");
+  setChecked(adetailer, true);
+  setValue(`rookieui-${surface}-adetailer-prompt-0`, "repair eyes");
+  setChecked(controlnet, true);
+  setValue(`rookieui-${surface}-controlnet-model-0`, MODEL);
+}
+
+function setUpTarget(surface) {
+  setChecked(`rookieui-${surface}-adetailer-enabled`, true);
+  setValue(`rookieui-${surface}-adetailer-prompt-0`, "keep me");
+  setChecked(`rookieui-${surface}-controlnet-enabled-0`, true);
+}
+
+const setupOf = (surface) => [
+  element(`rookieui-${surface}-adetailer-enabled`).checked,
+  element(`rookieui-${surface}-adetailer-prompt-0`).value,
+  element(`rookieui-${surface}-controlnet-enabled-0`).checked,
+];
+
+// The inspector's answer arrives through PNG Info's own preview hand-off; Apply is its own button.
+async function applyPngInfo(target, payload) {
+  inspected = {
+    source_type: "a1111", apply_targets: ["txt2img", "img2img"], target_form: "txt2img",
+    payload, unsupported_fields: [], warnings: [],
+  };
+  element("rookieui-tab-pnginfo").click();
+  document.dispatchEvent(new CustomEvent("rookieui:pnginfo:preview-handoff", {
+    cancelable: true, detail: { image_data: "data:image/png;base64,ZmFrZQ==" },
+  }));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const button = element(`rookieui-pnginfo-apply-${target}`);
+  expect(button.disabled).toBe(false);
+  button.click();
 }
 
 beforeEach(() => {
@@ -162,9 +197,7 @@ describe("payload rule", () => {
 
 describe("imports and remembered switches", () => {
   function setUpTxt2ImgTarget() {
-    setChecked("rookieui-txt2img-adetailer-enabled", true);
-    setValue("rookieui-txt2img-adetailer-prompt-0", "keep me");
-    setChecked("rookieui-txt2img-controlnet-enabled-0", true);
+    setUpTarget("txt2img");
     element("rookieui-tab-img2img").click();
   }
 
@@ -173,12 +206,6 @@ describe("imports and remembered switches", () => {
     element("rookieui-img2img-apply-action-target").click();
   }
 
-  const targetSetup = () => [
-    element("rookieui-txt2img-adetailer-enabled").checked,
-    element("rookieui-txt2img-adetailer-prompt-0").value,
-    element("rookieui-txt2img-controlnet-enabled-0").checked,
-  ];
-
   test("a send from a model without a feature leaves the target setup alone", () => {
     mount();
     setUpTxt2ImgTarget();
@@ -186,7 +213,66 @@ describe("imports and remembered switches", () => {
 
     sendToTxt2Img();
 
-    expect(targetSetup()).toEqual([true, "keep me", true]);
+    expect(setupOf("txt2img")).toEqual([true, "keep me", true]);
+  });
+
+  test.each([
+    ["txt2img", "rookieui-preset", "rookieui-prompt"],
+    ["img2img", "rookieui-img2img-preset", "rookieui-img2img-prompt"],
+  ])("PNG Info from a model without a feature leaves the %s setup alone", async (target, presetId, promptId) => {
+    mount();
+    setUpTarget(target);
+
+    await applyPngInfo(target, {
+      profile: "flux", prompt: "from metadata", hires_enabled: false, adetailer: {}, controlnet_units: [],
+    });
+
+    expect(element(promptId).value).toBe("from metadata");
+    expect(greyed(`rookieui-${target}-adetailer-enabled`)).toBe(true);
+    setValue(presetId, "sd15");
+    expect(setupOf(target)).toEqual([true, "keep me", true]);
+  });
+
+  test("an edit payload from PNG Info keeps the Txt2Img model and setup", async () => {
+    mount();
+    setUpTarget("txt2img");
+    const shift = element("rookieui-shift").value;
+
+    await applyPngInfo("txt2img", {
+      profile: "qwen_image_edit", prompt: "from metadata", shift: 9,
+      hires_enabled: false, adetailer: {}, controlnet_units: [],
+    });
+
+    expect(element("rookieui-profile").value).toBe("sd15");
+    expect(element("rookieui-preset").value).toBe("sd15");
+    expect(element("rookieui-shift").value).toBe(shift);
+    expect(element("rookieui-prompt").value).toBe("from metadata");
+    expect(setupOf("txt2img")).toEqual([true, "keep me", true]);
+  });
+
+  // History reaches Img2Img only; no control sends a history entry to Txt2Img.
+  test("a history image leaves the Img2Img setup alone", () => {
+    mount();
+    setUpTarget("img2img");
+
+    element("rookieui-tab-queue").click();
+    element("rookieui-reuse-img2img-0").click();
+
+    expect(element("rookieui-image-asset").value).toBe("history-image.png");
+    expect(setupOf("img2img")).toEqual([true, "keep me", true]);
+  });
+
+  test.each([
+    [{ hires_enabled: false }, [false, true, true]],
+    [{ adetailer: { enabled: false }, controlnet_units: [] }, [true, false, false]],
+  ])("a payload value replaces the remembered switch: %o", async (values, expected) => {
+    mount();
+    turnEverythingOn();
+    setValue("rookieui-preset", "flux");
+
+    await applyPngInfo("txt2img", { profile: "sd15", ...values });
+
+    expect(switchStates()).toEqual(expected);
   });
 
   test("a send from a model with the feature replaces the target setup", () => {
@@ -235,6 +321,28 @@ describe("greyed sections", () => {
     expect(element("rookieui-txt2img-adetailer-prompt-0").value).toBe("repair eyes");
     expect(element("rookieui-hires-scale").value).toBe("1.8");
     expect(features(await generate())).toEqual({ hires: true, adetailer: true, controlnet: 1 });
+  });
+
+  test("Img2Img greys them on an edit model, sends nothing and gives everything back", async () => {
+    mount();
+    element("rookieui-tab-img2img").click();
+    setValue("rookieui-image-asset", "source.png");
+    turnEverythingOn("img2img");
+
+    setValue("rookieui-img2img-preset", "qwen_image_edit");
+
+    expect(greyStates("img2img")).toEqual([true, true, true]);
+    expect(switchStates("img2img")).toEqual([false, false, false]);
+    expect(greyed("rookieui-img2img-adetailer-prompt-0")).toBe(true);
+    expect(features(await generate("img2img"))).toEqual({ hires: false, adetailer: false, controlnet: 0 });
+
+    setValue("rookieui-img2img-preset", "sd15");
+
+    expect(greyStates("img2img")).toEqual([false, false, false]);
+    expect(switchStates("img2img")).toEqual([true, true, true]);
+    expect(element("rookieui-img2img-adetailer-prompt-0").value).toBe("repair eyes");
+    expect(element("rookieui-img2img-hires-scale").value).toBe("1.8");
+    expect(features(await generate("img2img"))).toEqual({ hires: true, adetailer: true, controlnet: 1 });
   });
 
   test("an ADetailer unit's own ControlNet is greyed where only ADetailer is taken", () => {
