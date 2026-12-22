@@ -299,13 +299,14 @@ describe("sidebar design tokens", () => {
     const imported = Array.from(readCss("rookieui.css").matchAll(/url\("\.\/([a-z_]+\.css)"\)/g), (match) => match[1]);
     expect(imported).toEqual([
       TOKEN_FILE, "rookieui_shell_foundation.css", "rookieui_controls.css", "rookieui_panes.css",
-      "rookieui_controlnet.css",
+      "rookieui_controlnet.css", "rookieui_layout.css", "rookieui_feature_panels.css",
     ]);
     const extension = readFileSync(join(WEB, "rookieui_extension.js"), "utf8");
     const ids = Array.from(extension.matchAll(/\["(rookieui-styles[a-z-]*)", "/g), (match) => match[1]);
     expect(ids).toEqual([
       "rookieui-styles-tokens", "rookieui-styles", "rookieui-styles-foundation", "rookieui-styles-controls",
-      "rookieui-styles-panes", "rookieui-styles-controlnet",
+      "rookieui-styles-panes", "rookieui-styles-controlnet", "rookieui-styles-layout",
+      "rookieui-styles-feature-panels",
     ]);
   });
 });

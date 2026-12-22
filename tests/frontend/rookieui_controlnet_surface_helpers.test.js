@@ -83,6 +83,9 @@ describe("ControlNet preview surface helpers", () => {
   });
 });
 
+// An icon is a drawn SVG that carries its name; a host holds exactly one.
+const drawnIcons = (host) => Array.from(host.querySelectorAll("svg"), (svg) => svg.getAttribute("data-icon"));
+
 describe("ControlNet preprocessor surface helpers", () => {
   test("syncs run-preprocessor visibility and busy state", () => {
     const button = document.createElement("button");
@@ -99,7 +102,7 @@ describe("ControlNet preprocessor surface helpers", () => {
     expect(button.hidden).toBe(true);
     expect(button.disabled).toBe(true);
     expect(button.dataset.running).toBe("false");
-    expect(icon.textContent).toBe(RUN_PREPROCESSOR_ICON);
+    expect(drawnIcons(icon)).toEqual([RUN_PREPROCESSOR_ICON]);
 
     row.imageData.value = "data:image/png;base64,aW1hZ2U=";
     syncRunPreprocessorVisibility(row, true);
@@ -113,6 +116,6 @@ describe("ControlNet preprocessor surface helpers", () => {
     expect(button.disabled).toBe(true);
     expect(button.dataset.running).toBe("true");
     expect(button.getAttribute("aria-busy")).toBe("true");
-    expect(icon.textContent).toBe(RUN_PREPROCESSOR_BUSY_ICON);
+    expect(drawnIcons(icon)).toEqual([RUN_PREPROCESSOR_BUSY_ICON]);
   });
 });

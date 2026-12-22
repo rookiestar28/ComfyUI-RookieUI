@@ -662,7 +662,7 @@ describe("prompt workbench shell", () => {
     document.getElementById("inline-language-workbench-language-option-zh-TW").click();
     await flushPromises();
 
-    expect(document.getElementById("inline-language-workbench-inline-language")?.textContent).toBe("zh-TW / 正向");
+    expect(document.getElementById("inline-language-workbench-inline-language")?.textContent).toBe("ZH-TW / 正向");
     expect(document.getElementById("inline-language-workbench-assist-language")?.value).toBe("zh-TW");
     expect(bootstrapState.updatePromptWorkbenchConfigRequest).toHaveBeenCalledWith(
       expect.objectContaining({ language: "zh-TW" }),
@@ -725,8 +725,8 @@ describe("prompt workbench shell", () => {
     document.getElementById("global-language-prompt-workbench-language-option-zh-TW").click();
     await flushPromises();
 
-    expect(document.getElementById("global-language-prompt-workbench-inline-language")?.textContent).toBe("zh-TW / 正向");
-    expect(document.getElementById("global-language-negative-workbench-inline-language")?.textContent).toBe("zh-TW / 反向");
+    expect(document.getElementById("global-language-prompt-workbench-inline-language")?.textContent).toBe("ZH-TW / 正向");
+    expect(document.getElementById("global-language-negative-workbench-inline-language")?.textContent).toBe("ZH-TW / 反向");
     expect(document.getElementById("global-language-prompt-workbench-inline-keyword-input")?.getAttribute("placeholder")).toBe(
       "請輸入新關鍵詞",
     );
@@ -804,7 +804,7 @@ describe("prompt workbench shell", () => {
     document.getElementById("language-pack-workbench-inline-language").click();
     document.getElementById("language-pack-workbench-language-option-ja").click();
     await flushPromises();
-    expect(document.getElementById("language-pack-workbench-inline-language")?.textContent).toBe("ja / プロンプト");
+    expect(document.getElementById("language-pack-workbench-inline-language")?.textContent).toBe("JA / プロンプト");
     expect(parent.querySelector(".rookieui-shell__prompt-workbench-title")?.textContent).toBe("プロンプトワークベンチ");
     expect(document.getElementById("language-pack-workbench-inline-keyword-input")?.getAttribute("placeholder")).toBe(
       "新しいキーワードを入力",
@@ -987,7 +987,7 @@ describe("prompt workbench shell", () => {
     await shellApi.openWorkbench();
     await flushPromises();
 
-    expect(document.getElementById("inline-language-alias-workbench-inline-language")?.textContent).toBe("zh-TW / 正向");
+    expect(document.getElementById("inline-language-alias-workbench-inline-language")?.textContent).toBe("ZH-TW / 正向");
     document.getElementById("inline-language-alias-workbench-inline-language").click();
     await flushPromises();
     expect(
@@ -1227,7 +1227,7 @@ describe("prompt workbench shell", () => {
 
     selector.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     await flushPromises();
-    expect(document.getElementById("inline-language-keyboard-workbench-inline-language")?.textContent).toBe("zh-TW / 正向");
+    expect(document.getElementById("inline-language-keyboard-workbench-inline-language")?.textContent).toBe("ZH-TW / 正向");
     expect(selector?.hidden).toBe(true);
     expect(document.activeElement).toBe(languageButton);
   });

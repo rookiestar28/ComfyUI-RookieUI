@@ -62,7 +62,7 @@ for (const { theme, ink, well, heroInk } of THEMES) {
       return [Math.round(inner.left - outer.left), Math.round(inner.top - outer.top)];
     });
     expect(inset).toEqual([16, 16]);
-    expect(await computed(page.locator("#rookieui-advanced-controls"), "borderRadius")).toBe("8px");
+    expect(await computed(page.locator("#rookieui-advanced-controls"), "borderRadius")).toBe("12px");
     expect(await computed(page.locator("select.rookieui-shell__select").first(), "height")).toBe("32px");
     expect(await computed(prompt, "fontSize")).toBe("13px");
     expect(await computed(page.locator("#rookieui-steps-slider"), "height")).toBe("6px");

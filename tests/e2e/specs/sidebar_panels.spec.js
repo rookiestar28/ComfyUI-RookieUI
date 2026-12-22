@@ -25,6 +25,8 @@ async function thumb(page, at) {
 }
 
 async function drag(page, from, to) {
+  // The unit lies below the viewport of this page, where the mouse does not reach.
+  await page.locator(`${UNIT}-panel-0 .rookieui-shell__controlnet-timestep-sliders`).scrollIntoViewIfNeeded();
   const start = await thumb(page, from);
   const end = await thumb(page, to);
   await page.mouse.move(start.x, start.y);
