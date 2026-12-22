@@ -826,6 +826,12 @@
   gap: 8px;
 }
 
+/* One line each, "Upload Reference 10" too: a key is half of a narrow card. */
+.rookieui-shell__reference-actions > .rookieui-shell__button {
+  padding-inline: 4px;
+  white-space: nowrap;
+}
+
 /* Qwen Image 2.1 Edit: a rule, then label-and-control rows in two columns. */
 .rookieui-shell__divider:has(+ #rookieui-img2img-qwen21-controls[hidden]) { display: none; }
 

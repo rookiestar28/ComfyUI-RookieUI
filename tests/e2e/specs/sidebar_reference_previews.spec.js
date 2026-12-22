@@ -82,6 +82,22 @@ test("references: ten cards are filled and a cleared card is empty again", async
   expect(await size(page, 10)).toEqual([0, 0]);
 });
 
+test("references: the two keys of a card stay on one line", async ({ page }) => {
+  await openReferences(page);
+  for (const slot of [2, 10]) {
+    for (const action of ["upload", "clear"]) {
+      const id = `#rookieui-img2img-reference-${action}-${slot}`;
+      const shape = await page.locator(id).evaluate((node) => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const tops = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top)));
+        return { lines: tops.size, overflow: node.scrollWidth - node.clientWidth };
+      });
+      expect(shape, id).toEqual({ lines: 1, overflow: 0 });
+    }
+  }
+});
+
 test("references: a model without references draws no preview", async ({ page }) => {
   await page.goto("test-harness.html");
   await expect(page.locator("#rookieui-shell-title")).toBeVisible();
