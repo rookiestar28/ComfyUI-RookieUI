@@ -1807,9 +1807,12 @@ describe("registerRookieUIBootstrapExtension", () => {
     expect(txt2imgControlNetSection?.open).toBe(false);
     expect(txt2imgControlNetSection?.classList.contains("rookieui-shell__controlnet-integrated")).toBe(true);
     expect(txt2imgControlNetSection?.textContent).toContain("Controlnet");
-    expect(
-      Array.from(txt2imgGenerationSection?.children ?? []).indexOf(document.getElementById("rookieui-txt2img-adetailer-section")),
-    ).toBeLessThan(Array.from(txt2imgGenerationSection?.children ?? []).indexOf(txt2imgControlNetSection));
+    // Each section sits in the fieldset that greys it, so their order is the order of the fieldsets.
+    const txt2imgFieldPosition = (section) => Array.from(txt2imgGenerationSection?.children ?? [])
+      .indexOf(section?.closest("fieldset.rookieui-shell__feature"));
+    const txt2imgADetailerPosition = txt2imgFieldPosition(document.getElementById("rookieui-txt2img-adetailer-section"));
+    expect(txt2imgADetailerPosition).toBeGreaterThanOrEqual(0);
+    expect(txt2imgADetailerPosition).toBeLessThan(txt2imgFieldPosition(txt2imgControlNetSection));
     expect(document.getElementById("rookieui-txt2img-controlnet-tab-0")).not.toBeNull();
     expect(document.getElementById("rookieui-txt2img-controlnet-tab-0")?.textContent).toContain("ControlNet Unit 1");
     expect(document.getElementById("rookieui-txt2img-adetailer-section")).not.toBeNull();
@@ -2107,13 +2110,20 @@ describe("registerRookieUIBootstrapExtension", () => {
     const txt2imgRequest = fetchCalls.find(([url]) => url === "/rookieui/generate/txt2img");
     expect(JSON.parse(txt2imgRequest[1].body).template_lora_name).toBe("detail_tweaker.safetensors");
     // Qwen-Image takes none of the three features; an SD model brings the remembered Hires switch back.
+    // A restored switch makes its editor rewrite the hidden field from its own rows, so keep the hand-set values.
+    const handSetFields = ["rookieui-adetailer", "rookieui-controlnet-units"]
+      .map((id) => [document.getElementById(id), document.getElementById(id).value]);
     document.getElementById("rookieui-preset").value = "sd15";
     document.getElementById("rookieui-preset").dispatchEvent(new Event("change", { bubbles: true }));
+    handSetFields.forEach(([field, value]) => { field.value = value; });
     document.getElementById("rookieui-txt2img-form").dispatchEvent(
       new Event("submit", { bubbles: true, cancelable: true }),
     );
     await new Promise((resolve) => setTimeout(resolve, 0));
     const sdRequest = fetchCalls.filter(([url]) => url === "/rookieui/generate/txt2img").at(-1);
+    // The preset switch applied its own CFG; put back the value whose persistence is checked further down.
+    document.getElementById("rookieui-cfg-scale").value = "7.25";
+    document.getElementById("rookieui-cfg-scale").dispatchEvent(new Event("input", { bubbles: true }));
     document.getElementById("rookieui-tab-img2img").click();
     expect(document.getElementById("rookieui-pane-txt2img").classList.contains("is-active")).toBe(false);
     expect(document.getElementById("rookieui-pane-img2img").classList.contains("is-active")).toBe(true);
@@ -2165,9 +2175,12 @@ describe("registerRookieUIBootstrapExtension", () => {
     expect(img2imgControlNetSection?.open).toBe(false);
     expect(img2imgControlNetSection?.classList.contains("rookieui-shell__controlnet-integrated")).toBe(true);
     expect(img2imgControlNetSection?.textContent).toContain("Controlnet");
-    expect(
-      Array.from(img2imgGenerationSection?.children ?? []).indexOf(document.getElementById("rookieui-img2img-adetailer-section")),
-    ).toBeLessThan(Array.from(img2imgGenerationSection?.children ?? []).indexOf(img2imgControlNetSection));
+    // Each section sits in the fieldset that greys it, so their order is the order of the fieldsets.
+    const img2imgFieldPosition = (section) => Array.from(img2imgGenerationSection?.children ?? [])
+      .indexOf(section?.closest("fieldset.rookieui-shell__feature"));
+    const img2imgADetailerPosition = img2imgFieldPosition(document.getElementById("rookieui-img2img-adetailer-section"));
+    expect(img2imgADetailerPosition).toBeGreaterThanOrEqual(0);
+    expect(img2imgADetailerPosition).toBeLessThan(img2imgFieldPosition(img2imgControlNetSection));
     expect(document.getElementById("rookieui-img2img-controlnet-tab-0")).not.toBeNull();
     expect(document.getElementById("rookieui-img2img-adetailer-section")).not.toBeNull();
     expect(document.getElementById("rookieui-img2img-adetailer-section")?.open).toBe(false);

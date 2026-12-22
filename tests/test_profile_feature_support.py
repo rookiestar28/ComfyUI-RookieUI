@@ -71,11 +71,11 @@ def _inventory(profile: str) -> ModelInventorySnapshot:
                 "hidream_i1_full_fp8", "longcat_image_bf16", "z_image_bf16", "z_image_turbo_bf16",
             )
         ],
-        vae=["ae.safetensors", "qwen_image_vae.safetensors", "flux2-vae.safetensors"],
+        vae=["ae.safetensors", "qwen_image_vae.safetensors", "flux2-vae.safetensors", "full_encoder_small_decoder.safetensors"],
         text_encoders=[
             f"{name}.safetensors"
             for name in (
-                "clip_l", "clip_l_hidream", "clip_g_hidream", "llama_3.1_8b_instruct_fp8_scaled", "ministral-3-3b",
+                "ernie-image-prompt-enhancer", "clip_l", "clip_l_hidream", "clip_g_hidream", "llama_3.1_8b_instruct_fp8_scaled", "ministral-3-3b",
                 "mistral_3_small_flux2_bf16", "qwen3vl_4b_fp8_scaled", "qwen3vl_8b_fp8_scaled",
                 "qwen_2.5_vl_7b_fp8_scaled", "qwen_3_06b_base", "qwen_3_4b", "qwen_3_8b_fp8mixed", "t5xxl_fp16",
                 "t5xxl_fp8_e4m3fn_scaled",

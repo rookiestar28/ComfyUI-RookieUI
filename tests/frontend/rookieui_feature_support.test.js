@@ -30,8 +30,8 @@ function createBootstrapState(sent) {
   };
   return {
     hostSurface: "desktop",
-    clientId: "test-client",
-    runtimeApi: { addEventListener() {}, removeEventListener() {}, clientId: "test-client" },
+    clientId,
+    runtimeApi: { addEventListener() {}, removeEventListener() {}, clientId },
     capabilities: createDefaultCapabilities(),
     compatibility: {
       source: "test",
@@ -80,6 +80,8 @@ const switchIds = (surface) => [
 const switchStates = (surface = "txt2img") => switchIds(surface).map((id) => element(id).checked);
 const greyStates = (surface = "txt2img") => switchIds(surface).map(greyed);
 
+let caseNumber = 0;
+let clientId;
 let inspected;
 let sent;
 let container;
@@ -140,6 +142,8 @@ async function applyPngInfo(target, payload) {
 }
 
 beforeEach(() => {
+  // The shell also keeps pane state in module memory, keyed by client id; a shared id carries it to the next case.
+  clientId = `test-client-${caseNumber += 1}`;
   resetFeatureSupportMemory();
   document.body.innerHTML = "";
   window.sessionStorage.clear();
@@ -243,7 +247,8 @@ describe("imports and remembered switches", () => {
       hires_enabled: false, adetailer: {}, controlnet_units: [],
     });
 
-    expect(element("rookieui-profile").value).toBe("sd15");
+    // The profile select is not in the document; the request shows which model the pane holds.
+    expect((await generate()).profile).toBe("sd15");
     expect(element("rookieui-preset").value).toBe("sd15");
     expect(element("rookieui-shift").value).toBe(shift);
     expect(element("rookieui-prompt").value).toBe("from metadata");
@@ -411,7 +416,7 @@ describe("greyed sections", () => {
     expect(features(await generate())).toEqual(before);
   });
 
-  test("Send to Txt2Img from an edit model keeps the current Txt2Img model", () => {
+  test("Send to Txt2Img from an edit model keeps the current Txt2Img model", async () => {
     mount();
     setValue("rookieui-preset", "z_image");
     element("rookieui-tab-img2img").click();
@@ -423,7 +428,7 @@ describe("greyed sections", () => {
     element("rookieui-img2img-action-target").value = "txt2img";
     element("rookieui-img2img-apply-action-target").click();
 
-    expect(element("rookieui-profile").value).toBe("z_image");
+    expect((await generate()).profile).toBe("z_image");
     expect(element("rookieui-preset").value).toBe("z_image");
     expect(element("rookieui-shift").value).toBe(shift);
     expect(element("rookieui-prompt").value).toBe("from the edit tab");
