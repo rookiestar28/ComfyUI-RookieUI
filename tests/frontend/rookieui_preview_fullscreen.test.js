@@ -108,4 +108,42 @@ test("toggles fullscreen zoom controls and applies zoom to the preview image", a
     expect(toggleCount).toBe(1);
     expect(statusNode.textContent).toContain("entered fullscreen mode");
   });
+
+  test("a click on the drawing inside the key toggles once when fullscreenchange fires inside the click", async () => {
+    const section = document.createElement("section");
+    const previewBox = document.createElement("div");
+    previewBox.className = "rookieui-shell__preview-box";
+    section.appendChild(previewBox);
+    const toolbar = document.createElement("div");
+    section.appendChild(toolbar);
+    document.body.appendChild(section);
+
+    let fullscreenActive = false;
+    let toggleCount = 0;
+    const viewer = createPreviewFullscreenViewer(
+      { idPrefix: "test-preview-drawing", previewBox, previewToolbar: toolbar, createIconActionButton },
+      {
+        isCanvasElementFullscreen: () => fullscreenActive,
+        toggleCanvasFullscreen: async () => {
+          toggleCount += 1;
+          fullscreenActive = !fullscreenActive;
+          // The event, and with it the swap of the drawing, before this returns.
+          document.dispatchEvent(new Event("fullscreenchange"));
+          return fullscreenActive ? "entered" : "exited";
+        },
+      },
+    );
+    const image = document.createElement("img");
+    image.className = "rookieui-shell__preview-image";
+    previewBox.appendChild(image);
+    viewer.syncImage();
+
+    const drawing = viewer.fullscreenButton.querySelector("svg");
+    drawing.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await Promise.resolve();
+
+    // The drawing that was clicked is gone, which is what used to fool the surface.
+    expect(drawing.isConnected).toBe(false);
+    expect(toggleCount).toBe(1);
+  });
 });

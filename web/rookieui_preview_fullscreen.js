@@ -169,8 +169,13 @@ export function createPreviewFullscreenViewer(
     if (!previewBox.querySelector(".rookieui-shell__preview-image")) {
       return;
     }
-    const target = event.target;
-    if (target instanceof Element && target.closest("button, input, select, textarea, a")) {
+    // IMPORTANT: ask the path fixed at dispatch, not event.target.closest(): the key's own listener runs first
+    // and may swap the drawing that was clicked. A detached target has no button above it, so the surface
+    // would toggle a second time and close what the key has just opened.
+    const onControl = event
+      .composedPath()
+      .some((node) => node instanceof Element && node.matches("button, input, select, textarea, a"));
+    if (onControl) {
       return;
     }
     // IMPORTANT: generated preview itself must be clickable for fullscreen; users should not have to hunt for a secondary toolbar button.

@@ -117,5 +117,7 @@ export function createIcon(name) {
 
 export function setIcon(host, name) {
   // IMPORTANT: icons are set and swapped only here; writing textContent on an icon host erases the drawing.
+  // The same drawing stays in place: a new node would detach the one an event in flight points at.
+  if (host.childNodes.length === 1 && host.firstElementChild?.getAttribute("data-icon") === name) return;
   host.replaceChildren(createIcon(name));
 }
