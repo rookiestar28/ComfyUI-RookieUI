@@ -1,10 +1,11 @@
+import { setIcon } from "./rookieui_icons_deps.js";
 import {
   isCanvasElementFullscreen,
   toggleCanvasFullscreen,
 } from "./sidebar_tabs/rookieui_canvas_surface_contract.js";
 
-const ENTER_FULLSCREEN_ICON = "⛶";
-const EXIT_FULLSCREEN_ICON = "🗗";
+const ENTER_FULLSCREEN_ICON = "fullscreen";
+const EXIT_FULLSCREEN_ICON = "fullscreen-exit";
 
 function syncSliderProgressVisual(slider) {
   if (!slider) {
@@ -120,7 +121,7 @@ export function createPreviewFullscreenViewer(
     zoomPanel.hidden = !fullscreenActive || !hasImage;
     const iconNode = fullscreenButton.querySelector(".rookieui-shell__mini-action-icon");
     if (iconNode) {
-      iconNode.textContent = fullscreenActive ? EXIT_FULLSCREEN_ICON : ENTER_FULLSCREEN_ICON;
+      setIcon(iconNode, fullscreenActive ? EXIT_FULLSCREEN_ICON : ENTER_FULLSCREEN_ICON);
     }
     const buttonLabel = fullscreenActive ? `Exit fullscreen ${labelText.toLowerCase()}` : `Fullscreen ${labelText.toLowerCase()}`;
     fullscreenButton.title = buttonLabel;

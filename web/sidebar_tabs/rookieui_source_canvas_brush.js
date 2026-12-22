@@ -1,3 +1,5 @@
+import { setIcon } from "../rookieui_icons_deps.js";
+
 const DEFAULT_BRUSH_WIDTH = 25;
 const DEFAULT_BRUSH_OPACITY = 100;
 const DEFAULT_BRUSH_SOFTNESS = 0;
@@ -173,7 +175,7 @@ export function createSourceCanvasBrushController({
   brushToggleButton.setAttribute("aria-label", "Toggle brush drawing");
   const brushIcon = document.createElement("span");
   brushIcon.className = "rookieui-shell__mini-action-icon";
-  brushIcon.textContent = "🖌";
+  setIcon(brushIcon, "brush");
   brushToggleButton.appendChild(brushIcon);
   toolbar.appendChild(brushToggleButton);
 

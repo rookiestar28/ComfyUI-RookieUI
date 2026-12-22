@@ -200,7 +200,7 @@ test("captures Prompt Workbench prompt-all-in-one UI parity evidence", async ({ 
   );
   await expect(workbench.locator("[data-pw-ui='inline-history-anchor']")).toBeVisible();
   await expect(workbench.locator("[data-pw-ui='inline-history-anchor']")).toHaveAttribute("aria-haspopup", "dialog");
-  await expect(workbench.locator("[data-pw-ui='inline-history-anchor']")).toHaveText("🕘");
+  await expect(workbench.locator("[data-pw-ui='inline-history-anchor'] svg")).toHaveAttribute("data-icon", "clock");
   await expect(workbench.locator("[data-pw-ui='inline-history-anchor']")).toHaveAttribute("title", "History");
   await expect(workbench.locator("[data-pw-ui='inline-favorites-anchor']")).toBeVisible();
   await expect(workbench.locator("[data-pw-ui='inline-settings-anchor']")).toBeVisible();
@@ -208,7 +208,7 @@ test("captures Prompt Workbench prompt-all-in-one UI parity evidence", async ({ 
   await expect(workbench.locator("[data-pw-ui='inline-settings-anchor']")).not.toHaveAttribute("title", /.+/);
   await expect(workbench.locator("[data-pw-ui='inline-settings-hoverbox']")).toBeHidden();
   await expect(workbench.locator("[data-pw-ui='inline-translate-action']")).toBeVisible();
-  await expect(workbench.locator("[data-pw-ui='inline-translate-action']")).toHaveText("🌐");
+  await expect(workbench.locator("[data-pw-ui='inline-translate-action'] svg")).toHaveAttribute("data-icon", "globe");
   await expect(workbench.locator("[data-pw-ui='inline-translate-action']")).toHaveAttribute("title", "Translate");
   await expect(workbench.locator("[data-pw-ui='inline-copy-action']")).toBeVisible();
   await expect(workbench.locator("[data-pw-ui='inline-delete-action']")).toBeVisible();

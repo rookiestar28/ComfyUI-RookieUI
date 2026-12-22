@@ -492,6 +492,12 @@
   color: var(--rookieui-tone-transfer);
 }
 
+.rookieui-shell__mini-action--tone-inpaint {
+  border-color: color-mix(in srgb, var(--rookieui-tone-inpaint) 70%, var(--rookieui-border));
+  background: color-mix(in srgb, var(--rookieui-tone-inpaint) 14%, var(--rookieui-bg-panel-soft));
+  color: var(--rookieui-tone-inpaint);
+}
+
 .rookieui-shell__mini-action--tone-extras {
   border-color: color-mix(in srgb, var(--rookieui-tone-extras) 70%, var(--rookieui-border));
   background: color-mix(in srgb, var(--rookieui-tone-extras) 14%, var(--rookieui-bg-panel-soft));
@@ -502,13 +508,6 @@
   border-color: color-mix(in srgb, var(--rookieui-tone-neutral) 70%, var(--rookieui-border));
   background: color-mix(in srgb, var(--rookieui-tone-neutral) 14%, var(--rookieui-bg-panel-soft));
   color: var(--rookieui-tone-neutral);
-}
-
-.rookieui-shell__mini-action-icon {
-  font-size: 16px;
-  line-height: 1;
-  font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Symbol", sans-serif;
-  font-style: normal;
 }
 
 .rookieui-shell__mini-action:hover,

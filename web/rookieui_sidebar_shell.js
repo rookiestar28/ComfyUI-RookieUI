@@ -1,3 +1,4 @@
+import { createIcon } from "./rookieui_icons_deps.js";
 import { isMossImageProfile } from "./rookieui_moss_image_profiles.js";
 import { buildTxt2ImgSubmissionPayloadFromElements as readTxt2ImgPayload } from "./sidebar_tabs/rookieui_generation_payload_state.js";
 import { stripUnsupportedFeatures } from "./sidebar_tabs/rookieui_feature_support.js";
@@ -95,7 +96,7 @@ function createSeedControlField(parent, labelText, seedInput, seedExtraInput, id
   field.appendChild(row);
   row.appendChild(seedInput);
 
-  const randomButton = createMiniActionButton(`${seedInput.id}-random`, "🎲");
+  const randomButton = createMiniActionButton(`${seedInput.id}-random`, "", "dice");
   randomButton.classList.add("rookieui-shell__seed-action");
   randomButton.title = "Use random seed (-1)";
   randomButton.setAttribute("aria-label", "Use random seed");
@@ -106,7 +107,7 @@ function createSeedControlField(parent, labelText, seedInput, seedExtraInput, id
   });
   row.appendChild(randomButton);
 
-  const fixedButton = createMiniActionButton(`${seedInput.id}-fixed`, "♻️");
+  const fixedButton = createMiniActionButton(`${seedInput.id}-fixed`, "", "lock");
   fixedButton.classList.add("rookieui-shell__seed-action");
   fixedButton.title = "Fix current seed";
   fixedButton.setAttribute("aria-label", "Fix current seed");
@@ -1486,6 +1487,7 @@ function buildShellHeader(container, bootstrapState) {
   githubLink.target = "_blank";
   githubLink.rel = "noreferrer";
   githubLink.textContent = "View on GitHub";
+  githubLink.append(createIcon("external"));
   actions.appendChild(githubLink);
 }
 

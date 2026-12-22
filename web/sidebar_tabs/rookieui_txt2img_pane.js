@@ -502,7 +502,7 @@ export function buildTxt2ImgPane(parent, bootstrapState, formRegistry, context) 
 
   const actionApplyButton = createIconActionButton(
     "rookieui-txt2img-apply-action-target",
-    "pi-pencil",
+    "send",
     "Apply Action",
     "transfer",
   );
@@ -746,7 +746,7 @@ export function buildTxt2ImgPane(parent, bootstrapState, formRegistry, context) 
             label: "Send to Inpaint",
             tabId: "img2img",
             message: "Opened Inpaint",
-            tone: "transfer",
+            tone: "inpaint",
           },
           {
             id: "rookieui-txt2img-preview-extras",

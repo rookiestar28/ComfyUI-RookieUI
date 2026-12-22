@@ -1,3 +1,4 @@
+import { appendIconSpan, applyIconButtonLabel } from "./prompt_workbench/rookieui_prompt_workbench_icons.js";
 import {
   INLINE_TOOLBAR_ICONS,
   PROMPT_WORKBENCH_LANGUAGE_SYNC_EVENT,
@@ -197,12 +198,6 @@ export function createPromptWorkbenchShell({
     languageSelector: null,
   };
 
-  const applyIconButtonLabel = (button, icon, label) => {
-    button.textContent = icon;
-    button.setAttribute("aria-label", label);
-    button.setAttribute("title", label);
-  };
-
   const createInlineToolbarButton = (buttonId, icon, label, uiName, handler) => {
     const button = createActionButton(`${idPrefix}-${buttonId}`, icon);
     button.classList.add("rookieui-shell__prompt-workbench-inline-tool");
@@ -235,11 +230,10 @@ export function createPromptWorkbenchShell({
     box.appendChild(actionRow);
 
     const addDetailButton = (buttonId, icon, label, panelId, statusMessage = "") => {
-      const button = createActionButton(`${idPrefix}-inline-settings-${buttonId}`, icon);
+      const button = createActionButton(`${idPrefix}-inline-settings-${buttonId}`, "");
       button.classList.add("rookieui-shell__prompt-workbench-inline-setting-detail");
       button.dataset.pwUi = `inline-settings-${buttonId}`;
-      button.setAttribute("aria-label", label);
-      button.setAttribute("title", label);
+      applyIconButtonLabel(button, icon, label);
       button.addEventListener("click", () => {
         openInlinePanel(panelId, panelId === "format" ? "settings" : "");
         if (statusMessage) {
@@ -278,7 +272,7 @@ export function createPromptWorkbenchShell({
         queueConfigPersist();
       });
       labelNode.appendChild(input);
-      appendTextElement(labelNode, "span", "rookieui-shell__prompt-workbench-inline-setting-icon", icon);
+      appendIconSpan(labelNode, "rookieui-shell__prompt-workbench-inline-setting-icon", icon);
       optionRow.appendChild(labelNode);
       return input;
     };
@@ -289,7 +283,7 @@ export function createPromptWorkbenchShell({
     const autoInputLabel = document.createElement("label");
     autoInputLabel.className = "rookieui-shell__prompt-workbench-inline-setting-select";
     autoInputLabel.setAttribute("title", "Auto input prompt after page load");
-    appendTextElement(autoInputLabel, "span", "rookieui-shell__prompt-workbench-inline-setting-icon", INLINE_TOOLBAR_ICONS.autoInput);
+    appendIconSpan(autoInputLabel, "rookieui-shell__prompt-workbench-inline-setting-icon", INLINE_TOOLBAR_ICONS.autoInput);
     const autoInputSelect = document.createElement("select");
     autoInputSelect.id = `${idPrefix}-inline-settings-auto-input`;
     autoInputSelect.setAttribute("aria-label", "Auto input prompt after page load");

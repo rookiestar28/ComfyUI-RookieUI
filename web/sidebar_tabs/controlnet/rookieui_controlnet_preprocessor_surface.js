@@ -1,7 +1,8 @@
+import { setIcon } from "../../rookieui_icons_deps.js";
 import { hasCanvasSourceImage } from "../rookieui_canvas_surface_contract.js";
 
-export const RUN_PREPROCESSOR_ICON = "💥";
-export const RUN_PREPROCESSOR_BUSY_ICON = "⏳";
+export const RUN_PREPROCESSOR_ICON = "bolt";
+export const RUN_PREPROCESSOR_BUSY_ICON = "busy";
 
 export function hasIndependentControlImageData(row) {
   return hasCanvasSourceImage(row?.imageData?.value ?? "", "");
@@ -21,7 +22,7 @@ export function syncRunPreprocessorVisibility(row, isImg2ImgEditor) {
   row.runPreprocessorButton.setAttribute("aria-label", row.runPreprocessorButton.title);
   const runIcon = row.runPreprocessorButton.querySelector(".rookieui-shell__mini-action-icon");
   if (runIcon) {
-    runIcon.textContent = isBusy ? RUN_PREPROCESSOR_BUSY_ICON : RUN_PREPROCESSOR_ICON;
+    setIcon(runIcon, isBusy ? RUN_PREPROCESSOR_BUSY_ICON : RUN_PREPROCESSOR_ICON);
   }
   // CRITICAL: img2img must hide Run Preprocessor until an independent control image is present.
   row.runPreprocessorButton.disabled = !shouldShow || isBusy;

@@ -503,11 +503,11 @@ describe("prompt workbench shell", () => {
     await negativeShell.openWorkbench();
     await flushPromises();
 
-    expect(document.getElementById("inline-negative-workbench-toggle")?.textContent).toBe("🔼");
+    expect(document.querySelector("#inline-negative-workbench-toggle [data-icon]")?.getAttribute("data-icon")).toBe("chevron-up");
     expect(document.getElementById("inline-negative-workbench-toggle")?.getAttribute("title")).toBe("Fold tools");
-    expect(document.getElementById("inline-negative-workbench-inline-history")?.textContent).toBe("🕘");
+    expect(document.querySelector("#inline-negative-workbench-inline-history [data-icon]")?.getAttribute("data-icon")).toBe("clock");
     expect(document.getElementById("inline-negative-workbench-inline-history")?.getAttribute("title")).toBe("History");
-    expect(document.getElementById("inline-negative-workbench-inline-translate")?.textContent).toBe("🌐");
+    expect(document.querySelector("#inline-negative-workbench-inline-translate [data-icon]")?.getAttribute("data-icon")).toBe("globe");
     expect(document.getElementById("inline-negative-workbench-inline-translate")?.getAttribute("aria-label")).toBe("Translate");
     expect(document.getElementById("inline-negative-workbench-inline-settings")?.getAttribute("aria-label")).toBe("Prefs");
     expect(document.getElementById("inline-negative-workbench-inline-settings")?.hasAttribute("title")).toBe(false);

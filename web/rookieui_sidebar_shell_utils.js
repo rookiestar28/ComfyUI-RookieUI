@@ -1,3 +1,5 @@
+import { setIcon } from "./rookieui_icons_deps.js";
+
 export function appendTextElement(parent, tagName, className, text, id = "") {
   const node = document.createElement(tagName);
   if (className) {
@@ -268,7 +270,7 @@ export function createHiresFixSection(parent, sectionId, hiresEnabledInput, titl
   preventSummaryToggleOnCheckbox(hiresEnabledInput);
 
   appendTextElement(header, "span", "rookieui-shell__section-title", titleText);
-  appendTextElement(header, "span", "rookieui-shell__hires-caret", "▸", "");
+  setIcon(appendTextElement(header, "span", "rookieui-shell__hires-caret", "", ""), "chevron-right");
 
   const grid = document.createElement("div");
   grid.className = "rookieui-shell__grid rookieui-shell__grid--two-column";

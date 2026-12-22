@@ -1,3 +1,5 @@
+import { createIcon, setIcon } from "../rookieui_icons_deps.js";
+
 function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
 }
@@ -24,6 +26,11 @@ function createEditorButton(id, text, title, options = {}) {
     button.classList.add("rookieui-shell__mini-action--compact");
   }
   button.textContent = text;
+  if (options.icon) setIcon(button, options.icon);
+  if (options.lead) {
+    button.classList.add("rookieui-shell__mini-action--lead");
+    button.prepend(createIcon(options.lead));
+  }
   button.title = title;
   button.setAttribute("aria-label", title);
   return button;
@@ -105,10 +112,10 @@ export function createImg2ImgMaskCanvasEditor({
   toolbar.className = "rookieui-shell__mask-editor-toolbar";
   root.appendChild(toolbar);
 
-  const brushButton = createEditorButton(`${idPrefix}-tool-brush`, "🖌️", "Brush tool");
-  const eraserButton = createEditorButton(`${idPrefix}-tool-eraser`, "🧽", "Eraser tool");
-  const selectButton = createEditorButton(`${idPrefix}-tool-select`, "⬚", "Rectangle selection tool");
-  const panButton = createEditorButton(`${idPrefix}-tool-pan`, "✋", "Pan tool");
+  const brushButton = createEditorButton(`${idPrefix}-tool-brush`, "", "Brush tool", { icon: "brush" });
+  const eraserButton = createEditorButton(`${idPrefix}-tool-eraser`, "", "Eraser tool", { icon: "eraser" });
+  const selectButton = createEditorButton(`${idPrefix}-tool-select`, "", "Rectangle selection tool", { icon: "marquee" });
+  const panButton = createEditorButton(`${idPrefix}-tool-pan`, "", "Pan tool", { icon: "hand" });
   toolbar.appendChild(brushButton);
   toolbar.appendChild(eraserButton);
   toolbar.appendChild(selectButton);
@@ -154,12 +161,12 @@ export function createImg2ImgMaskCanvasEditor({
   const actionRow = document.createElement("div");
   actionRow.className = "rookieui-shell__mask-editor-actions";
   root.appendChild(actionRow);
-  const undoButton = createEditorButton(`${idPrefix}-undo`, "↶", "Undo", { compact: true });
-  const redoButton = createEditorButton(`${idPrefix}-redo`, "↷", "Redo", { compact: true });
+  const undoButton = createEditorButton(`${idPrefix}-undo`, "", "Undo", { compact: true, icon: "undo" });
+  const redoButton = createEditorButton(`${idPrefix}-redo`, "", "Redo", { compact: true, icon: "redo" });
   const clearButton = createEditorButton(`${idPrefix}-clear`, "Clear", "Clear mask", { compact: true });
   const invertButton = createEditorButton(`${idPrefix}-invert`, "Invert", "Invert mask", { compact: true });
   const fitButton = createEditorButton(`${idPrefix}-fit`, "Fit", "Fit canvas to viewport", { compact: true });
-  const applyButton = createEditorButton(`${idPrefix}-apply`, "Apply Mask", "Apply mask to request payload");
+  const applyButton = createEditorButton(`${idPrefix}-apply`, "Apply Mask", "Apply mask to request payload", { lead: "check" });
   applyButton.classList.add("rookieui-shell__mini-action--tone-transfer");
   actionRow.appendChild(undoButton);
   actionRow.appendChild(redoButton);
@@ -186,12 +193,13 @@ export function createImg2ImgMaskCanvasEditor({
     "Invert selected area",
     { compact: true },
   );
-  const nudgeLeftButton = createEditorButton(`${idPrefix}-nudge-left`, "←", "Move selected area left", { compact: true });
-  const nudgeRightButton = createEditorButton(`${idPrefix}-nudge-right`, "→", "Move selected area right", {
+  const nudgeLeftButton = createEditorButton(`${idPrefix}-nudge-left`, "", "Move selected area left", { compact: true, icon: "arrow-left" });
+  const nudgeRightButton = createEditorButton(`${idPrefix}-nudge-right`, "", "Move selected area right", {
+    icon: "arrow-right",
     compact: true,
   });
-  const nudgeUpButton = createEditorButton(`${idPrefix}-nudge-up`, "↑", "Move selected area up", { compact: true });
-  const nudgeDownButton = createEditorButton(`${idPrefix}-nudge-down`, "↓", "Move selected area down", { compact: true });
+  const nudgeUpButton = createEditorButton(`${idPrefix}-nudge-up`, "", "Move selected area up", { compact: true, icon: "arrow-up" });
+  const nudgeDownButton = createEditorButton(`${idPrefix}-nudge-down`, "", "Move selected area down", { compact: true, icon: "arrow-down" });
   const clearSelectionButton = createEditorButton(
     `${idPrefix}-clear-selection`,
     "Clear Sel",

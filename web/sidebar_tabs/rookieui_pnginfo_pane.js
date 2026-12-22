@@ -1,4 +1,6 @@
-﻿export function buildPngInfoPane(parent, bootstrapState, formRegistry, context) {
+﻿import { setIcon } from "../rookieui_icons_deps.js";
+
+export function buildPngInfoPane(parent, bootstrapState, formRegistry, context) {
   const {
     appendTextElement,
     createInput,
@@ -47,7 +49,7 @@
   dropzone.className = "rookieui-shell__dropzone";
   dropzone.id = "rookieui-pnginfo-dropzone";
   uploadSection.appendChild(dropzone);
-  appendTextElement(dropzone, "span", "rookieui-shell__dropzone-icon", "⇪");
+  setIcon(appendTextElement(dropzone, "span", "rookieui-shell__dropzone-icon", ""), "upload");
   appendTextElement(
     dropzone,
     "span",

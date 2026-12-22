@@ -132,15 +132,13 @@
   width: 30px;
   height: 30px;
   color: var(--rookieui-text-secondary);
-  /* IMPORTANT: keep Hires caret at 250% visual scale for clear collapsed/expanded affordance. */
-  font-size: 30px;
-  line-height: 1;
+  /* IMPORTANT: a 14px chevron in this 30px box points right while the fold is closed, down while open. */
   transition: transform 120ms ease;
-  transform: scaleX(-1);
+  transform: rotate(0deg);
 }
 
 .rookieui-shell__hires[open] .rookieui-shell__hires-caret {
-  transform: scaleX(-1) rotate(90deg);
+  transform: rotate(90deg);
 }
 
 .rookieui-shell__controlnet-summary .rookieui-shell__hires-header {
@@ -153,11 +151,11 @@
 
 .rookieui-shell__controlnet-summary .rookieui-shell__hires-caret {
   justify-self: end;
-  transform: scaleX(-1);
+  transform: rotate(0deg);
 }
 
 .rookieui-shell__controlnet-integrated[open] .rookieui-shell__hires-caret {
-  transform: scaleX(-1) rotate(90deg);
+  transform: rotate(90deg);
 }
 
 .rookieui-shell__hires--integrated {
@@ -268,11 +266,11 @@
 
 .rookieui-shell__xyz-plot-summary-bar .rookieui-shell__hires-caret {
   justify-self: end;
-  transform: scaleX(-1);
+  transform: rotate(0deg);
 }
 
 .rookieui-shell__xyz-plot[open] .rookieui-shell__hires-caret {
-  transform: scaleX(-1) rotate(90deg);
+  transform: rotate(90deg);
 }
 
 .rookieui-shell__xyz-plot-note,

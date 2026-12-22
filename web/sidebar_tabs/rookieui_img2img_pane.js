@@ -1,3 +1,4 @@
+import { setIcon } from "../rookieui_icons_deps.js";
 import {
   createControlNetUnitEditor,
   createADetailerEditor,
@@ -755,7 +756,7 @@ export function buildImg2ImgPane(parent, bootstrapState, formRegistry, context) 
 
   const actionApplyButton = createIconActionButton(
     "rookieui-img2img-apply-action-target",
-    "pi-pencil",
+    "send",
     "Apply Action",
     "transfer",
   );
@@ -1352,7 +1353,7 @@ export function buildImg2ImgPane(parent, bootstrapState, formRegistry, context) 
           button.setAttribute("aria-label", label);
           const iconNode = document.createElement("span");
           iconNode.className = "rookieui-shell__mini-action-icon";
-          iconNode.textContent = icon;
+          setIcon(iconNode, icon);
           button.appendChild(iconNode);
           imageCanvasToolbar.appendChild(button);
           return button;
@@ -1361,37 +1362,37 @@ export function buildImg2ImgPane(parent, bootstrapState, formRegistry, context) 
         const sourceFullscreenButton = createCanvasActionButton(
           "rookieui-img2img-source-fullscreen",
           CANVAS_ACTIONS.fullscreen,
-          "⛶",
+          "fullscreen",
           "Fullscreen source canvas",
         );
         const sourceUploadButton = createCanvasActionButton(
           "rookieui-img2img-source-upload",
           CANVAS_ACTIONS.upload,
-          "📁",
+          "folder",
           "Upload source image",
         );
         const sourceRemoveButton = createCanvasActionButton(
           "rookieui-img2img-source-remove",
           CANVAS_ACTIONS.remove,
-          "🗑",
+          "trash",
           "Remove source image",
         );
         const sourceResetButton = createCanvasActionButton(
           "rookieui-img2img-source-reset",
           CANVAS_ACTIONS.reset,
-          "↺",
+          "reset",
           "Reset source canvas",
         );
         const sourceUndoButton = createCanvasActionButton(
           "rookieui-img2img-source-undo",
           CANVAS_ACTIONS.undo,
-          "↶",
+          "undo",
           "Undo source change",
         );
         const sourceRedoButton = createCanvasActionButton(
           "rookieui-img2img-source-redo",
           CANVAS_ACTIONS.redo,
-          "↷",
+          "redo",
           "Redo source change",
         );
 
@@ -1412,7 +1413,7 @@ export function buildImg2ImgPane(parent, bootstrapState, formRegistry, context) 
 
         const imageCanvasPlaceholder = document.createElement("div");
         imageCanvasPlaceholder.className = "rookieui-shell__canvas-upload-placeholder";
-        appendTextElement(imageCanvasPlaceholder, "span", "rookieui-shell__canvas-upload-placeholder-icon", "⇪");
+        setIcon(appendTextElement(imageCanvasPlaceholder, "span", "rookieui-shell__canvas-upload-placeholder-icon", ""), "upload");
         const imageCanvasPlaceholderText = appendTextElement(
           imageCanvasPlaceholder,
           "span",
@@ -1431,7 +1432,7 @@ export function buildImg2ImgPane(parent, bootstrapState, formRegistry, context) 
         maskDropzone.className = "rookieui-shell__dropzone";
         maskDropzone.id = "rookieui-img2img-mask-dropzone";
         uploadGrid.appendChild(maskDropzone);
-        appendTextElement(maskDropzone, "span", "rookieui-shell__dropzone-icon", "⇪");
+        setIcon(appendTextElement(maskDropzone, "span", "rookieui-shell__dropzone-icon", ""), "upload");
         appendTextElement(maskDropzone, "span", "rookieui-shell__dropzone-text", "Upload inpaint mask");
         const maskFileInput = createInput("file", "rookieui-img2img-mask-file", "", {
           className: "rookieui-shell__file-input",
@@ -1544,7 +1545,7 @@ export function buildImg2ImgPane(parent, bootstrapState, formRegistry, context) 
         batchDropzone.className = "rookieui-shell__dropzone";
         batchDropzone.id = "rookieui-img2img-batch-dropzone";
         batchPane.appendChild(batchDropzone);
-        appendTextElement(batchDropzone, "span", "rookieui-shell__dropzone-icon", "⇪");
+        setIcon(appendTextElement(batchDropzone, "span", "rookieui-shell__dropzone-icon", ""), "upload");
         appendTextElement(batchDropzone, "span", "rookieui-shell__dropzone-text", "Upload multiple source images for batch mode");
         const batchFileInput = createInput("file", "rookieui-img2img-batch-file", "", {
           className: "rookieui-shell__file-input",
@@ -1689,7 +1690,7 @@ export function buildImg2ImgPane(parent, bootstrapState, formRegistry, context) 
           // CRITICAL: fullscreen can be exited via Esc; always re-read document fullscreen state instead of relying on click toggles.
           const iconNode = sourceFullscreenButton.querySelector(".rookieui-shell__mini-action-icon");
           if (iconNode) {
-            iconNode.textContent = fullscreenActive ? "🗗" : "⛶";
+            setIcon(iconNode, fullscreenActive ? "fullscreen-exit" : "fullscreen");
           }
           sourceFullscreenButton.title = fullscreenActive ? "Exit fullscreen source canvas" : "Fullscreen source canvas";
           sourceFullscreenButton.setAttribute(

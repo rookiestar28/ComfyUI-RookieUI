@@ -143,13 +143,13 @@ test("loads the RookieUI bootstrap harness", async ({ page }) => {
   expect(txt2imgHeroHeight).toBeLessThanOrEqual(82);
   await expect(page.locator("#rookieui-txt2img-action-target")).toBeVisible();
   await expect(page.locator("#rookieui-txt2img-apply-action-target")).toBeVisible();
-  await expect(page.locator("#rookieui-txt2img-open-queue-icon .rookieui-shell__mini-action-icon")).toHaveText("📂");
-  await expect(page.locator("#rookieui-txt2img-open-pnginfo .rookieui-shell__mini-action-icon")).toHaveText("📋");
-  await expect(page.locator("#rookieui-txt2img-apply-action-target .rookieui-shell__mini-action-icon")).toHaveText("🖌️");
+  await expect(page.locator("#rookieui-txt2img-open-queue-icon .rookieui-shell__mini-action-icon svg")).toHaveAttribute("data-icon", "queue");
+  await expect(page.locator("#rookieui-txt2img-open-pnginfo .rookieui-shell__mini-action-icon svg")).toHaveAttribute("data-icon", "info");
+  await expect(page.locator("#rookieui-txt2img-apply-action-target .rookieui-shell__mini-action-icon svg")).toHaveAttribute("data-icon", "send");
   await expect(page.locator("#rookieui-txt2img-preview-pnginfo")).toHaveAttribute("aria-label", "Inspect PNG Info");
-  await expect(page.locator("#rookieui-txt2img-preview-inpaint .rookieui-shell__mini-action-icon")).toHaveText("🖌️");
+  await expect(page.locator("#rookieui-txt2img-preview-inpaint .rookieui-shell__mini-action-icon svg")).toHaveAttribute("data-icon", "brush");
   await expect(page.locator("#rookieui-txt2img-preview-extras")).toHaveAttribute("aria-label", "Send to Extras");
-  await expect(page.locator("#rookieui-txt2img-preview-extras .rookieui-shell__mini-action-icon")).toHaveText("📐");
+  await expect(page.locator("#rookieui-txt2img-preview-extras .rookieui-shell__mini-action-icon svg")).toHaveAttribute("data-icon", "upscale");
   const txt2imgActionTargetLabels = await page.locator("#rookieui-txt2img-action-target option").evaluateAll((options) =>
     options.map((option) => option.textContent),
   );
@@ -262,8 +262,8 @@ test("loads the RookieUI bootstrap harness", async ({ page }) => {
   await page.locator("#rookieui-txt2img-action-target").selectOption("extras");
   await page.locator("#rookieui-txt2img-apply-action-target").click();
   await expect(page.locator("#rookieui-pane-extras")).toBeVisible();
-  await expect(page.locator("#rookieui-extras-generate-open-queue .rookieui-shell__mini-action-icon")).toHaveText("📂");
-  await expect(page.locator("#rookieui-extras-generate-open-pnginfo .rookieui-shell__mini-action-icon")).toHaveText("📋");
+  await expect(page.locator("#rookieui-extras-generate-open-queue .rookieui-shell__mini-action-icon svg")).toHaveAttribute("data-icon", "queue");
+  await expect(page.locator("#rookieui-extras-generate-open-pnginfo .rookieui-shell__mini-action-icon svg")).toHaveAttribute("data-icon", "info");
   const extrasHeroWidth = await page.locator("#rookieui-extras-submit").evaluate((node) => {
     return Math.round(node.getBoundingClientRect().width);
   });
@@ -448,7 +448,7 @@ test("loads the RookieUI bootstrap harness", async ({ page }) => {
   await expect(page.locator("#rookieui-advanced-controls")).toHaveClass(/rookieui-shell__hires--integrated/);
   await expect(page.locator("#rookieui-advanced-controls .rookieui-shell__hires-toggle")).toBeVisible();
   await expect(page.locator("#rookieui-advanced-controls .rookieui-shell__hires-toggle")).toHaveText("");
-  await expect(page.locator("#rookieui-advanced-controls .rookieui-shell__hires-caret")).toHaveCSS("font-size", "30px");
+  await expect(page.locator("#rookieui-advanced-controls .rookieui-shell__hires-caret svg")).toHaveCSS("width", "14px");
   await expect(page.locator("#rookieui-advanced-controls")).not.toContainText(
     "Second latent pass with bounded rookie-safe defaults.",
   );
@@ -485,17 +485,17 @@ test("loads the RookieUI bootstrap harness", async ({ page }) => {
     "Run Preprocessor",
   );
   await expect(
-    page.locator("#rookieui-txt2img-controlnet-run-preprocessor-0 .rookieui-shell__mini-action-icon"),
-  ).toHaveText("💥");
+    page.locator("#rookieui-txt2img-controlnet-run-preprocessor-0 .rookieui-shell__mini-action-icon svg"),
+  ).toHaveAttribute("data-icon", "bolt");
   await expect(
-    page.locator("#rookieui-txt2img-controlnet-preview-stage-0 .rookieui-shell__controlnet-preview-placeholder-icon"),
-  ).toHaveText("⤴");
+    page.locator("#rookieui-txt2img-controlnet-preview-stage-0 .rookieui-shell__controlnet-preview-placeholder-icon svg"),
+  ).toHaveAttribute("data-icon", "upload");
   await expect(
-    page.locator("#rookieui-txt2img-controlnet-preview-upload-action-0 .rookieui-shell__mini-action-icon"),
-  ).toHaveText("📁");
+    page.locator("#rookieui-txt2img-controlnet-preview-upload-action-0 .rookieui-shell__mini-action-icon svg"),
+  ).toHaveAttribute("data-icon", "folder");
   await expect(
-    page.locator("#rookieui-txt2img-controlnet-preview-remove-action-0 .rookieui-shell__mini-action-icon"),
-  ).toHaveText("🗑");
+    page.locator("#rookieui-txt2img-controlnet-preview-remove-action-0 .rookieui-shell__mini-action-icon svg"),
+  ).toHaveAttribute("data-icon", "trash");
   await expect(page.locator("#rookieui-txt2img-controlnet-image-upload-button-0")).toBeHidden();
   const txt2imgControlNetRowLayout = await page.evaluate(() => {
     const moduleSelect = document.querySelector("#rookieui-txt2img-controlnet-module-0");
@@ -591,9 +591,9 @@ test("loads the RookieUI bootstrap harness", async ({ page }) => {
   expect(sourceStageRouting.interactionModeAfterBind).toBe("edit");
   expect(sourceStageRouting.ariaLabelAfterBind).toBe("Img2Img source canvas editing surface");
   await page.locator("#rookieui-img2img-image-dropzone").hover();
-  await expect(page.locator("#rookieui-img2img-source-upload .rookieui-shell__mini-action-icon")).toHaveText("📁");
-  await expect(page.locator("#rookieui-img2img-source-remove .rookieui-shell__mini-action-icon")).toHaveText("🗑");
-  await expect(page.locator("#rookieui-img2img-source-reset .rookieui-shell__mini-action-icon")).toHaveText("↺");
+  await expect(page.locator("#rookieui-img2img-source-upload .rookieui-shell__mini-action-icon svg")).toHaveAttribute("data-icon", "folder");
+  await expect(page.locator("#rookieui-img2img-source-remove .rookieui-shell__mini-action-icon svg")).toHaveAttribute("data-icon", "trash");
+  await expect(page.locator("#rookieui-img2img-source-reset .rookieui-shell__mini-action-icon svg")).toHaveAttribute("data-icon", "reset");
   await expect(page.locator("#rookieui-img2img-source-brush-toggle")).toBeVisible();
   await expect(page.locator("#rookieui-img2img-source-brush-width")).toHaveValue("25");
   await expect(page.locator("#rookieui-img2img-source-brush-opacity")).toHaveValue("100");
@@ -646,8 +646,8 @@ test("loads the RookieUI bootstrap harness", async ({ page }) => {
   await expect(page.locator("#rookieui-img2img-controlnet-source-0-brush-opacity")).toHaveValue("100");
   await expect(page.locator("#rookieui-img2img-controlnet-source-0-brush-softness")).toHaveValue("0");
   await expect(
-    page.locator("#rookieui-img2img-controlnet-run-preprocessor-0 .rookieui-shell__mini-action-icon"),
-  ).toHaveText("💥");
+    page.locator("#rookieui-img2img-controlnet-run-preprocessor-0 .rookieui-shell__mini-action-icon svg"),
+  ).toHaveAttribute("data-icon", "bolt");
   await expect(page.locator("#rookieui-img2img-controlnet-preview-stage-0")).toHaveAttribute(
     "data-interaction-mode",
     "upload",

@@ -1,12 +1,13 @@
+import { setIcon } from "../../rookieui_icons_deps.js";
 import {
   CANVAS_ACTIONS,
   hasCanvasSourceImage,
   resolveCanvasInteractionMode,
 } from "../rookieui_canvas_surface_contract.js";
 
-export const PREVIEW_UPLOAD_ICON = "⤴";
-export const FULLSCREEN_ENTER_ICON = "⛶";
-export const FULLSCREEN_EXIT_ICON = "🗗";
+export const PREVIEW_UPLOAD_ICON = "upload";
+export const FULLSCREEN_ENTER_ICON = "fullscreen";
+export const FULLSCREEN_EXIT_ICON = "fullscreen-exit";
 
 function createControlNetPreviewActionButton({ toolbar, idPrefix, index, action, icon, label }) {
   const button = document.createElement("button");
@@ -18,7 +19,7 @@ function createControlNetPreviewActionButton({ toolbar, idPrefix, index, action,
   button.setAttribute("aria-label", label);
   const iconNode = document.createElement("span");
   iconNode.className = "rookieui-shell__mini-action-icon";
-  iconNode.textContent = icon;
+  setIcon(iconNode, icon);
   button.appendChild(iconNode);
   toolbar.appendChild(button);
   return button;
@@ -46,7 +47,7 @@ export function createControlNetPreviewStage({ idPrefix, index, appendTextElemen
     idPrefix,
     index,
     action: CANVAS_ACTIONS.upload,
-    icon: "📁",
+    icon: "folder",
     label: "Upload control image",
   });
   const removeButton = createControlNetPreviewActionButton({
@@ -54,7 +55,7 @@ export function createControlNetPreviewStage({ idPrefix, index, appendTextElemen
     idPrefix,
     index,
     action: CANVAS_ACTIONS.remove,
-    icon: "🗑",
+    icon: "trash",
     label: "Remove control image",
   });
   const resetButton = createControlNetPreviewActionButton({
@@ -62,7 +63,7 @@ export function createControlNetPreviewStage({ idPrefix, index, appendTextElemen
     idPrefix,
     index,
     action: CANVAS_ACTIONS.reset,
-    icon: "↺",
+    icon: "reset",
     label: "Reset control image view",
   });
   const undoButton = createControlNetPreviewActionButton({
@@ -70,7 +71,7 @@ export function createControlNetPreviewStage({ idPrefix, index, appendTextElemen
     idPrefix,
     index,
     action: CANVAS_ACTIONS.undo,
-    icon: "↶",
+    icon: "undo",
     label: "Undo control image change",
   });
   const redoButton = createControlNetPreviewActionButton({
@@ -78,7 +79,7 @@ export function createControlNetPreviewStage({ idPrefix, index, appendTextElemen
     idPrefix,
     index,
     action: CANVAS_ACTIONS.redo,
-    icon: "↷",
+    icon: "redo",
     label: "Redo control image change",
   });
 
@@ -93,7 +94,7 @@ export function createControlNetPreviewStage({ idPrefix, index, appendTextElemen
   placeholder.className = "rookieui-shell__controlnet-preview-placeholder";
   const icon = document.createElement("span");
   icon.className = "rookieui-shell__controlnet-preview-placeholder-icon";
-  icon.textContent = PREVIEW_UPLOAD_ICON;
+  setIcon(icon, PREVIEW_UPLOAD_ICON);
   placeholder.appendChild(icon);
   const text = appendTextElement(
     placeholder,

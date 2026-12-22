@@ -1,3 +1,5 @@
+import { setIcon } from "../rookieui_icons_deps.js";
+
 export function buildExtrasPane(parent, bootstrapState, formRegistry, context) {
   const {
     appendTextElement,
@@ -71,7 +73,7 @@ export function buildExtrasPane(parent, bootstrapState, formRegistry, context) {
   singleDropzone.className = "rookieui-shell__dropzone";
   singleDropzone.id = "rookieui-extras-single-dropzone";
   singlePane.appendChild(singleDropzone);
-  appendTextElement(singleDropzone, "span", "rookieui-shell__dropzone-icon", "⇪");
+  setIcon(appendTextElement(singleDropzone, "span", "rookieui-shell__dropzone-icon", ""), "upload");
   appendTextElement(singleDropzone, "span", "rookieui-shell__dropzone-text", "Drop a single image here or browse.");
 
   const singleFileInput = createInput("file", "rookieui-extras-single-file", "", {
@@ -98,7 +100,7 @@ export function buildExtrasPane(parent, bootstrapState, formRegistry, context) {
   batchDropzone.className = "rookieui-shell__dropzone";
   batchDropzone.id = "rookieui-extras-batch-dropzone";
   batchPane.appendChild(batchDropzone);
-  appendTextElement(batchDropzone, "span", "rookieui-shell__dropzone-icon", "⇪");
+  setIcon(appendTextElement(batchDropzone, "span", "rookieui-shell__dropzone-icon", ""), "upload");
   appendTextElement(batchDropzone, "span", "rookieui-shell__dropzone-text", "Drop multiple images here or browse.");
 
   const batchFileInput = createInput("file", "rookieui-extras-batch-file", "", {

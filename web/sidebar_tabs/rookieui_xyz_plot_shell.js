@@ -1,3 +1,5 @@
+import { setIcon } from "../rookieui_icons_deps.js";
+
 function clearChildren(node) {
   if (node) {
     node.replaceChildren();
@@ -277,7 +279,7 @@ export function createXYZPlotShell({
   header.className = "rookieui-shell__hires-header";
   summary.appendChild(header);
   appendTextElement(header, "span", "rookieui-shell__hires-title", "XYZ Plot");
-  appendTextElement(header, "span", "rookieui-shell__hires-caret", "▸");
+  setIcon(appendTextElement(header, "span", "rookieui-shell__hires-caret", ""), "chevron-right");
 
   const body = document.createElement("div");
   body.className = "rookieui-shell__xyz-plot-body";
@@ -355,7 +357,7 @@ export function createXYZPlotShell({
     choiceSummaryText.className = "rookieui-shell__xyz-plot-choice-summary-text";
     choiceSummaryText.textContent = "Select values";
     choiceSummary.appendChild(choiceSummaryText);
-    appendTextElement(choiceSummary, "span", "rookieui-shell__xyz-plot-choice-caret", "▾");
+    setIcon(appendTextElement(choiceSummary, "span", "rookieui-shell__xyz-plot-choice-caret", ""), "chevron-down");
 
     const choicePanel = document.createElement("div");
     choicePanel.className = "rookieui-shell__xyz-plot-choice-panel";

@@ -1,3 +1,4 @@
+import { setIcon } from "../rookieui_icons_deps.js";
 import {
   CANVAS_FULLSCREEN_ACTIONS,
   canCanvasStageOpenUpload,
@@ -752,7 +753,7 @@ export function createControlNetUnitEditor({
 
   const caret = document.createElement("span");
   caret.className = "rookieui-shell__hires-caret";
-  caret.textContent = "▸";
+  setIcon(caret, "chevron-right");
   header.appendChild(caret);
 
   const body = document.createElement("div");
@@ -1276,7 +1277,7 @@ export function createControlNetUnitEditor({
     runPreprocessorButton.title = "Run Preprocessor";
     const runIcon = document.createElement("span");
     runIcon.className = "rookieui-shell__mini-action-icon";
-    runIcon.textContent = RUN_PREPROCESSOR_ICON;
+    setIcon(runIcon, RUN_PREPROCESSOR_ICON);
     runPreprocessorButton.appendChild(runIcon);
     runPreprocessorSlot.appendChild(runPreprocessorButton);
 
@@ -1749,7 +1750,7 @@ export function createControlNetUnitEditor({
       // CRITICAL: keep icon/title state derived from real fullscreen element so toolbar stays correct after Esc-based exits.
       const iconNode = preview.fullscreenButton.querySelector(".rookieui-shell__mini-action-icon");
       if (iconNode) {
-        iconNode.textContent = fullscreenActive ? FULLSCREEN_EXIT_ICON : FULLSCREEN_ENTER_ICON;
+        setIcon(iconNode, fullscreenActive ? FULLSCREEN_EXIT_ICON : FULLSCREEN_ENTER_ICON);
       }
       preview.fullscreenButton.title = fullscreenActive ? "Exit fullscreen preview" : "Fullscreen preview";
       preview.fullscreenButton.setAttribute(

@@ -1,3 +1,5 @@
+import { setIcon } from "../rookieui_icons_deps.js";
+
 const DEFAULT_UNIT_COUNT = 4;
 const UNIT_LABELS = ["1st", "2nd", "3rd", "4th"];
 
@@ -279,7 +281,7 @@ export function createADetailerEditor(options) {
   topEnabled.addEventListener("mousedown", (event) => event.stopPropagation());
   topEnabled.addEventListener("keydown", (event) => event.stopPropagation());
   appendTextElement(header, "span", "rookieui-shell__section-title", "ADetailer");
-  appendTextElement(header, "span", "rookieui-shell__hires-caret", "▸");
+  setIcon(appendTextElement(header, "span", "rookieui-shell__hires-caret", ""), "chevron-right");
 
   const body = document.createElement("div");
   body.className = "rookieui-shell__adetailer-body";

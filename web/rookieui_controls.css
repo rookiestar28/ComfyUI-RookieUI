@@ -353,3 +353,64 @@
   outline: 2px solid var(--rookieui-accent-ring);
   outline-offset: 2px;
 }
+
+/* Line icons as the boards size them: 16px in keys, 18px in the 44px tiles, 14px in the small toolbars. */
+.rookieui-shell__icon {
+  display: block;
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+}
+
+.rookieui-shell__mini-action-icon {
+  display: inline-flex;
+}
+
+.rookieui-shell__mini-actions .rookieui-shell__mini-action--icon .rookieui-shell__icon,
+.rookieui-shell__preview-toolbar .rookieui-shell__mini-action--icon .rookieui-shell__icon {
+  width: 18px;
+  height: 18px;
+}
+
+.rookieui-shell__prompt-workbench-inline-tool .rookieui-shell__icon,
+.rookieui-shell__canvas-upload-toolbar .rookieui-shell__icon,
+.rookieui-shell__controlnet-preview-toolbar .rookieui-shell__icon,
+.rookieui-shell__mask-editor-actions .rookieui-shell__icon {
+  width: 14px;
+  height: 14px;
+}
+
+.rookieui-shell__hires-caret .rookieui-shell__icon,
+.rookieui-shell__xyz-plot-choice-caret .rookieui-shell__icon,
+.rookieui-shell__prompt-workbench-inline-setting-icon .rookieui-shell__icon {
+  width: 14px;
+  height: 14px;
+}
+
+/* Drop zones keep their size: the icon follows the font size of its slot. */
+.rookieui-shell__dropzone-icon .rookieui-shell__icon,
+.rookieui-shell__canvas-upload-placeholder-icon .rookieui-shell__icon,
+.rookieui-shell__controlnet-preview-placeholder-icon .rookieui-shell__icon {
+  width: 1em;
+  height: 1em;
+}
+
+.rookieui-shell__mini-action--tone-inpaint { color: var(--rookieui-tone-inpaint); }
+
+/* The two text keys with an icon beside their words: 6px apart, 14px, as drawn. */
+.rookieui-shell__repo-link,
+.rookieui-shell__mini-action--lead {
+  gap: 6px;
+}
+
+.rookieui-shell__repo-link .rookieui-shell__icon,
+.rookieui-shell__mini-action--lead .rookieui-shell__icon {
+  width: 14px;
+  height: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rookieui-shell__hires-caret {
+    transition: none;
+  }
+}

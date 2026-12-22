@@ -328,20 +328,20 @@ describe("createControlNetUnitEditor layout and rollback contract", () => {
     expect(runButton).not.toBeNull();
     expect(runButton?.hidden).toBe(false);
     expect(runButton?.getAttribute("title")).toBe("Run Preprocessor");
-    expect(runButton?.querySelector(".rookieui-shell__mini-action-icon")?.textContent).toBe("💥");
+    expect(runButton?.querySelector(".rookieui-shell__mini-action-icon [data-icon]")?.getAttribute("data-icon")).toBe("bolt");
 
     const placeholderIcon = host.querySelector(
       "#rookieui-txt2img-controlnet-preview-stage-0 .rookieui-shell__controlnet-preview-placeholder-icon",
     );
-    expect(placeholderIcon?.textContent).toBe("⤴");
+    expect(placeholderIcon?.querySelector("[data-icon]")?.getAttribute("data-icon")).toBe("upload");
     expect(
-      host.querySelector("#rookieui-txt2img-controlnet-preview-upload-action-0 .rookieui-shell__mini-action-icon")
-        ?.textContent,
-    ).toBe("📁");
+      host.querySelector("#rookieui-txt2img-controlnet-preview-upload-action-0 .rookieui-shell__mini-action-icon [data-icon]")
+        ?.getAttribute("data-icon"),
+    ).toBe("folder");
     expect(
-      host.querySelector("#rookieui-txt2img-controlnet-preview-remove-action-0 .rookieui-shell__mini-action-icon")
-        ?.textContent,
-    ).toBe("🗑");
+      host.querySelector("#rookieui-txt2img-controlnet-preview-remove-action-0 .rookieui-shell__mini-action-icon [data-icon]")
+        ?.getAttribute("data-icon"),
+    ).toBe("trash");
     expect(host.querySelector("#rookieui-txt2img-controlnet-preview-undo-action-0")?.disabled).toBe(true);
     expect(host.querySelector("#rookieui-txt2img-controlnet-preview-redo-action-0")?.disabled).toBe(true);
     expect(host.querySelector("#rookieui-txt2img-controlnet-source-0-brush-toggle")).not.toBeNull();
@@ -512,7 +512,7 @@ describe("createControlNetUnitEditor layout and rollback contract", () => {
       expect(generatedLane.hidden).toBe(true);
       expect(runButton?.dataset.running).toBe("false");
       expect(runButton?.title).toBe("Run Preprocessor");
-      expect(runButton?.querySelector(".rookieui-shell__mini-action-icon")?.textContent).toBe("💥");
+      expect(runButton?.querySelector(".rookieui-shell__mini-action-icon [data-icon]")?.getAttribute("data-icon")).toBe("bolt");
       expect(statusMessages.some((entry) => entry.includes("running preprocessor"))).toBe(true);
       expect(statusMessages.some((entry) => entry.includes("hidden because Allow Preview is off"))).toBe(true);
     } finally {
@@ -765,7 +765,7 @@ describe("createControlNetUnitEditor layout and rollback contract", () => {
     const fullscreenIcon = fullscreenButton?.querySelector(".rookieui-shell__mini-action-icon");
     expect(stage).not.toBeNull();
     expect(fullscreenButton).not.toBeNull();
-    expect(fullscreenIcon?.textContent).toBe("⛶");
+    expect(fullscreenIcon?.querySelector("[data-icon]")?.getAttribute("data-icon")).toBe("fullscreen");
 
     let fullscreenElementRef = null;
     const originalFullscreenDescriptor = Object.getOwnPropertyDescriptor(document, "fullscreenElement");
@@ -797,12 +797,12 @@ describe("createControlNetUnitEditor layout and rollback contract", () => {
       fullscreenButton.click();
       await new Promise((resolve) => setTimeout(resolve, 0));
       expect(requestFullscreen).toHaveBeenCalledTimes(1);
-      expect(fullscreenIcon?.textContent).toBe("🗗");
+      expect(fullscreenIcon?.querySelector("[data-icon]")?.getAttribute("data-icon")).toBe("fullscreen-exit");
 
       fullscreenButton.click();
       await new Promise((resolve) => setTimeout(resolve, 0));
       expect(exitFullscreen).toHaveBeenCalledTimes(1);
-      expect(fullscreenIcon?.textContent).toBe("⛶");
+      expect(fullscreenIcon?.querySelector("[data-icon]")?.getAttribute("data-icon")).toBe("fullscreen");
       expect(statusMessages.some((entry) => entry.includes("entered fullscreen mode"))).toBe(true);
       expect(statusMessages.some((entry) => entry.includes("exited fullscreen mode"))).toBe(true);
     } finally {

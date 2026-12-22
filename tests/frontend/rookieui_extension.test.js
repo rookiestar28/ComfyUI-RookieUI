@@ -1708,20 +1708,20 @@ describe("registerRookieUIBootstrapExtension", () => {
     );
     expect(document.getElementById("rookieui-text-encoder").hidden).toBe(true);
     expect(document.getElementById("rookieui-txt2img-open-queue-icon")).not.toBeNull();
-    expect(document.getElementById("rookieui-txt2img-open-queue-icon").textContent).toContain("📂");
-    expect(document.getElementById("rookieui-txt2img-open-pnginfo").textContent).toContain("📋");
+    expect(document.querySelector("#rookieui-txt2img-open-queue-icon [data-icon]")?.getAttribute("data-icon")).toBe("queue");
+    expect(document.querySelector("#rookieui-txt2img-open-pnginfo [data-icon]")?.getAttribute("data-icon")).toBe("info");
     expect(document.getElementById("rookieui-txt2img-action-target")).not.toBeNull();
     expect(document.getElementById("rookieui-txt2img-apply-action-target")).not.toBeNull();
     expect(
       Array.from(document.getElementById("rookieui-txt2img-action-target").options).map((option) => option.textContent),
     ).toEqual(["Queue / History", "Inspect PNG Info", "Send to Img2Img", "Send to Inpaint", "Send to Extras"]);
-    expect(document.getElementById("rookieui-txt2img-apply-action-target").textContent).toContain("🖌️");
+    expect(document.querySelector("#rookieui-txt2img-apply-action-target [data-icon]")?.getAttribute("data-icon")).toBe("send");
     expect(document.getElementById("rookieui-txt2img-preview-pnginfo").getAttribute("aria-label")).toBe(
       "Inspect PNG Info",
     );
-    expect(document.getElementById("rookieui-txt2img-preview-inpaint").textContent).toContain("🖌️");
+    expect(document.querySelector("#rookieui-txt2img-preview-inpaint [data-icon]")?.getAttribute("data-icon")).toBe("brush");
     expect(document.getElementById("rookieui-txt2img-preview-extras").getAttribute("aria-label")).toBe("Send to Extras");
-    expect(document.getElementById("rookieui-txt2img-preview-extras").textContent).toContain("📐");
+    expect(document.querySelector("#rookieui-txt2img-preview-extras [data-icon]")?.getAttribute("data-icon")).toBe("upscale");
     expect(
       document.querySelectorAll(
         "#rookieui-pane-txt2img .rookieui-shell__preview-toolbar .rookieui-shell__mini-action--icon",
@@ -1927,12 +1927,12 @@ describe("registerRookieUIBootstrapExtension", () => {
     const txt2imgRunPreprocessorButton = document.getElementById("rookieui-txt2img-controlnet-run-preprocessor-0");
     expect(txt2imgRunPreprocessorButton).not.toBeNull();
     expect(txt2imgRunPreprocessorButton?.hidden).toBe(false);
-    expect(txt2imgRunPreprocessorButton?.querySelector(".rookieui-shell__mini-action-icon")?.textContent).toBe("💥");
+    expect(txt2imgRunPreprocessorButton?.querySelector(".rookieui-shell__mini-action-icon [data-icon]")?.getAttribute("data-icon")).toBe("bolt");
     expect(
       document
-        .querySelector("#rookieui-txt2img-controlnet-preview-stage-0 .rookieui-shell__controlnet-preview-placeholder-icon")
-        ?.textContent,
-    ).toBe("⤴");
+        .querySelector("#rookieui-txt2img-controlnet-preview-stage-0 .rookieui-shell__controlnet-preview-placeholder-icon [data-icon]")
+        ?.getAttribute("data-icon"),
+    ).toBe("upload");
     expect(document.getElementById("rookieui-txt2img-controlnet-control-mode-segmented-0")).not.toBeNull();
     expect(document.getElementById("rookieui-txt2img-controlnet-resize-mode-segmented-0")).not.toBeNull();
     expect(
@@ -2020,8 +2020,8 @@ describe("registerRookieUIBootstrapExtension", () => {
     document.getElementById("rookieui-preset").dispatchEvent(new Event("change", { bubbles: true }));
     expect(document.getElementById("rookieui-modules-quicksetting").textContent).not.toContain("VAE / Text Encoder");
     expect(document.getElementById("rookieui-text-encoder").hidden).toBe(true);
-    expect(document.getElementById("rookieui-seed-random").textContent).toContain("🎲");
-    expect(document.getElementById("rookieui-seed-fixed").textContent).toContain("♻️");
+    expect(document.querySelector("#rookieui-seed-random [data-icon]")?.getAttribute("data-icon")).toBe("dice");
+    expect(document.querySelector("#rookieui-seed-fixed [data-icon]")?.getAttribute("data-icon")).toBe("lock");
     document.getElementById("rookieui-seed").value = "-1";
     document.getElementById("rookieui-seed-fixed").click();
     expect(Number(document.getElementById("rookieui-seed").value)).toBeGreaterThanOrEqual(0);
@@ -2138,7 +2138,7 @@ describe("registerRookieUIBootstrapExtension", () => {
     expect(document.getElementById("rookieui-img2img-source-brush-softness")?.value).toBe("0");
     expect(document.getElementById("rookieui-img2img-source-brush-indicator")).not.toBeNull();
     expect(document.getElementById("rookieui-img2img-source-fullscreen-zoom")).not.toBeNull();
-    expect(document.getElementById("rookieui-img2img-source-remove")?.querySelector(".rookieui-shell__mini-action-icon")?.textContent).toBe("🗑");
+    expect(document.getElementById("rookieui-img2img-source-remove")?.querySelector(".rookieui-shell__mini-action-icon [data-icon]")?.getAttribute("data-icon")).toBe("trash");
     expect(document.getElementById("rookieui-img2img-source-undo")?.disabled).toBe(true);
     expect(document.getElementById("rookieui-img2img-source-redo")?.disabled).toBe(true);
     const img2imgSourceValueInput =
@@ -2212,7 +2212,7 @@ describe("registerRookieUIBootstrapExtension", () => {
     const img2imgRunPreprocessorButton = document.getElementById("rookieui-img2img-controlnet-run-preprocessor-0");
     expect(img2imgRunPreprocessorButton).not.toBeNull();
     expect(img2imgRunPreprocessorButton?.hidden).toBe(true);
-    expect(img2imgRunPreprocessorButton?.querySelector(".rookieui-shell__mini-action-icon")?.textContent).toBe("💥");
+    expect(img2imgRunPreprocessorButton?.querySelector(".rookieui-shell__mini-action-icon [data-icon]")?.getAttribute("data-icon")).toBe("bolt");
     expect(document.getElementById("rookieui-img2img-controlnet-control-mode-segmented-0")).not.toBeNull();
     expect(document.getElementById("rookieui-img2img-controlnet-resize-mode-segmented-0")).not.toBeNull();
     expect(
@@ -2268,8 +2268,8 @@ describe("registerRookieUIBootstrapExtension", () => {
     expect(document.getElementById("rookieui-img2img-modules-quicksetting").textContent).not.toContain("VAE / Text Encoder");
     expect(document.getElementById("rookieui-img2img-text-encoder").hidden).toBe(true);
     expect(document.getElementById("rookieui-img2img-clip-skip").disabled).toBe(false);
-    expect(document.getElementById("rookieui-img2img-seed-random").textContent).toContain("🎲");
-    expect(document.getElementById("rookieui-img2img-seed-fixed").textContent).toContain("♻️");
+    expect(document.querySelector("#rookieui-img2img-seed-random [data-icon]")?.getAttribute("data-icon")).toBe("dice");
+    expect(document.querySelector("#rookieui-img2img-seed-fixed [data-icon]")?.getAttribute("data-icon")).toBe("lock");
     document.getElementById("rookieui-img2img-seed").value = "-1";
     document.getElementById("rookieui-img2img-seed-fixed").click();
     expect(Number(document.getElementById("rookieui-img2img-seed").value)).toBeGreaterThanOrEqual(0);
