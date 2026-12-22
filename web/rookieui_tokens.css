@@ -17,6 +17,7 @@
   --rookieui-text-primary: #1d1d1f;
   --rookieui-text-secondary: #4a4d55;
   --rookieui-text-muted: #555962;
+  --rookieui-canvas-ink: #9a9ea9;
   --rookieui-text-disabled: #a0a3ab;
   --rookieui-text-inverse: #fff8f1;
 
@@ -161,6 +162,7 @@
   --rookieui-text-primary: #f5f5f7;
   --rookieui-text-secondary: #c3c6cf;
   --rookieui-text-muted: #9a9ea9;
+  --rookieui-canvas-ink: #9a9ea9;
   --rookieui-text-disabled: #6f737d;
   --rookieui-text-inverse: #fffaf2;
 

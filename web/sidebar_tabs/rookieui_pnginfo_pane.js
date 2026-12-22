@@ -194,7 +194,9 @@ export function buildPngInfoPane(parent, bootstrapState, formRegistry, context) 
   const rawFold = document.createElement("details");
   rawFold.className = "rookieui-shell__pnginfo-raw";
   rawFold.hidden = true;
-  appendTextElement(rawFold, "summary", "rookieui-shell__field-label", "Raw parameters");
+  const rawTitle = appendTextElement(rawFold, "summary", "rookieui-shell__field-label", "");
+  setIcon(appendTextElement(rawTitle, "span", "rookieui-shell__adetailer-subsection-caret", ""), "chevron-right");
+  appendTextElement(rawTitle, "span", "", "Raw parameters");
   metadataSection.appendChild(rawFold);
   const waitingSentence = summaryText.textContent;
   const placeSummaryText = () => {

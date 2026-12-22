@@ -32,6 +32,26 @@ function createBrushControl({ host, id, labelText, min, max, step, defaultValue 
   slider.value = String(defaultValue);
   control.appendChild(slider);
 
+  const syncFill = () => {
+    const span = Number(max) - Number(min);
+    const ratio = span > 0 ? ((Number(slider.value) - Number(min)) / span) * 100 : 0;
+    slider.style.setProperty("--rookieui-slider-progress", `${Math.min(100, Math.max(0, ratio))}%`);
+  };
+  // IMPORTANT: a value set by code sends no event, so the property itself has to move the fill.
+  const native = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+  Object.defineProperty(slider, "value", {
+    configurable: true,
+    get() {
+      return native.get.call(this);
+    },
+    set(next) {
+      native.set.call(this, next);
+      syncFill();
+    },
+  });
+  slider.addEventListener("input", syncFill);
+  syncFill();
+
   const updateLabel = () => {
     label.textContent = `${labelText} (${slider.value})`;
   };

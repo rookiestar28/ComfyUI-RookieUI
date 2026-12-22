@@ -291,12 +291,16 @@
 .rookieui-shell__prompt-workbench-status-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
 .rookieui-shell__prompt-workbench-card {
+  align-content: start;
+  gap: 0;
   padding: 8px 12px;
   border: 0;
   border-radius: var(--rookieui-radius-plate);
   background: var(--rookieui-bg-panel-soft);
   box-shadow: inset 0 0 0 1px var(--rookieui-border);
 }
+
+.rookieui-shell__prompt-workbench-card-label { line-height: 16px; }
 
 .rookieui-shell__prompt-workbench-card-value {
   font-size: 12px;
@@ -1264,3 +1268,14 @@
 
   .rookieui-shell__controlnet-timestep-sliders::before { border-color: CanvasText; }
 }
+
+/* PNG Info: the raw text folds with the chevron of the other folds, not the browser's triangle. */
+.rookieui-shell__pnginfo-raw > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  cursor: pointer;
+}
+.rookieui-shell__pnginfo-raw > summary::-webkit-details-marker { display: none; }
+.rookieui-shell__pnginfo-raw[open] .rookieui-shell__adetailer-subsection-caret { transform: rotate(90deg); }

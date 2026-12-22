@@ -1852,7 +1852,7 @@ export function createPromptWorkbenchShell({
 
     const providerSelect = document.createElement("select");
     providerSelect.id = `${idPrefix}-translation-provider`;
-    providerSelect.className = "rookieui-shell__input rookieui-shell__prompt-workbench-provider-select";
+    providerSelect.className = "rookieui-shell__select rookieui-shell__prompt-workbench-provider-select";
     providerSelect.setAttribute("aria-label", "Prompt Workbench translation provider");
     const providerPlaceholder = document.createElement("option");
     providerPlaceholder.value = "";
@@ -2127,7 +2127,7 @@ export function createPromptWorkbenchShell({
 
     const languageSelect = document.createElement("select");
     languageSelect.id = `${idPrefix}-assist-language`;
-    languageSelect.className = "rookieui-shell__input";
+    languageSelect.className = "rookieui-shell__select";
     getLanguageOptions().forEach((entry) => {
       const option = document.createElement("option");
       option.value = String(entry?.code ?? "en");
@@ -2142,7 +2142,7 @@ export function createPromptWorkbenchShell({
 
     const themeSelect = document.createElement("select");
     themeSelect.id = `${idPrefix}-assist-theme`;
-    themeSelect.className = "rookieui-shell__input";
+    themeSelect.className = "rookieui-shell__select";
     themeSelect.setAttribute("aria-label", "Prompt Workbench theme style");
     (themeStyleOptions.length
       ? themeStyleOptions
@@ -2161,7 +2161,7 @@ export function createPromptWorkbenchShell({
 
     const providerSelect = document.createElement("select");
     providerSelect.id = `${idPrefix}-assist-provider`;
-    providerSelect.className = "rookieui-shell__input rookieui-shell__prompt-workbench-provider-select";
+    providerSelect.className = "rookieui-shell__select rookieui-shell__prompt-workbench-provider-select";
     providerSelect.setAttribute("aria-label", "Prompt Workbench AI assist provider");
     const providerPlaceholder = document.createElement("option");
     providerPlaceholder.value = "";
@@ -2412,7 +2412,7 @@ export function createPromptWorkbenchShell({
     appendTextElement(preferredPanelRow, "span", "rookieui-shell__prompt-workbench-rule-label", "Preferred panel when opening");
     const preferredPanelSelect = document.createElement("select");
     preferredPanelSelect.id = `${idPrefix}-pref-preferred-panel`;
-    preferredPanelSelect.className = "rookieui-shell__input";
+    preferredPanelSelect.className = "rookieui-shell__select";
     preferredPanelSelect.setAttribute("aria-label", "Prompt Workbench preferred panel");
     ["editor", "history", "favorites", "catalog", "assist", "format"].forEach((panelId) => {
       const option = document.createElement("option");

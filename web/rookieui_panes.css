@@ -728,7 +728,8 @@
   inset: 0;
   display: grid;
   place-items: center;
-  color: var(--rookieui-text-muted);
+  /* The mask canvas is black in both themes, so the ink does not follow the theme. */
+  color: var(--rookieui-canvas-ink);
   font-size: 13px;
   pointer-events: none;
 }
@@ -959,8 +960,10 @@
   color: var(--rookieui-text-secondary);
 }
 
+/* 5px: what the 16px thumb stands above and below the 6px track. */
 .rookieui-shell__canvas-brush-control .rookieui-shell__slider {
   min-width: 0;
+  margin: 5px 0;
 }
 
 .rookieui-shell__canvas-upload-stage[data-interaction-mode="edit"] {
@@ -1723,8 +1726,11 @@
 }
 
 .rookieui-shell__prompt-workbench-group-tags-tab[data-active="true"] {
-  border-color: color-mix(in srgb, var(--rookieui-accent) 72%, var(--rookieui-border));
-  background: color-mix(in srgb, var(--rookieui-accent) 18%, var(--rookieui-bg-elevated));
+  border-color: transparent;
+  background: var(--rookieui-face-key-selected);
+  box-shadow: var(--rookieui-shadow-key-selected);
+  color: var(--rookieui-text-primary);
+  font-weight: 600;
 }
 
 .rookieui-shell__prompt-workbench-group-tags-entry-grid {
@@ -1738,8 +1744,10 @@
 }
 
 .rookieui-shell__prompt-workbench-group-tags-entry[data-selected="true"] {
-  border-color: color-mix(in srgb, var(--rookieui-accent) 70%, var(--rookieui-border-strong));
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--rookieui-accent) 36%, transparent);
+  border-color: transparent;
+  background: var(--rookieui-face-key-selected);
+  box-shadow: var(--rookieui-shadow-key-selected);
+  color: var(--rookieui-text-primary);
 }
 
 .rookieui-shell__prompt-workbench-group-tags-entry-labels {
@@ -1757,36 +1765,36 @@
   font-size: 11px;
 }
 
+/* Catalog entries, suggestions and group tags are the board's keys; LoRA and embedding keep their tint. */
 .rookieui-shell__prompt-workbench-chip {
   min-height: 32px;
-  border-radius: 999px;
+  border-color: transparent;
+  border-radius: var(--rookieui-radius-control);
+  background: var(--rookieui-face-key);
+  box-shadow: var(--rookieui-shadow-key);
+  color: var(--rookieui-text-secondary);
 }
 
-.rookieui-shell__prompt-workbench-chip[data-highlight="quality"],
 .rookieui-shell__prompt-workbench-token[data-highlight="quality"] {
   border-color: color-mix(in srgb, var(--rookieui-border-strong) 58%, var(--rookieui-hue-amber) 42%);
   background: color-mix(in srgb, var(--rookieui-bg-elevated) 78%, var(--rookieui-hue-amber) 22%);
 }
 
-.rookieui-shell__prompt-workbench-chip[data-highlight="style"],
 .rookieui-shell__prompt-workbench-token[data-highlight="style"] {
   border-color: color-mix(in srgb, var(--rookieui-border-strong) 58%, var(--rookieui-hue-green) 42%);
   background: color-mix(in srgb, var(--rookieui-bg-elevated) 80%, var(--rookieui-hue-green) 20%);
 }
 
-.rookieui-shell__prompt-workbench-chip[data-highlight="lighting"],
 .rookieui-shell__prompt-workbench-token[data-highlight="lighting"] {
   border-color: color-mix(in srgb, var(--rookieui-border-strong) 58%, var(--rookieui-hue-orange) 42%);
   background: color-mix(in srgb, var(--rookieui-bg-elevated) 80%, var(--rookieui-hue-orange) 20%);
 }
 
-.rookieui-shell__prompt-workbench-chip[data-highlight="composition"],
 .rookieui-shell__prompt-workbench-token[data-highlight="composition"] {
   border-color: color-mix(in srgb, var(--rookieui-border-strong) 58%, var(--rookieui-hue-blue) 42%);
   background: color-mix(in srgb, var(--rookieui-bg-elevated) 80%, var(--rookieui-hue-blue) 20%);
 }
 
-.rookieui-shell__prompt-workbench-chip[data-highlight="negative"],
 .rookieui-shell__prompt-workbench-token[data-highlight="negative"] {
   border-color: color-mix(in srgb, var(--rookieui-border-strong) 58%, var(--rookieui-hue-red) 42%);
   background: color-mix(in srgb, var(--rookieui-bg-elevated) 80%, var(--rookieui-hue-red) 20%);
