@@ -214,7 +214,6 @@
   padding: 0 8px;
   font-size: 11px;
   font-weight: 500;
-  letter-spacing: 0;
   text-transform: none;
 }
 
@@ -236,7 +235,6 @@
   font-size: 11px;
   font-weight: 500;
   line-height: 20px;
-  letter-spacing: 0;
   text-transform: none;
 }
 
@@ -391,14 +389,14 @@
   height: 6px;
   overflow: hidden;
   border: 0;
-  border-radius: 3px;
+  border-radius: var(--rookieui-radius-pill);
   background: var(--rookieui-face-key-track);
   box-shadow: var(--rookieui-shadow-track);
 }
 
 .rookieui-shell__progress::-webkit-progress-bar { background: var(--rookieui-face-key-track); }
-.rookieui-shell__progress::-webkit-progress-value { border-radius: 3px; background: var(--rookieui-value); }
-.rookieui-shell__progress::-moz-progress-bar { border-radius: 3px; background: var(--rookieui-value); }
+.rookieui-shell__progress::-webkit-progress-value { border-radius: var(--rookieui-radius-pill); background: var(--rookieui-value); }
+.rookieui-shell__progress::-moz-progress-bar { border-radius: var(--rookieui-radius-pill); background: var(--rookieui-value); }
 
 /* Workspace: parameters on the left, a 420px media column on the right. */
 #rookieui-pane-txt2img .rookieui-shell__workspace-grid,
