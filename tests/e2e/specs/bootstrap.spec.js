@@ -108,7 +108,7 @@ test("loads the RookieUI bootstrap harness", async ({ page }) => {
     "font-weight",
     "500",
   );
-  await expect(page.locator("#rookieui-prompt")).toHaveCSS("min-height", "108px");
+  await expect(page.locator("#rookieui-prompt")).toHaveCSS("min-height", "160px");
   await expect(page.locator("#rookieui-pane-txt2img .rookieui-shell__prompt-field .rookieui-shell__field-label")).toHaveCount(0);
   await expect(page.locator("#rookieui-txt2img-submit")).toHaveCSS("font-size", "14px");
   await expect(page.locator("#rookieui-txt2img-submit")).toHaveCSS("font-weight", "400");
@@ -124,23 +124,20 @@ test("loads the RookieUI bootstrap harness", async ({ page }) => {
   await expect(sizeFieldLabel).toHaveCSS("font-size", "12px");
   await expect(sizeFieldLabel).toHaveCSS("font-weight", "500");
   const alignment = await page.evaluate(() => {
-    const prompt = document.querySelector("#rookieui-prompt");
-    const hero = document.querySelector("#rookieui-txt2img-submit");
-    const promptRect = prompt?.getBoundingClientRect();
-    const heroRect = hero?.getBoundingClientRect();
+    const pane = document.querySelector("#rookieui-pane-txt2img");
+    const rect = (selector) => pane.querySelector(selector).getBoundingClientRect();
+    const rail = rect(".rookieui-shell__prompt-band > .rookieui-shell__action-rail");
     return {
-      topDelta: Math.abs((promptRect?.top ?? 0) - (heroRect?.top ?? 0)),
-      heightDelta: Math.abs((promptRect?.height ?? 0) - (heroRect?.height ?? 0)),
+      topDelta: Math.abs(rect(".rookieui-shell__card").top - rail.top),
+      bottomDelta: Math.abs(rect("#rookieui-prompt").bottom - rect(".rookieui-shell__mini-actions").bottom),
     };
   });
-  expect(alignment.topDelta).toBeLessThanOrEqual(2);
-  expect(alignment.heightDelta).toBeGreaterThanOrEqual(26);
-  expect(alignment.heightDelta).toBeLessThanOrEqual(34);
+  expect(alignment.topDelta).toBeLessThanOrEqual(1);
+  expect(alignment.bottomDelta).toBeLessThanOrEqual(1);
   const txt2imgHeroHeight = await page.locator("#rookieui-txt2img-submit").evaluate((node) => {
     return Math.round(node.getBoundingClientRect().height);
   });
-  expect(txt2imgHeroHeight).toBeGreaterThanOrEqual(76);
-  expect(txt2imgHeroHeight).toBeLessThanOrEqual(82);
+  expect(txt2imgHeroHeight).toBe(132);
   await expect(page.locator("#rookieui-txt2img-action-target")).toBeVisible();
   await expect(page.locator("#rookieui-txt2img-apply-action-target")).toBeVisible();
   await expect(page.locator("#rookieui-txt2img-open-queue-icon .rookieui-shell__mini-action-icon svg")).toHaveAttribute("data-icon", "queue");
@@ -206,11 +203,11 @@ test("loads the RookieUI bootstrap harness", async ({ page }) => {
   expect(sliderBackground).toContain("rgb(78, 134, 235)");
   expect(sliderBackground).toContain("rgb(217, 219, 225)");
   await expect(page.locator("#rookieui-tab-txt2img")).toHaveClass(/is-active/);
-  await expect(page.locator("#rookieui-tab-txt2img")).toHaveCSS("font-size", "14px");
-  await expect(page.locator("#rookieui-tab-txt2img")).toHaveCSS("font-weight", "400");
-  await expect(page.locator("#rookieui-shell-tabs")).toHaveCSS("border-bottom-width", "1px");
-  await expect(page.locator("#rookieui-txt2img-workspace-tab-generation")).toHaveCSS("font-size", "14px");
-  await expect(page.locator("#rookieui-txt2img-workspace-tab-generation")).toHaveCSS("font-weight", "400");
+  await expect(page.locator("#rookieui-tab-txt2img")).toHaveCSS("font-size", "12px");
+  await expect(page.locator("#rookieui-tab-txt2img")).toHaveCSS("font-weight", "600");
+  await expect(page.locator("#rookieui-shell-tabs")).toHaveCSS("border-bottom-width", "0px");
+  await expect(page.locator("#rookieui-txt2img-workspace-tab-generation")).toHaveCSS("font-size", "13px");
+  await expect(page.locator("#rookieui-txt2img-workspace-tab-generation")).toHaveCSS("font-weight", "600");
   await expect(page.locator("#rookieui-txt2img-workspace-tabs")).toHaveCSS("border-bottom-width", "1px");
   await expect(page.locator("#rookieui-profile")).toHaveCount(0);
   await expect(page.locator("#rookieui-img2img-profile")).toHaveCount(0);
@@ -246,6 +243,15 @@ test("loads the RookieUI bootstrap harness", async ({ page }) => {
   const txt2imgHeroWidth = await page.locator("#rookieui-txt2img-submit").evaluate((node) => {
     return Math.round(node.getBoundingClientRect().width);
   });
+  const txt2imgRail = await page.locator("#rookieui-pane-txt2img .rookieui-shell__action-rail").evaluate((node) => {
+    const style = getComputedStyle(node);
+    const width = node.getBoundingClientRect().width;
+    const inset = ["paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth"]
+      .reduce((sum, name) => sum + parseFloat(style[name]), 0);
+    return { width, content: width - inset };
+  });
+  expect(Math.abs(txt2imgRail.width - 272)).toBeLessThanOrEqual(1);
+  expect(Math.abs(txt2imgHeroWidth - txt2imgRail.content)).toBeLessThanOrEqual(1);
   const txt2imgActionRailLayout = await page.evaluate(() => {
     const heroRect = document.querySelector("#rookieui-txt2img-submit")?.getBoundingClientRect();
     const miniActionsRect = document.querySelector("#rookieui-pane-txt2img .rookieui-shell__mini-actions")?.getBoundingClientRect();
@@ -267,7 +273,7 @@ test("loads the RookieUI bootstrap harness", async ({ page }) => {
   const extrasHeroWidth = await page.locator("#rookieui-extras-submit").evaluate((node) => {
     return Math.round(node.getBoundingClientRect().width);
   });
-  expect(Math.abs(txt2imgHeroWidth - extrasHeroWidth)).toBeLessThanOrEqual(2);
+  expect(Math.abs(extrasHeroWidth - 272)).toBeLessThanOrEqual(1);
   const extrasAlignment = await page.evaluate(() => {
     const singlePane = document.querySelector("#rookieui-extras-single-pane");
     const hero = document.querySelector("#rookieui-extras-submit");
@@ -443,7 +449,8 @@ test("loads the RookieUI bootstrap harness", async ({ page }) => {
 
   await page.locator("#rookieui-tab-txt2img").click();
   await page.locator("#rookieui-preset").selectOption("sd15");
-  await expect(page.locator("#rookieui-txt2img-generation-section #rookieui-advanced-controls")).toHaveCount(1);
+  await expect(page.locator("#rookieui-txt2img-generation-section #rookieui-advanced-controls")).toHaveCount(0);
+  await expect(page.locator(".rookieui-shell__workspace-column:has(> #rookieui-txt2img-generation-section) #rookieui-advanced-controls")).toHaveCount(1);
   await expect(page.locator("#rookieui-advanced-controls")).toHaveClass(/rookieui-shell__section/);
   await expect(page.locator("#rookieui-advanced-controls")).toHaveClass(/rookieui-shell__hires--integrated/);
   await expect(page.locator("#rookieui-advanced-controls .rookieui-shell__hires-toggle")).toBeVisible();
@@ -819,7 +826,8 @@ test("loads the RookieUI bootstrap harness", async ({ page }) => {
   await expect(page.locator("#rookieui-img2img-mode")).toHaveValue("inpaint");
   await page.locator("#rookieui-image-asset").fill("e2e-source-image");
   await page.locator("#rookieui-mask-asset").fill("e2e-mask-image");
-  await expect(page.locator("#rookieui-img2img-generation-section #rookieui-img2img-hires-controls")).toHaveCount(1);
+  await expect(page.locator("#rookieui-img2img-generation-section #rookieui-img2img-hires-controls")).toHaveCount(0);
+  await expect(page.locator(".rookieui-shell__workspace-column:has(> #rookieui-img2img-generation-section) #rookieui-img2img-hires-controls")).toHaveCount(1);
   await expect(page.locator("#rookieui-img2img-hires-controls")).toHaveClass(/rookieui-shell__section/);
   await expect(page.locator("#rookieui-img2img-hires-controls")).toHaveClass(/rookieui-shell__hires--integrated/);
   await expect(page.locator("#rookieui-img2img-hires-controls .rookieui-shell__hires-toggle")).toBeVisible();

@@ -19,8 +19,15 @@ export function appendImageEditReferenceCard({
   mainLabel.appendChild(mainRadio);
   mainLabel.append(" Main reference");
   card.appendChild(mainLabel);
-  createField(card, `Reference ${slotNumber} Asset`, assetInput);
+  assetInput.setAttribute("aria-label", `Reference ${slotNumber} Asset`);
+  assetInput.placeholder = "optional";
+  card.appendChild(assetInput);
+  const status = appendTextElement(
+    card, "p", "rookieui-shell__status", "No additional reference selected.",
+    `rookieui-img2img-reference-status-${slotNumber}`,
+  );
   const actionRow = document.createElement("div");
+  actionRow.className = "rookieui-shell__reference-actions";
   card.appendChild(actionRow);
   const uploadButton = createActionButton(
     `rookieui-img2img-reference-upload-${slotNumber}`, `Upload Reference ${slotNumber}`,
@@ -37,17 +44,16 @@ export function appendImageEditReferenceCard({
   fileInput.hidden = true;
   fileInput.tabIndex = -1;
   card.appendChild(fileInput);
-  const status = appendTextElement(
-    card, "p", "rookieui-shell__status", "No additional reference selected.",
-    `rookieui-img2img-reference-status-${slotNumber}`,
-  );
   const updateStatus = () => {
     const assetValue = String(assetInput.value ?? "").trim();
     const dataValue = String(dataInput.value ?? "").trim();
     status.textContent = assetValue
       ? `Asset: ${assetValue}`
       : dataValue ? "Uploaded reference image ready." : "No additional reference selected.";
+    clearButton.disabled = !assetValue && !dataValue;
   };
+  assetInput.__syncBinding = updateStatus;
+  dataInput.__syncBinding = updateStatus;
   lifecycle.listen(uploadButton, "click", () => fileInput.click());
   lifecycle.listen(clearButton, "click", () => {
     assetInput.value = "";

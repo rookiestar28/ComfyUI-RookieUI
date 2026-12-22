@@ -1,0 +1,860 @@
+/*
+ * Arrangement of the shell, Txt2Img and Img2Img (Main, Img2Img and References boards). Loads after the pane
+ * styles. Colours, shadows and radii come from rookieui_tokens.css only.
+ */
+
+/* Title bar: one 48px row that holds the page keys. */
+.rookieui-shell__header {
+  box-sizing: border-box;
+  flex: none;
+  justify-content: flex-start;
+  gap: 10px;
+  height: 48px;
+  margin: 8px 8px 0;
+  padding: 0 8px 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--rookieui-radius-title);
+  background: var(--rookieui-bg-panel);
+  box-shadow: var(--rookieui-shadow-card);
+}
+
+.rookieui-shell__status-dot { width: 8px; height: 8px; box-shadow: none; }
+.rookieui-shell__title { font-size: 14px; font-weight: 600; line-height: 20px; }
+/* contents makes version, page keys and link items of the title bar, in their document (and Tab) order. */
+.rookieui-shell__header-actions { display: contents; }
+.rookieui-shell__version { color: var(--rookieui-text-secondary); font-size: 11px; white-space: nowrap; }
+.rookieui-shell__header-slot { display: flex; flex: 1; justify-content: center; min-width: 0; }
+.rookieui-shell__repo-link { color: var(--rookieui-accent-ink-raised); }
+.rookieui-shell__content { padding: 16px; }
+.rookieui-shell__integrated-form { gap: 16px; }
+.rookieui-shell__footer { padding: 0 18px 16px; border-top: 0; }
+
+/* Keys: the pages in the title bar and the Generation Modes. */
+.rookieui-shell__tabs,
+.rookieui-shell__subtabs--mode {
+  gap: 3px;
+  padding: 3px;
+  border: 0;
+  border-radius: var(--rookieui-radius-pill);
+  background: var(--rookieui-face-key-track);
+  box-shadow: var(--rookieui-shadow-track);
+}
+
+.rookieui-shell__tabs {
+  display: inline-flex;
+  flex-wrap: nowrap;
+}
+
+.rookieui-shell__subtabs--mode {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+}
+
+.rookieui-shell__tab,
+.rookieui-shell__subtabs--mode > .rookieui-shell__subtab {
+  box-sizing: border-box;
+  min-width: 72px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--rookieui-radius-control);
+  background: var(--rookieui-face-key);
+  box-shadow: var(--rookieui-shadow-key);
+  color: var(--rookieui-text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.rookieui-shell__tab.is-active,
+.rookieui-shell__subtabs--mode > .rookieui-shell__subtab.is-active {
+  border-color: transparent;
+  background: var(--rookieui-face-key-selected);
+  box-shadow: var(--rookieui-shadow-key-selected);
+  color: var(--rookieui-text-primary);
+  font-weight: 600;
+}
+
+@media (hover: hover) {
+  .rookieui-shell__tab:hover:not(.is-active),
+  .rookieui-shell__subtabs--mode > .rookieui-shell__subtab:hover:not(.is-active) {
+    border-color: transparent;
+    background: var(--rookieui-face-key-hover);
+  }
+}
+
+/* Workspace tabs: underlined. */
+#rookieui-txt2img-workspace-tabs,
+#rookieui-img2img-workspace-tabs {
+  gap: 24px;
+  border-bottom: 1px solid var(--rookieui-border);
+}
+
+#rookieui-txt2img-workspace-tabs > .rookieui-shell__subtab,
+#rookieui-img2img-workspace-tabs > .rookieui-shell__subtab {
+  height: 44px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--rookieui-text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+#rookieui-txt2img-workspace-tabs > .rookieui-shell__subtab.is-active,
+#rookieui-img2img-workspace-tabs > .rookieui-shell__subtab.is-active {
+  box-shadow: inset 0 -2px 0 var(--rookieui-accent-ring);
+  color: var(--rookieui-text-primary);
+  font-weight: 600;
+}
+
+/* IMPORTANT: forced colours drop the faces and rings that mark the selected tab; a system edge keeps it. */
+@media (forced-colors: active) {
+  .rookieui-shell__tab.is-active,
+  .rookieui-shell__subtab.is-active {
+    border: 1px solid Highlight;
+  }
+}
+
+/* Model settings: one card, labels above, equal columns. */
+.rookieui-shell__quicksettings {
+  gap: 12px;
+  padding: 12px 16px 16px;
+  border-radius: var(--rookieui-radius-card);
+  background: var(--rookieui-bg-panel);
+  box-shadow: var(--rookieui-shadow-card);
+}
+
+/*
+ * Prompt band. The sizes are scoped here: the ADetailer prompt boxes share the textarea classes and the Extras
+ * button shares the hero class, and neither may grow.
+ */
+.rookieui-shell__prompt-band {
+  --rookieui-prompt-primary-height: 160px;
+  grid-template-columns: minmax(0, 1fr) var(--rookieui-generate-button-width);
+  align-items: stretch;
+  gap: 16px;
+}
+
+/* The rail card ends level with the Negative Prompt card; the prompt cards keep their own heights. */
+.rookieui-shell__prompt-stack { align-content: start; gap: 16px; }
+
+/* Cards this sheet builds keep the padding of every card; only their rhythm is set here. */
+.rookieui-shell__card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* A model without a negative prompt hides the field and its Workbench: the card goes with them. */
+.rookieui-shell__card:not(:has(> :not(h3):not([hidden]))) { display: none; }
+
+.rookieui-shell__card-title { margin: 0; font-size: 14px; font-weight: 600; line-height: 20px; }
+.rookieui-shell__card > .rookieui-shell__prompt-field { position: static; }
+.rookieui-shell__card .rookieui-shell__prompt-field .rookieui-shell__textarea { display: block; padding-right: 10px; }
+.rookieui-shell__card .rookieui-shell__counter-badge--overlay { top: 17px; right: 17px; }
+.rookieui-shell__card > .rookieui-shell__prompt-workbench { margin-top: 0; }
+.rookieui-shell__prompt-band .rookieui-shell__textarea--negative { min-height: 124px; }
+
+/* The default look of the Workbench lies flat in its card. A theme style the user chose keeps its own frame. */
+.rookieui-shell__card
+  > .rookieui-shell__prompt-workbench:not(
+    [data-theme-style="rookieui_paper"],
+    [data-theme-style="rookieui_graphite"],
+    [data-theme-style="rookieui_tagboard"]
+  ) {
+  padding: 0;
+  border-width: 0;
+  background: none;
+}
+
+/* Workbench toolbar: one row under each prompt box; keys 4px apart, the groups 8px. */
+.rookieui-shell__card .rookieui-shell__prompt-workbench--inline .rookieui-shell__prompt-workbench-header {
+  min-height: 28px;
+}
+
+.rookieui-shell__card .rookieui-shell__prompt-workbench--inline .rookieui-shell__prompt-workbench-header-actions {
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+.rookieui-shell__card .rookieui-shell__prompt-workbench-toggle,
+.rookieui-shell__card .rookieui-shell__prompt-workbench-inline-tool,
+.rookieui-shell__card .rookieui-shell__prompt-workbench-language-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  min-height: 28px;
+  border: 1px solid transparent;
+  border-radius: var(--rookieui-radius-control);
+  background: var(--rookieui-face-button);
+  box-shadow: var(--rookieui-shadow-raised);
+  color: var(--rookieui-text-primary);
+  transform: none;
+}
+
+.rookieui-shell__card .rookieui-shell__prompt-workbench-toggle,
+.rookieui-shell__card .rookieui-shell__prompt-workbench-inline-tool {
+  width: 28px;
+  min-width: 28px;
+  padding: 0;
+}
+
+.rookieui-shell__card .rookieui-shell__prompt-workbench-toggle { color: var(--rookieui-accent-ink-raised); }
+
+.rookieui-shell__card .rookieui-shell__prompt-workbench-language-button {
+  gap: 6px;
+  margin-left: 4px;
+  padding: 0 8px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.rookieui-shell__card .rookieui-shell__prompt-workbench-language-button .rookieui-shell__icon {
+  width: 14px;
+  height: 14px;
+}
+
+.rookieui-shell__card [data-pw-ui="inline-counter"] {
+  flex: none;
+  min-height: 20px;
+  height: 20px;
+  margin-left: 4px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--rookieui-radius-pill);
+  background: color-mix(in srgb, var(--rookieui-tone-idle) 14%, transparent);
+  color: var(--rookieui-tone-idle);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 20px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.rookieui-shell__card [data-pw-ui="inline-history-anchor"] { margin-left: 4px; }
+
+@media (hover: hover) {
+  .rookieui-shell__card .rookieui-shell__prompt-workbench-toggle:hover,
+  .rookieui-shell__card .rookieui-shell__prompt-workbench-inline-tool:hover,
+  .rookieui-shell__card .rookieui-shell__prompt-workbench-language-button:hover {
+    border-color: transparent;
+    background: var(--rookieui-face-button-hover);
+    box-shadow: var(--rookieui-shadow-raised);
+  }
+}
+
+.rookieui-shell__card .rookieui-shell__prompt-workbench-inline-tool[data-active="true"] {
+  background: var(--rookieui-face-button-pressed);
+  box-shadow: var(--rookieui-shadow-pressed);
+  color: var(--rookieui-accent-ink-raised);
+}
+
+.rookieui-shell__card .rookieui-shell__prompt-workbench-header-actions :focus-visible {
+  outline: 2px solid var(--rookieui-accent-ring);
+  outline-offset: 1px;
+}
+
+.rookieui-shell__card .rookieui-shell__prompt-workbench-inline-keyword-input {
+  flex: 1 1 auto;
+  min-width: 80px;
+  max-width: none;
+  height: 28px;
+  min-height: 28px;
+  margin-left: 4px;
+  padding: 5px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--rookieui-radius-control);
+  background: var(--rookieui-bg-input);
+  box-shadow: var(--rookieui-shadow-well);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* Rail: Generate, tiles, target select with apply, divider, status. */
+.rookieui-shell__prompt-band > .rookieui-shell__action-rail {
+  gap: 12px;
+  justify-items: stretch;
+  padding: 15px;
+  border: 1px solid transparent;
+  border-radius: var(--rookieui-radius-card);
+  background: var(--rookieui-bg-panel);
+  box-shadow: var(--rookieui-shadow-card);
+}
+
+/*
+ * IMPORTANT: Generate is the prompt box minus 28px (132px), so that the tile row under it ends level with the
+ * Prompt box (owner, 2026-12-22). Keep max-height: host CSS must not change the size.
+ */
+.rookieui-shell__prompt-band .rookieui-shell__button--hero {
+  width: 100%;
+  height: calc(var(--rookieui-prompt-primary-height) - 28px);
+  min-height: calc(var(--rookieui-prompt-primary-height) - 28px);
+  max-height: calc(var(--rookieui-prompt-primary-height) - 28px);
+}
+
+.rookieui-shell__prompt-band .rookieui-shell__mini-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.rookieui-shell__prompt-band .rookieui-shell__mini-actions > .rookieui-shell__mini-action--icon {
+  width: 100%;
+  height: 44px;
+}
+
+.rookieui-shell__prompt-band .rookieui-shell__action-target-row { gap: 8px; width: 100%; }
+.rookieui-shell__prompt-band .rookieui-shell__action-target { height: 32px; min-height: 32px; }
+.rookieui-shell__prompt-band .rookieui-shell__action-target-row .rookieui-shell__mini-action--icon { width: 32px; height: 32px; }
+
+/* Dividers: one hairline between groups. */
+.rookieui-shell__divider {
+  height: 1px;
+  margin: 0;
+  background: var(--rookieui-border);
+}
+
+@media (forced-colors: active) {
+  .rookieui-shell__divider { background: CanvasText; }
+}
+
+/* Status: the drawing beside the sentence. The sentence stays in the node, clipped while the drawing shows it all. */
+.rookieui-shell__prompt-band .rookieui-shell__status--inline {
+  color: var(--rookieui-text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+  overflow-wrap: anywhere;
+}
+
+.rookieui-shell__prompt-band .rookieui-shell__status--drawn {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.rookieui-shell__status-view {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.rookieui-shell__status-view:empty { display: none; }
+.rookieui-shell__status-row { display: flex; align-items: center; gap: 8px; }
+
+.rookieui-shell__status-percent {
+  margin-left: auto;
+  color: var(--rookieui-text-secondary);
+  font-family: var(--rookieui-font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.rookieui-shell__status-caption {
+  margin: 0;
+  color: var(--rookieui-text-muted);
+  font-size: 11px;
+  line-height: 14px;
+  overflow-wrap: anywhere;
+}
+
+.rookieui-shell__status-id {
+  margin: 4px 0 0;
+  color: var(--rookieui-text-secondary);
+  font-family: var(--rookieui-font-mono);
+  font-size: 11px;
+  line-height: 16px;
+  overflow-wrap: anywhere;
+}
+
+.rookieui-shell__progress {
+  display: block;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 3px;
+  background: var(--rookieui-face-key-track);
+  box-shadow: var(--rookieui-shadow-track);
+}
+
+.rookieui-shell__progress::-webkit-progress-bar { background: var(--rookieui-face-key-track); }
+.rookieui-shell__progress::-webkit-progress-value { border-radius: 3px; background: var(--rookieui-value); }
+.rookieui-shell__progress::-moz-progress-bar { border-radius: 3px; background: var(--rookieui-value); }
+
+/* Workspace: parameters on the left, a 420px media column on the right. */
+#rookieui-pane-txt2img .rookieui-shell__workspace-grid,
+#rookieui-pane-img2img .rookieui-shell__workspace-grid {
+  grid-template-columns: minmax(0, 1fr) 420px;
+  align-items: start;
+  gap: 16px;
+}
+
+#rookieui-pane-txt2img .rookieui-shell__workspace-column,
+#rookieui-pane-img2img .rookieui-shell__workspace-column {
+  align-content: start;
+  gap: 16px;
+}
+
+/* Parameter rows: label, control, number. Only grids marked as rows; the editors inside keep their layout. */
+.rookieui-shell__grid.rookieui-shell__rows {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.rookieui-shell__rows > .rookieui-shell__field,
+.rookieui-shell__rows > .rookieui-shell__slider-field {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+  min-height: 32px;
+}
+
+.rookieui-shell__rows > .rookieui-shell__slider-field { grid-template-columns: 120px minmax(0, 1fr) 64px; }
+.rookieui-shell__rows > .rookieui-shell__slider-field > .rookieui-shell__input { width: 64px; }
+.rookieui-shell__rows > .rookieui-shell__divider { margin: 4px 0; }
+/* IMPORTANT: the grid rules above outweigh the hidden rule of the fields; without this, gated rows would show. */
+.rookieui-shell__rows > [hidden] { display: none; }
+
+/* Seed: field, two 32px keys 8px apart, then "Extra" and its switch. */
+.rookieui-shell__rows .rookieui-shell__seed-row { gap: 8px; }
+.rookieui-shell__rows .rookieui-shell__seed-action { width: 32px; height: 32px; min-height: 32px; }
+.rookieui-shell__rows .rookieui-shell__seed-extra { display: inline-flex; align-items: center; gap: 8px; }
+
+/* Fold cards: chevron, title, summary, switch. */
+.rookieui-shell__fold {
+  margin: 0;
+  padding: 10px 15px;
+  background: var(--rookieui-bg-panel);
+}
+
+.rookieui-shell__fold > summary > .rookieui-shell__hires-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 22px;
+}
+
+.rookieui-shell__fold > summary .rookieui-shell__hires-title,
+.rookieui-shell__fold > summary .rookieui-shell__section-title {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  color: var(--rookieui-text-primary);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.rookieui-shell__fold-summary {
+  color: var(--rookieui-text-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 14px;
+}
+
+.rookieui-shell__fold > summary .rookieui-shell__hires-caret {
+  width: 14px;
+  height: 14px;
+  color: var(--rookieui-text-muted);
+  transform: none;
+}
+
+.rookieui-shell__fold[open] > summary .rookieui-shell__hires-caret { transform: rotate(90deg); }
+.rookieui-shell__fold > summary .rookieui-shell__hires-toggle { min-height: 0; margin-left: auto; }
+
+/*
+ * Preview: the frame is the well, without padding; one 32px fullscreen key in its corner.
+ * IMPORTANT: windowed state only. These id rules would outweigh the viewer's fullscreen sizes and hold a fullscreen
+ * preview at its windowed height.
+ */
+.rookieui-shell__preview-surface:not(:fullscreen) > #rookieui-txt2img-preview,
+.rookieui-shell__preview-surface:not(:fullscreen) > #rookieui-img2img-preview {
+  box-sizing: border-box;
+  height: 428px;
+  min-height: 428px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--rookieui-radius-plate);
+  background: var(--rookieui-bg-input);
+  box-shadow: var(--rookieui-shadow-well);
+}
+
+.rookieui-shell__preview-surface:not(:fullscreen) > #rookieui-img2img-preview { height: 180px; min-height: 180px; }
+
+.rookieui-shell__preview-surface:not(:fullscreen) > #rookieui-txt2img-preview .rookieui-shell__preview-image,
+.rookieui-shell__preview-surface:not(:fullscreen) > #rookieui-img2img-preview .rookieui-shell__preview-image {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--rookieui-radius-plate);
+}
+
+/* The boards draw no shade over a filled preview; fullscreen keeps it. */
+#rookieui-pane-txt2img .rookieui-shell__preview-surface:not(:fullscreen)::before,
+#rookieui-pane-img2img .rookieui-shell__preview-surface:not(:fullscreen)::before { content: none; }
+
+/* The overlay keys are a sibling of the box, inside the surface. */
+#rookieui-pane-txt2img .rookieui-shell__preview-surface:not(:fullscreen) > .rookieui-shell__preview-overlay-toolbar,
+#rookieui-pane-img2img .rookieui-shell__preview-surface:not(:fullscreen) > .rookieui-shell__preview-overlay-toolbar {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+#rookieui-pane-txt2img .rookieui-shell__preview-surface:not(:fullscreen) .rookieui-shell__preview-overlay-toolbar
+  > .rookieui-shell__mini-action,
+#rookieui-pane-img2img .rookieui-shell__preview-surface:not(:fullscreen) .rookieui-shell__preview-overlay-toolbar
+  > .rookieui-shell__mini-action {
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
+}
+
+/* Preview actions: one row of equal tiles. */
+#rookieui-pane-txt2img .rookieui-shell__preview-toolbar,
+#rookieui-pane-img2img .rookieui-shell__preview-toolbar {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+#rookieui-pane-txt2img .rookieui-shell__preview-toolbar > .rookieui-shell__mini-action,
+#rookieui-pane-img2img .rookieui-shell__preview-toolbar > .rookieui-shell__mini-action {
+  width: 100%;
+  height: 44px;
+}
+
+#rookieui-pane-img2img .rookieui-shell__card > .rookieui-shell__preview-toolbar { margin-top: 4px; }
+
+/* Input Assets: title, source image with its keys above it, Mask Canvas after a rule. */
+#rookieui-pane-img2img .rookieui-shell__section--soft:has(> #rookieui-img2img-image-dropzone) {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+#rookieui-pane-img2img .rookieui-shell__section--soft:has(> #rookieui-img2img-image-dropzone) > .rookieui-shell__section-title {
+  margin: 0;
+}
+
+/* Emptied or fully gated wrappers take no space. */
+#rookieui-pane-img2img .rookieui-shell__section--soft:has(> #rookieui-img2img-image-dropzone)
+  > .rookieui-shell__grid:not(:has(> :not([hidden]))) { display: none; }
+
+/* A rule with nothing visible after it separates nothing: an edit model hides every mask field. */
+#rookieui-pane-img2img .rookieui-shell__section--soft > .rookieui-shell__divider:not(:has(
+  ~ :not([hidden], .rookieui-shell__grid),
+  ~ .rookieui-shell__grid > :not([hidden])
+)) { display: none; }
+
+#rookieui-img2img-image-dropzone {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow: visible;
+  border: 0;
+}
+
+/* IMPORTANT: windowed only. In fullscreen the surface keeps its ground, or the browser's black backdrop shows. */
+#rookieui-img2img-image-dropzone:not(:fullscreen) { background: none; }
+
+#rookieui-img2img-image-dropzone .rookieui-shell__canvas-upload-toolbar {
+  position: static;
+  gap: 6px;
+  max-width: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: none;
+}
+
+#rookieui-img2img-image-dropzone .rookieui-shell__canvas-upload-toolbar > .rookieui-shell__mini-action {
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  min-height: 28px;
+  border-radius: var(--rookieui-radius-control);
+}
+
+#rookieui-img2img-source-remove { color: var(--rookieui-tone-danger); }
+
+/* The three brush sliders are the brush's settings: they show only while the brush is on. */
+#rookieui-img2img-image-dropzone [data-canvas-action="brush"]:not(.is-active) + .rookieui-shell__canvas-brush-controls {
+  display: none;
+}
+
+/* IMPORTANT: scoped to the windowed state; in fullscreen the stage keeps filling the screen. */
+#rookieui-img2img-image-dropzone:not(:fullscreen) #rookieui-img2img-source-canvas-stage {
+  height: 190px;
+  min-height: 190px;
+  border-radius: var(--rookieui-radius-plate);
+  background: var(--rookieui-bg-input);
+  box-shadow: var(--rookieui-shadow-well);
+}
+
+/* The drop frame of the surface is gone; the stage shows that a file is over it. */
+#rookieui-img2img-image-dropzone[data-dragging="true"] #rookieui-img2img-source-canvas-stage {
+  box-shadow: inset 0 0 0 1.5px var(--rookieui-accent);
+}
+
+#rookieui-img2img-mode-note,
+#rookieui-img2img-mask-editor-status {
+  margin: 0;
+  color: var(--rookieui-hint-ink);
+  font-size: 11px;
+  line-height: 14px;
+}
+
+#rookieui-img2img-mask-editor:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+#rookieui-img2img-mask-editor > .rookieui-shell__section-title { margin: 0; }
+#rookieui-img2img-mask-editor .rookieui-shell__mask-editor-controls { gap: 4px; }
+
+#rookieui-img2img-mask-editor .rookieui-shell__mask-editor-viewport {
+  min-height: 270px;
+  border: 0;
+  border-radius: var(--rookieui-radius-plate);
+  background: var(--rookieui-bg-input);
+  box-shadow: var(--rookieui-shadow-well);
+}
+
+/* Mask Canvas: the four tools as one key group, then size and opacity as rows. */
+.rookieui-shell__mask-editor-toolbar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+  padding: 3px;
+  border-radius: var(--rookieui-radius-pill);
+  background: var(--rookieui-face-key-track);
+  box-shadow: var(--rookieui-shadow-track);
+}
+
+.rookieui-shell__mask-editor-toolbar > .rookieui-shell__mini-action {
+  height: 28px;
+  background: var(--rookieui-face-key);
+  box-shadow: var(--rookieui-shadow-key);
+}
+
+.rookieui-shell__mask-editor-toolbar > .rookieui-shell__mini-action.is-active {
+  border-color: transparent;
+  background: var(--rookieui-face-key-selected);
+  box-shadow: var(--rookieui-shadow-key-selected);
+  color: var(--rookieui-text-primary);
+}
+
+@media (forced-colors: active) {
+  .rookieui-shell__mask-editor-toolbar > .rookieui-shell__mini-action.is-active {
+    border-color: Highlight;
+  }
+}
+
+.rookieui-shell__mask-editor-control {
+  grid-template-columns: 120px minmax(0, 1fr) 64px;
+  align-items: center;
+  column-gap: 12px;
+}
+
+.rookieui-shell__mask-editor-control > .rookieui-shell__input { width: 64px; }
+
+/* Undo and redo left, Clear, Invert and Fit right; Apply Mask alone at the right. */
+#rookieui-img2img-mask-editor .rookieui-shell__mask-editor-actions { gap: 8px; }
+
+#rookieui-img2img-mask-editor .rookieui-shell__mask-editor-actions > .rookieui-shell__mini-action {
+  height: 28px;
+  min-height: 28px;
+}
+
+#rookieui-img2img-mask-editor-undo,
+#rookieui-img2img-mask-editor-redo { width: 28px; }
+#rookieui-img2img-mask-editor-clear { margin-left: auto; }
+#rookieui-img2img-mask-editor .rookieui-shell__mask-editor-actions--apply { justify-content: flex-end; }
+
+/* Four selection keys of one width, the four nudge keys as a second row. */
+#rookieui-img2img-mask-editor .rookieui-shell__mask-editor-actions--advanced {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/*
+ * Image Edit References: full width under the workspace, three equal cards to a row; a profile takes up to ten,
+ * so they wrap. The section is hidden without an image-edit profile and then takes no space.
+ */
+#rookieui-img2img-reference-section:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+  background: var(--rookieui-bg-panel);
+}
+
+#rookieui-img2img-reference-section > .rookieui-shell__section-title { margin: 0; }
+
+#rookieui-img2img-reference-note {
+  margin: 0;
+  color: var(--rookieui-hint-ink);
+  font-size: 11px;
+  line-height: 14px;
+}
+
+#rookieui-img2img-reference-section > .rookieui-shell__grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+#rookieui-img2img-reference-section [id^="rookieui-img2img-reference-card-"]:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* The main reference has the ring. In forced colours its checked radio still marks it. */
+#rookieui-img2img-reference-section
+  [id^="rookieui-img2img-reference-card-"]:has(input[name="rookieui-img2img-main-reference"]:checked) {
+  box-shadow: inset 0 0 0 1.5px var(--rookieui-accent-ring);
+}
+
+.rookieui-shell__reference-head { display: flex; align-items: center; min-height: 20px; }
+.rookieui-shell__reference-head > .rookieui-shell__section-title { margin: 0; font-size: 13px; line-height: 18px; }
+
+.rookieui-shell__reference-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  color: var(--rookieui-text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+[id^="rookieui-img2img-reference-status-"] {
+  margin: 0;
+  color: var(--rookieui-text-muted);
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.rookieui-shell__reference-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+/* Qwen Image 2.1 Edit: a rule, then label-and-control rows in two columns. */
+.rookieui-shell__divider:has(+ #rookieui-img2img-qwen21-controls[hidden]) { display: none; }
+
+#rookieui-img2img-qwen21-controls:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+#rookieui-img2img-qwen21-controls > .rookieui-shell__section-title { margin: 0; font-size: 13px; line-height: 18px; }
+
+#rookieui-img2img-qwen21-controls > .rookieui-shell__grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 8px 24px;
+}
+
+#rookieui-img2img-qwen21-controls .rookieui-shell__field {
+  position: relative;
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+  min-height: 32px;
+}
+
+#rookieui-img2img-qwen21-controls .rookieui-shell__hint { margin: 6px 0 0 132px; }
+#rookieui-img2img-qwen21-controls > .rookieui-shell__grid > .rookieui-shell__button { justify-self: end; align-self: start; }
+
+/* IMPORTANT: clipped, not display:none; the select keeps the value and stays operable by script and tests. */
+.rookieui-shell__select--under-keys {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.rookieui-shell__select-keys {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 3px;
+  padding: 3px;
+  border-radius: var(--rookieui-radius-pill);
+  background: var(--rookieui-face-key-track);
+  box-shadow: var(--rookieui-shadow-track);
+}
+
+.rookieui-shell__select-keys > .rookieui-shell__select-key {
+  height: 28px;
+  min-width: 0;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--rookieui-radius-control);
+  background: var(--rookieui-face-key);
+  box-shadow: var(--rookieui-shadow-key);
+  color: var(--rookieui-text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.rookieui-shell__select-keys > .rookieui-shell__select-key.is-active {
+  background: var(--rookieui-face-key-selected);
+  box-shadow: var(--rookieui-shadow-key-selected);
+  color: var(--rookieui-text-primary);
+  font-weight: 600;
+}
+
+@media (forced-colors: active) {
+  .rookieui-shell__select-keys > .rookieui-shell__select-key.is-active {
+    border-color: Highlight;
+  }
+}

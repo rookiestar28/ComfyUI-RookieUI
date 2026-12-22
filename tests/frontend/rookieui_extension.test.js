@@ -1681,6 +1681,7 @@ describe("registerRookieUIBootstrapExtension", () => {
     expect(document.getElementById("rookieui-styles-controls").href).toContain(ROOKIEUI_ASSET_REVISION);
     expect(document.getElementById("rookieui-styles-panes").href).toContain(ROOKIEUI_ASSET_REVISION);
     expect(document.getElementById("rookieui-styles-controlnet").href).toContain(ROOKIEUI_ASSET_REVISION);
+    expect(document.getElementById("rookieui-styles-layout").href).toContain(ROOKIEUI_ASSET_REVISION);
     expect(document.getElementById("rookieui-txt2img-preview-fullscreen")).not.toBeNull();
     expect(document.getElementById("rookieui-img2img-preview-fullscreen")).not.toBeNull();
     expect(window.__ROOKIEUI_BOOTSTRAP__.models.catalog.primary_model_category_by_family.flux).toBe(
@@ -1801,19 +1802,24 @@ describe("registerRookieUIBootstrapExtension", () => {
     const txt2imgHiresControls = document.getElementById("rookieui-advanced-controls");
     const txt2imgControlNetSection = document.getElementById("rookieui-txt2img-controlnet-section");
     expect(txt2imgGenerationSection).not.toBeNull();
-    expect(txt2imgGenerationSection?.contains(txt2imgHiresControls)).toBe(true);
-    expect(txt2imgGenerationSection?.contains(txt2imgControlNetSection)).toBe(true);
+    expect(txt2imgGenerationSection?.contains(txt2imgHiresControls)).toBe(false);
+    expect(txt2imgGenerationSection?.contains(txt2imgControlNetSection)).toBe(false);
+    expect(txt2imgGenerationSection?.parentElement?.contains(txt2imgHiresControls)).toBe(true);
+    expect(txt2imgGenerationSection?.parentElement?.contains(txt2imgControlNetSection)).toBe(true);
     expect(txt2imgHiresControls).not.toBeNull();
     expect(txt2imgControlNetSection).not.toBeNull();
     expect(txt2imgControlNetSection?.open).toBe(false);
     expect(txt2imgControlNetSection?.classList.contains("rookieui-shell__controlnet-integrated")).toBe(true);
-    expect(txt2imgControlNetSection?.textContent).toContain("Controlnet");
+    expect(txt2imgControlNetSection?.textContent).toContain("ControlNet");
     // Each section sits in the fieldset that greys it, so their order is the order of the fieldsets.
-    const txt2imgFieldPosition = (section) => Array.from(txt2imgGenerationSection?.children ?? [])
+    const txt2imgColumn = Array.from(txt2imgGenerationSection?.parentElement?.children ?? []);
+    const txt2imgFieldPosition = (section) => txt2imgColumn
       .indexOf(section?.closest("fieldset.rookieui-shell__feature"));
     const txt2imgADetailerPosition = txt2imgFieldPosition(document.getElementById("rookieui-txt2img-adetailer-section"));
     expect(txt2imgADetailerPosition).toBeGreaterThanOrEqual(0);
     expect(txt2imgADetailerPosition).toBeLessThan(txt2imgFieldPosition(txt2imgControlNetSection));
+    expect(txt2imgColumn.indexOf(txt2imgGenerationSection)).toBeLessThan(txt2imgFieldPosition(txt2imgHiresControls));
+    expect(txt2imgFieldPosition(txt2imgHiresControls)).toBeLessThan(txt2imgADetailerPosition);
     expect(document.getElementById("rookieui-txt2img-controlnet-tab-0")).not.toBeNull();
     expect(document.getElementById("rookieui-txt2img-controlnet-tab-0")?.textContent).toContain("ControlNet Unit 1");
     expect(document.getElementById("rookieui-txt2img-adetailer-section")).not.toBeNull();
@@ -2169,19 +2175,24 @@ describe("registerRookieUIBootstrapExtension", () => {
     const img2imgHiresControls = document.getElementById("rookieui-img2img-hires-controls");
     const img2imgControlNetSection = document.getElementById("rookieui-img2img-controlnet-section");
     expect(img2imgGenerationSection).not.toBeNull();
-    expect(img2imgGenerationSection?.contains(img2imgHiresControls)).toBe(true);
-    expect(img2imgGenerationSection?.contains(img2imgControlNetSection)).toBe(true);
+    expect(img2imgGenerationSection?.contains(img2imgHiresControls)).toBe(false);
+    expect(img2imgGenerationSection?.contains(img2imgControlNetSection)).toBe(false);
+    expect(img2imgGenerationSection?.parentElement?.contains(img2imgHiresControls)).toBe(true);
+    expect(img2imgGenerationSection?.parentElement?.contains(img2imgControlNetSection)).toBe(true);
     expect(img2imgHiresControls).not.toBeNull();
     expect(img2imgControlNetSection).not.toBeNull();
     expect(img2imgControlNetSection?.open).toBe(false);
     expect(img2imgControlNetSection?.classList.contains("rookieui-shell__controlnet-integrated")).toBe(true);
-    expect(img2imgControlNetSection?.textContent).toContain("Controlnet");
+    expect(img2imgControlNetSection?.textContent).toContain("ControlNet");
     // Each section sits in the fieldset that greys it, so their order is the order of the fieldsets.
-    const img2imgFieldPosition = (section) => Array.from(img2imgGenerationSection?.children ?? [])
+    const img2imgColumn = Array.from(img2imgGenerationSection?.parentElement?.children ?? []);
+    const img2imgFieldPosition = (section) => img2imgColumn
       .indexOf(section?.closest("fieldset.rookieui-shell__feature"));
     const img2imgADetailerPosition = img2imgFieldPosition(document.getElementById("rookieui-img2img-adetailer-section"));
     expect(img2imgADetailerPosition).toBeGreaterThanOrEqual(0);
     expect(img2imgADetailerPosition).toBeLessThan(img2imgFieldPosition(img2imgControlNetSection));
+    expect(img2imgColumn.indexOf(img2imgGenerationSection)).toBeLessThan(img2imgFieldPosition(img2imgHiresControls));
+    expect(img2imgFieldPosition(img2imgHiresControls)).toBeLessThan(img2imgADetailerPosition);
     expect(document.getElementById("rookieui-img2img-controlnet-tab-0")).not.toBeNull();
     expect(document.getElementById("rookieui-img2img-adetailer-section")).not.toBeNull();
     expect(document.getElementById("rookieui-img2img-adetailer-section")?.open).toBe(false);

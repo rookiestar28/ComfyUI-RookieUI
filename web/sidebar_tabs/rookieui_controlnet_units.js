@@ -748,7 +748,7 @@ export function createControlNetUnitEditor({
 
   const title = document.createElement("span");
   title.className = "rookieui-shell__hires-title";
-  title.textContent = "Controlnet";
+  title.textContent = "ControlNet";
   header.appendChild(title);
 
   const caret = document.createElement("span");

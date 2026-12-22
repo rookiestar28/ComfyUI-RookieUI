@@ -1,5 +1,5 @@
 // Icon helpers of the Prompt Workbench. They live here because its shell has no size budget left.
-import { setIcon } from "../../rookieui_icons_deps.js";
+import { createIcon, setIcon } from "../../rookieui_icons_deps.js";
 
 export function applyIconButtonLabel(button, icon, label) {
   setIcon(button, icon);
@@ -13,4 +13,10 @@ export function appendIconSpan(parent, className, icon) {
   setIcon(span, icon);
   parent.appendChild(span);
   return span;
+}
+
+/** The language key as drawn: the code in capitals, the scope, then a chevron. */
+export function setLanguageLabel(button, language, scope) {
+  button.textContent = `${language.toUpperCase()} / ${scope}`;
+  button.append(createIcon("chevron-down"));
 }

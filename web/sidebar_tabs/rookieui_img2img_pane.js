@@ -1,3 +1,4 @@
+import { arrangeGenerationPane } from "../rookieui_layout_deps.js";
 import { setIcon } from "../rookieui_icons_deps.js";
 import {
   createControlNetUnitEditor,
@@ -535,9 +536,8 @@ export function buildImg2ImgPane(parent, bootstrapState, formRegistry, context) 
   bindSliderPair(elements.hiresScale, elements.hiresScaleSlider);
   bindSliderPair(elements.hiresSteps, elements.hiresStepsSlider);
   bindSliderPair(elements.hiresDenoise, elements.hiresDenoiseSlider);
-  elements.prompt.placeholder = "Prompt\n(Ctrl+Enter to Generate ; Alt+Enter to Skip ; Esc to Interrupt)";
-  elements.negativePrompt.placeholder =
-    "Negative Prompt\n(Ctrl+Enter to Generate ; Alt+Enter to Skip ; Esc to Interrupt)";
+  elements.prompt.placeholder = "Ctrl+Enter to Generate ; Alt+Enter to Skip ; Esc to Interrupt";
+  elements.negativePrompt.placeholder = elements.prompt.placeholder;
   elements.imageAsset.placeholder = "required";
   elements.maskAsset.placeholder = "optional";
   const advancedParameterControls = {
@@ -1126,7 +1126,7 @@ export function buildImg2ImgPane(parent, bootstrapState, formRegistry, context) 
         );
         modeAwareFieldControls.denoiseField = createSliderField(
           generationGrid,
-          "Denoise",
+          "Denoising Strength",
           elements.denoiseStrength,
           elements.denoiseStrengthSlider,
           "rookieui-img2img-denoise-field",
@@ -1318,7 +1318,6 @@ export function buildImg2ImgPane(parent, bootstrapState, formRegistry, context) 
           hiddenModeField.hidden = true;
           hiddenModeField.dataset.modeSource = "subtab-router";
         }
-        createField(assetGrid, "Resize Mode", elements.resizeMode);
         createField(assetGrid, "Image Asset", elements.imageAsset);
         createField(assetGrid, "Mask Asset", elements.maskAsset);
         const modeHintNode = appendTextElement(
@@ -2007,7 +2006,7 @@ export function buildImg2ImgPane(parent, bootstrapState, formRegistry, context) 
           {
             id: "rookieui-img2img-preview-pnginfo",
             iconClass: "pi-file",
-            label: "PNG Info",
+            label: "Inspect PNG Info",
             tabId: "pnginfo",
             message: "Opened PNG Info",
             tone: "metadata",
@@ -2023,7 +2022,7 @@ export function buildImg2ImgPane(parent, bootstrapState, formRegistry, context) 
           {
             id: "rookieui-img2img-preview-extras",
             iconClass: "pi-star",
-            label: "Extras",
+            label: "Send to Extras",
             tabId: "extras",
             message: "Opened Extras",
             tone: "extras",
@@ -2223,6 +2222,7 @@ export function buildImg2ImgPane(parent, bootstrapState, formRegistry, context) 
     );
   });
 
+  own(arrangeGenerationPane(form, "img2img"));
   const img2imgStateLock = installPaneStateLock(formRegistry, "img2img", elements, () => {
     // IMPORTANT: img2img pane restore follows the same Clip Skip editability contract as txt2img.
     syncClipSkipAvailability(profileLookup, elements.profileState.value, elements.clipSkip, elements.clipSkipSlider);

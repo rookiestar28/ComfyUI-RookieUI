@@ -1,3 +1,4 @@
+import { arrangeGenerationPane } from "../rookieui_layout_deps.js";
 import {
   createControlNetUnitEditor,
   createADetailerEditor,
@@ -315,9 +316,8 @@ export function buildTxt2ImgPane(parent, bootstrapState, formRegistry, context) 
   bindSliderPair(elements.hiresScale, elements.hiresScaleSlider);
   bindSliderPair(elements.hiresSteps, elements.hiresStepsSlider);
   bindSliderPair(elements.hiresDenoise, elements.hiresDenoiseSlider);
-  elements.prompt.placeholder = "Prompt\n(Ctrl+Enter to Generate ; Alt+Enter to Skip ; Esc to Interrupt)";
-  elements.negativePrompt.placeholder =
-    "Negative Prompt\n(Ctrl+Enter to Generate ; Alt+Enter to Skip ; Esc to Interrupt)";
+  elements.prompt.placeholder = "Ctrl+Enter to Generate ; Alt+Enter to Skip ; Esc to Interrupt";
+  elements.negativePrompt.placeholder = elements.prompt.placeholder;
   const advancedParameterControls = {
     schedulerField: null,
     schedulerInput: elements.scheduler,
@@ -968,6 +968,7 @@ export function buildTxt2ImgPane(parent, bootstrapState, formRegistry, context) 
   });
 
   mossController.sync();
+  own(arrangeGenerationPane(form, "txt2img"));
   const txt2imgStateLock = installPaneStateLock(formRegistry, "txt2img", elements, () => {
     // IMPORTANT: tab restore must re-apply Clip Skip editability; otherwise old profile lock state can persist and look frozen.
     syncClipSkipAvailability(profileLookup, elements.profileState.value, elements.clipSkip, elements.clipSkipSlider);

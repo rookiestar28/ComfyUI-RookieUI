@@ -10,13 +10,16 @@ export function appendQwen21EditControls({
   const fields = document.createElement("div");
   fields.className = "rookieui-shell__grid rookieui-shell__grid--two-column";
   section.appendChild(fields);
-  createField(fields, "Reference resolution (0 keeps source size)", elements.referenceResolution);
-  createField(fields, "Output size", elements.outputSizeMode);
   createField(fields, "Task", elements.editTask);
+  createField(fields, "Output size", elements.outputSizeMode);
+  const resolution = document.createElement("div");
+  fields.appendChild(resolution);
+  createField(resolution, "Reference resolution", elements.referenceResolution);
+  appendTextElement(resolution, "p", "rookieui-shell__hint", "0 keeps source size");
   const button = createActionButton(
     "rookieui-img2img-qwen21-background-instruction", "Apply background removal instruction",
   );
-  section.appendChild(button);
+  fields.appendChild(button);
   lifecycle.listen(button, "click", () => {
     const instruction = "Remove the background from <image1> and keep the subject with transparent alpha.";
     if (elements.prompt.value.trim() && !window.confirm("Replace the current edit instruction?")) return;

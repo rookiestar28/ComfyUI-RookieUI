@@ -1,4 +1,4 @@
-import { appendIconSpan, applyIconButtonLabel } from "./prompt_workbench/rookieui_prompt_workbench_icons.js";
+import { appendIconSpan, applyIconButtonLabel, setLanguageLabel } from "./prompt_workbench/rookieui_prompt_workbench_icons.js";
 import {
   INLINE_TOOLBAR_ICONS,
   PROMPT_WORKBENCH_LANGUAGE_SYNC_EVENT,
@@ -2725,7 +2725,7 @@ export function createPromptWorkbenchShell({
       inlineToolbarNodes.counter.textContent = `${activeUnitCount} ${activeUnitCount === 1 ? t("tagSingular") : t("tagPlural")}`;
     }
     if (inlineToolbarNodes.language) {
-      inlineToolbarNodes.language.textContent = `${language} / ${activeScope === "negative" ? t("negativeScope") : t("promptScope")}`;
+      setLanguageLabel(inlineToolbarNodes.language, language, activeScope === "negative" ? t("negativeScope") : t("promptScope"));
       inlineToolbarNodes.language.setAttribute("aria-expanded", String(languageSelectorOpen));
     }
     if (inlineToolbarNodes.historyButton) {

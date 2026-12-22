@@ -489,7 +489,7 @@ describe("prompt workbench shell", () => {
     expect(document.getElementById("inline-prompt-workbench-body")?.querySelector("[data-pw-ui='scope-tabs']")?.hidden).toBe(true);
     expect(document.getElementById("inline-negative-workbench-body")?.querySelector("[data-pw-ui='scope-tabs']")?.hidden).toBe(true);
     expect(document.getElementById("inline-prompt-workbench-inline-counter")?.textContent).toBe("0 tags");
-    expect(document.getElementById("inline-negative-workbench-inline-language")?.textContent).toBe("en / negative");
+    expect(document.getElementById("inline-negative-workbench-inline-language")?.textContent).toBe("EN / negative");
     expect(document.getElementById("inline-negative-workbench-inline-counter")?.getAttribute("role")).toBe("status");
     expect(document.getElementById("inline-negative-workbench-inline-language")?.getAttribute("aria-label")).toBe(
       "Prompt workbench language and scope",
@@ -739,8 +739,8 @@ describe("prompt workbench shell", () => {
     document.getElementById("global-language-negative-workbench-language-option-en").click();
     await flushPromises();
 
-    expect(document.getElementById("global-language-prompt-workbench-inline-language")?.textContent).toBe("en / prompt");
-    expect(document.getElementById("global-language-negative-workbench-inline-language")?.textContent).toBe("en / negative");
+    expect(document.getElementById("global-language-prompt-workbench-inline-language")?.textContent).toBe("EN / prompt");
+    expect(document.getElementById("global-language-negative-workbench-inline-language")?.textContent).toBe("EN / negative");
     expect(document.getElementById("global-language-prompt-workbench-inline-keyword-input")?.getAttribute("placeholder")).toBe(
       "Enter new keyword",
     );

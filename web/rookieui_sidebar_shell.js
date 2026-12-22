@@ -1,3 +1,4 @@
+import { installTabKeys } from "./rookieui_layout_deps.js";
 import { createIcon } from "./rookieui_icons_deps.js";
 import { isMossImageProfile } from "./rookieui_moss_image_profiles.js";
 import { buildTxt2ImgSubmissionPayloadFromElements as readTxt2ImgPayload } from "./sidebar_tabs/rookieui_generation_payload_state.js";
@@ -913,6 +914,7 @@ function buildSubtabShell(parent, prefix, definitions) {
   tabs.id = `${prefix}-tabs`;
   tabs.setAttribute("role", "tablist");
   parent.appendChild(tabs);
+  installTabKeys(tabs);
 
   const content = document.createElement("div");
   content.className = "rookieui-shell__subcontent";
@@ -1480,6 +1482,8 @@ function buildShellHeader(container, bootstrapState) {
     "rookieui-header-version",
   );
 
+  const tabSlot = appendTextElement(actions, "div", "rookieui-shell__header-slot", "");
+
   const githubLink = document.createElement("a");
   githubLink.id = "rookieui-view-github";
   githubLink.className = "rookieui-shell__button rookieui-shell__button--secondary rookieui-shell__repo-link";
@@ -1489,6 +1493,7 @@ function buildShellHeader(container, bootstrapState) {
   githubLink.textContent = "View on GitHub";
   githubLink.append(createIcon("external"));
   actions.appendChild(githubLink);
+  return tabSlot;
 }
 
 function resolveIntegratedShellTheme(documentRef, windowRef = documentRef?.defaultView) {
@@ -1516,7 +1521,8 @@ function buildTabbedShell(container, definitions, controller = {}, options = {})
   tabs.className = "rookieui-shell__tabs";
   tabs.id = "rookieui-shell-tabs";
   tabs.setAttribute("role", "tablist");
-  container.appendChild(tabs);
+  (options.tabSlot ?? container).appendChild(tabs);
+  installTabKeys(tabs);
 
   const content = document.createElement("div");
   content.className = "rookieui-shell__content";
@@ -1613,9 +1619,10 @@ export function renderRookieUISidebar(container, bootstrapState) {
   assertTopLevelTabDefinitions(tabDefinitions);
   const persistedActiveTopTab = formRegistry.__shellPersistence.readActiveTopTab();
 
-  buildShellHeader(container, bootstrapState);
+  const tabSlot = buildShellHeader(container, bootstrapState);
   // IMPORTANT: keep tab ownership in per-tab modules.
   buildTabbedShell(container, tabDefinitions, shellTabs, {
+    tabSlot,
     onActiveTabIdChange: (tabId) => {
       shellStateContract.setActiveTopTab(tabId);
       formRegistry.__shellPersistence.writeActiveTopTab(tabId);

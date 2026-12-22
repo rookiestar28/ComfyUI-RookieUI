@@ -1,9 +1,9 @@
 export const IMG2IMG_GENERATION_MODE_DEFINITIONS = Object.freeze([
-  Object.freeze({ id: "img2img", label: "img2img" }),
+  Object.freeze({ id: "img2img", label: "Img2Img" }),
   Object.freeze({ id: "sketch", label: "Sketch" }),
   Object.freeze({ id: "inpaint", label: "Inpaint" }),
-  Object.freeze({ id: "inpaint_sketch", label: "Inpaint sketch" }),
-  Object.freeze({ id: "inpaint_upload", label: "Inpaint upload" }),
+  Object.freeze({ id: "inpaint_sketch", label: "Inpaint Sketch" }),
+  Object.freeze({ id: "inpaint_upload", label: "Inpaint Upload" }),
   Object.freeze({ id: "batch", label: "Batch" }),
 ]);
 

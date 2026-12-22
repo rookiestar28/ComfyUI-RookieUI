@@ -408,7 +408,8 @@
 
 .rookieui-shell__button--hero {
   width: min(100%, var(--rookieui-generate-button-width));
-  /* IMPORTANT: keep hero top-edge alignment while reducing height; host CSS must not re-expand Generate buttons. */
+  /* IMPORTANT: host CSS must not re-expand hero buttons. The generation band sets its own height; this height is
+     for the Extras button. */
   height: calc(var(--rookieui-prompt-primary-height) * var(--rookieui-generate-height-scale));
   min-height: calc(var(--rookieui-prompt-primary-height) * var(--rookieui-generate-height-scale));
   max-height: calc(var(--rookieui-prompt-primary-height) * var(--rookieui-generate-height-scale));

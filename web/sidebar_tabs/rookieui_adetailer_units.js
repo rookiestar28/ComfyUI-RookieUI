@@ -460,6 +460,7 @@ export function createADetailerEditor(options) {
     tab.id = `${idPrefix}-tab-${index}`;
     tab.textContent = label;
     tab.setAttribute("role", "tab");
+    tab.setAttribute("aria-controls", `${idPrefix}-panel-${index}`);
     tabs.appendChild(tab);
 
     const panel = document.createElement("div");

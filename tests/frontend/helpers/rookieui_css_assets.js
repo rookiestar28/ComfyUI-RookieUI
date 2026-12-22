@@ -7,6 +7,7 @@ export const ROOKIEUI_SHIPPED_CSS_ASSETS = Object.freeze([
   "rookieui_controls.css",
   "rookieui_panes.css",
   "rookieui_controlnet.css",
+  "rookieui_layout.css",
 ]);
 
 export function readRookieUIShippedCss() {
