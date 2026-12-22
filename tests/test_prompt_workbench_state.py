@@ -8,6 +8,20 @@ import unittest
 from unittest import mock
 
 from rookieui.services import prompt_workbench_state
+from rookieui.services.prompt_workbench_translation import build_prompt_workbench_provider_payload
+
+
+def _openai_settings(api_key: str) -> dict[str, object]:
+    return {
+        "default_provider": "openai",
+        "providers": {
+            "openai": {
+                "api_key": api_key,  # pragma: allowlist secret
+                "base_url": "https://api.openai.com/v1",
+                "model": "gpt-4.1-mini",
+            }
+        },
+    }
 
 
 class PromptWorkbenchStateTests(unittest.TestCase):
@@ -353,3 +367,59 @@ class PromptWorkbenchStateTests(unittest.TestCase):
         self.assertEqual(stored["config"]["translation"]["providers"]["openai"]["api_key"], sentinel)
         self.assertEqual(result["config"]["translation"]["providers"]["openai"]["api_key"], "********")
         self.assertNotIn(sentinel, json.dumps(result))
+
+    def test_a_settings_change_sent_back_with_masked_keys_keeps_the_stored_keys(self) -> None:
+        # The browser only ever holds the masked reply, and posts all of it with every change.
+        for surfaces in (("translation",), ("ai_assist",), ("translation", "ai_assist")):
+            with self.subTest(surfaces=surfaces):
+                prompt_workbench_state.update_prompt_workbench_config(
+                    {surface: _openai_settings(f"{surface}-test-key") for surface in surfaces}  # pragma: allowlist secret
+                )
+                config = prompt_workbench_state.get_prompt_workbench_bootstrap_payload()["config"]
+                config["formatting_rules"]["trim_outer_whitespace"] = False
+
+                prompt_workbench_state.update_prompt_workbench_config(config)
+
+                stored = prompt_workbench_state.load_prompt_workbench_store()["config"]
+                for surface in surfaces:
+                    self.assertEqual(
+                        stored[surface]["providers"]["openai"]["api_key"],
+                        f"{surface}-test-key",  # pragma: allowlist secret
+                    )
+
+    def test_a_stored_mask_loads_as_no_key_and_the_provider_asks_for_one(self) -> None:
+        state_path = prompt_workbench_state._prompt_workbench_state_path()
+        state_path.parent.mkdir(parents=True, exist_ok=True)
+        config = {surface: _openai_settings("********") for surface in ("translation", "ai_assist")}
+        state_path.write_text(json.dumps({"config": config}), encoding="utf-8")
+
+        stored = prompt_workbench_state.load_prompt_workbench_store()["config"]
+        surfaces = build_prompt_workbench_provider_payload()["surfaces"]
+
+        for surface in ("translation", "ai_assist"):
+            self.assertEqual(stored[surface]["providers"]["openai"]["api_key"], "")
+            openai = next(entry for entry in surfaces[surface]["providers"] if entry["provider_id"] == "openai")
+            self.assertEqual(openai["availability"]["status"], "configuration_required")
+
+    def test_a_typed_key_replaces_the_stored_one_and_an_empty_field_removes_it(self) -> None:
+        prompt_workbench_state.update_prompt_workbench_config({"translation": _openai_settings("first-test-key")})  # pragma: allowlist secret
+
+        for typed in ("second-test-key", ""):  # pragma: allowlist secret
+            config = prompt_workbench_state.get_prompt_workbench_bootstrap_payload()["config"]
+            config["translation"]["providers"]["openai"]["api_key"] = typed
+            prompt_workbench_state.update_prompt_workbench_config(config)
+
+            stored = prompt_workbench_state.load_prompt_workbench_store()["config"]
+            self.assertEqual(stored["translation"]["providers"]["openai"]["api_key"], typed)
+
+    def test_a_masked_key_is_never_moved_to_another_endpoint(self) -> None:
+        prompt_workbench_state.update_prompt_workbench_config({"translation": _openai_settings("bound-test-key")})  # pragma: allowlist secret
+        state_path = prompt_workbench_state._prompt_workbench_state_path()
+        before = state_path.read_bytes()
+        config = prompt_workbench_state.get_prompt_workbench_bootstrap_payload()["config"]
+        config["translation"]["providers"]["openai"]["base_url"] = "https://example.invalid/v1"
+
+        with self.assertRaises(ValueError):
+            prompt_workbench_state.update_prompt_workbench_config(config)
+
+        self.assertEqual(state_path.read_bytes(), before)

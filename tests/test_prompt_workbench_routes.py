@@ -9,6 +9,7 @@ from unittest import mock
 
 from rookieui.api import routes
 from rookieui.contracts.prompt_workbench import PROMPT_WORKBENCH_CONTRACT_VERSION
+from rookieui.services import prompt_workbench_state
 from rookieui.services.prompt_workbench_danbooru import (
     PromptWorkbenchDanbooruExecutionError,
     PromptWorkbenchDanbooruHostUnavailableError,
@@ -124,6 +125,31 @@ class PromptWorkbenchRouteTests(unittest.TestCase):
         self.assertEqual(response["status"], 400)
         self.assertNotIn(sentinel, json.dumps(response))
         self.assertNotIn(sentinel, repr(mocked_logger.mock_calls))
+
+    def test_a_settings_change_through_the_route_keeps_the_stored_key(self) -> None:
+        settings = {
+            "default_provider": "openai",
+            "providers": {
+                "openai": {
+                    "api_key": "test-route-key",  # pragma: allowlist secret
+                    "base_url": "https://api.openai.com/v1",
+                    "model": "gpt-4.1-mini",
+                }
+            },
+        }
+        asyncio.run(routes.prompt_tools_config_update(_FakeJsonRequest({"config": {"translation": settings}})))
+        config = asyncio.run(routes.prompt_tools_config(_FakeJsonRequest()))["payload"]["config"]
+        config["formatting_rules"]["trim_outer_whitespace"] = False
+
+        response = asyncio.run(routes.prompt_tools_config_update(_FakeJsonRequest({"config": config})))
+
+        self.assertEqual(response["status"], 200)
+        self.assertNotIn("test-route-key", json.dumps(response))  # pragma: allowlist secret
+        stored = prompt_workbench_state.load_prompt_workbench_store()["config"]
+        self.assertEqual(
+            stored["translation"]["providers"]["openai"]["api_key"],
+            "test-route-key",  # pragma: allowlist secret
+        )
 
     def test_prompt_tools_state_route_rejects_invalid_namespace(self) -> None:
         response = asyncio.run(routes.prompt_tools_state(_FakeJsonRequest(query={"namespace": "invalid"})))

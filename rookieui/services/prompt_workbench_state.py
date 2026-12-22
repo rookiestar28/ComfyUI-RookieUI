@@ -170,7 +170,11 @@ def _normalize_provider_field_value(field_spec: dict[str, Any], raw_value: objec
     max_length = int(field_spec.get("max_length", 512) or 512)
     if not isinstance(raw_value, str):
         return default[:max_length]
-    return raw_value.strip()[:max_length]
+    text = raw_value.strip()[:max_length]
+    # An earlier save could store the mask itself. That is no key, and the panel then says the key is missing.
+    if field_spec.get("secret") and text == _MASKED_SECRET_PLACEHOLDER:
+        return ""
+    return text
 
 
 def _normalize_provider_payload(value: object, *, surface: str) -> dict[str, Any]:
@@ -495,7 +499,11 @@ def import_prompt_workbench_store(payload: object) -> dict[str, Any]:
 def update_prompt_workbench_config(payload: object) -> dict[str, Any]:
     with _STATE_LOCK:
         store = load_prompt_workbench_store()
-        store["config"] = _normalize_config_payload(store["config"], payload)
+        # IMPORTANT: the browser only ever holds masked replies and sends the whole configuration back with every
+        # change. Without this step any change stores the mask over the key. The endpoint check below still runs
+        # before the write, so a kept key never goes to another address.
+        restored = _replace_masked_secret_placeholders(payload, store["config"])
+        store["config"] = _normalize_config_payload(store["config"], restored)
         validate_prompt_workbench_provider_config(store["config"])
         for namespace in PROMPT_WORKBENCH_NAMESPACES:
             store["surfaces"][namespace]["history"] = store["surfaces"][namespace]["history"][: store["config"]["history_limit"]]
