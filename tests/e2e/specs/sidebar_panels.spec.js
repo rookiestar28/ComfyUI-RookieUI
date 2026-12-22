@@ -309,17 +309,22 @@ test("Workbench: translation stands under the tokens, and there is no second row
 
 test("Workbench: a weight is shown by its number, not by a tint", async ({ page }) => {
   await openWorkbench(page, "(red mug:1.2), white table, <lora:detail:0.8>");
-  const plate = (index) =>
-    page
-      .locator(`${WB}-token-list [data-pw-ui='token-chip']`)
-      .nth(index)
-      .evaluate((node) => {
-        const style = getComputedStyle(node);
-        return [style.backgroundColor, style.borderTopColor];
-      });
-  const plain = await plate(1);
-  expect(await plate(0)).toEqual(plain);
-  expect(await plate(2)).not.toEqual(plain);
+  // The list is redrawn late (the automatic history capture), so the three plates are read in one pass in the page: a
+  // node that has just been replaced reads as empty strings, which compare as equal.
+  await expect(async () => {
+    const plates = await page.evaluate(
+      (selector) =>
+        [...document.querySelectorAll(selector)].map((node) => {
+          const style = getComputedStyle(node);
+          return [style.backgroundColor, style.borderTopColor];
+        }),
+      `${WB}-token-list [data-pw-ui='token-chip']`,
+    );
+    expect(plates).toHaveLength(3);
+    const [weighted, plain, lora] = plates;
+    expect(weighted).toEqual(plain);
+    expect(lora).not.toEqual(plain);
+  }).toPass();
 });
 
 test("Workbench: after Delete the focus stays among the keys", async ({ page }) => {

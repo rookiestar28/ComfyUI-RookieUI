@@ -400,24 +400,37 @@ test("layout: a token is one line at 980px with room for its text", async ({ pag
   await page.locator("#rookieui-txt2img-workbench-capture").click();
 
   const row = page.locator("#rookieui-txt2img-workbench-section [data-pw-ui='token-chip']").first();
-  const text = row.locator(".rookieui-shell__prompt-workbench-token-input");
   const toggle = row.getByRole("switch", { name: "Enable" });
   const remove = row.getByRole("button", { name: "Delete" });
   // The actions and the switch show without hover or focus.
   await expect(toggle).toBeVisible();
   await expect(remove).toBeVisible();
 
-  const [textBox, toggleBox, removeBox, rowBox] = await Promise.all(
-    [text, toggle, remove, row].map((node) => node.boundingBox()),
-  );
-  expect(textBox.width).toBeGreaterThanOrEqual(160);
-  // One line: text, last action and switch overlap vertically, left to right.
-  for (const item of [removeBox, toggleBox]) {
-    expect(item.y).toBeLessThan(textBox.y + textBox.height);
-    expect(item.y + item.height).toBeGreaterThan(textBox.y);
-  }
-  expect(removeBox.x).toBeGreaterThan(textBox.x + textBox.width - 1);
-  expect(toggleBox.x).toBeGreaterThan(removeBox.x + removeBox.width - 1);
-  expect(toggleBox.x + toggleBox.width).toBeLessThanOrEqual(rowBox.x + rowBox.width + 1);
-  expect(await row.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(0);
+  // The rows are rebuilt late (the automatic history capture), so the whole line is read in one pass in the page: a
+  // second round trip can find that its node has just been replaced, and a replaced row overflows by 0.
+  await expect(async () => {
+    const line = await page.evaluate((selector) => {
+      const row = document.querySelector(selector);
+      // A missing node makes this read throw, so that nothing below can pass on an absent row.
+      const box = (node) => node.getBoundingClientRect().toJSON();
+      return {
+        textBox: box(row.querySelector(".rookieui-shell__prompt-workbench-token-input")),
+        toggleBox: box(row.querySelector("[role='switch'][aria-label='Enable']")),
+        removeBox: box(row.querySelector("[data-action='delete']")),
+        rowBox: box(row),
+        overflow: row.scrollWidth - row.clientWidth,
+      };
+    }, "#rookieui-txt2img-workbench-section [data-pw-ui='token-chip']");
+    const { textBox, toggleBox, removeBox, rowBox } = line;
+    expect(textBox.width).toBeGreaterThanOrEqual(160);
+    // One line: text, last action and switch overlap vertically, left to right.
+    for (const item of [removeBox, toggleBox]) {
+      expect(item.y).toBeLessThan(textBox.y + textBox.height);
+      expect(item.y + item.height).toBeGreaterThan(textBox.y);
+    }
+    expect(removeBox.x).toBeGreaterThan(textBox.x + textBox.width - 1);
+    expect(toggleBox.x).toBeGreaterThan(removeBox.x + removeBox.width - 1);
+    expect(toggleBox.x + toggleBox.width).toBeLessThanOrEqual(rowBox.x + rowBox.width + 1);
+    expect(line.overflow).toBeLessThanOrEqual(0);
+  }).toPass();
 });
