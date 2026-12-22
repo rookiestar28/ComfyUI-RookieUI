@@ -5,6 +5,7 @@ from typing import Any
 
 from rookieui.contracts.xyz_plot import build_xyz_plot_contract_meta
 from rookieui.services.coercion import coerce_int
+from rookieui.services.profile_features import ensure_xyz_request_supported
 from rookieui.services.xyz_plot_axes import get_xyz_axis_choice_entries, resolve_xyz_axis_contract
 from rookieui.services.xyz_plot_values import ParsedXYZAxisEntry, parse_xyz_axis_values
 
@@ -115,6 +116,7 @@ def build_xyz_plot_estimate_payload(payload: object) -> dict[str, Any]:
     if bool(base_request.get("hires_enabled")) and base_hires_steps == 0:
         base_hires_steps = base_steps
     normalized_axes = _normalize_estimate_axes(payload.get("axes", []), mode=mode)
+    ensure_xyz_request_supported(base_request, mode=mode, axis_ids=[entry["axis_id"] for entry in normalized_axes])
 
     axis_value_counts = [len(entry["parsed_values"]) for entry in normalized_axes] or [1]
     total_cells = 1

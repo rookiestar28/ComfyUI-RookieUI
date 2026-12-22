@@ -941,12 +941,13 @@ const PROMPT_ENHANCEMENT_ON = Object.freeze({
 });
 
 const DEFAULT_TEMPLATE_PARAMETER_OVERRIDES = Object.freeze({
+  anima: { supported_adjuncts: ["hires", "adetailer"] },
   chroma: { shift_visible: true, default_shift: 1 },
   ernie_image: PROMPT_ENHANCEMENT_ON,
   ernie_image_turbo: PROMPT_ENHANCEMENT_ON,
-  hidream_i1_dev_fp8: { shift_visible: true, default_shift: 6 },
-  hidream_i1_fast: { shift_visible: true, default_shift: 3 },
-  hidream_i1_full: { shift_visible: true, default_shift: 3 },
+  hidream_i1_dev_fp8: { shift_visible: true, default_shift: 6, supported_adjuncts: ["hires", "adetailer"] },
+  hidream_i1_fast: { shift_visible: true, default_shift: 3, supported_adjuncts: ["hires", "adetailer"] },
+  hidream_i1_full: { shift_visible: true, default_shift: 3, supported_adjuncts: ["hires", "adetailer"] },
   flux: {
     template_lora_visible: true,
     template_lora_override_allowed: true,
@@ -1112,8 +1113,13 @@ const DEFAULT_TEMPLATE_PARAMETER_OVERRIDES = Object.freeze({
     template_lora_chain_mode: "none",
     available_surface_flows: ["img2img"],
   },
-  z_image: { shift_visible: true, default_shift: 3.0 },
-  z_image_turbo: { shift_visible: true, default_shift: 3.0 },
+  z_image: { shift_visible: true, default_shift: 3.0, supported_adjuncts: ["hires", "adetailer"] },
+  z_image_turbo: {
+    shift_visible: true,
+    default_shift: 3.0,
+    supported_adjuncts: ["hires", "controlnet", "adetailer"],
+    exclusive_adjuncts: ["controlnet"],
+  },
 });
 
 export const DEFAULT_MODEL_FAMILY_REGISTRY_ENTRIES = Object.freeze(
@@ -1143,6 +1149,8 @@ export const DEFAULT_MODEL_FAMILY_REGISTRY_ENTRIES = Object.freeze(
     ideogram_modes: [],
     default_ideogram_mode: "",
     available_surface_flows: entry.support_tier === "parity" ? ["txt2img", "img2img"] : ["txt2img"],
+    supported_adjuncts: entry.support_tier === "parity" ? ["hires", "controlnet", "adetailer"] : [],
+    exclusive_adjuncts: [],
     ...entry,
     ...(DEFAULT_TEMPLATE_PARAMETER_OVERRIDES[entry.id] ?? {}),
     ...resolveEffectiveParameterPolicy(entry.id),

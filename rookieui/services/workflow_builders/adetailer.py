@@ -28,6 +28,7 @@ from rookieui.services.workflow_builders.output import (
 from rookieui.services.workflow_builders.prompt_conditioning import (
     _compile_prompt_semantic_conditioning,
     _resolve_conditioning_prompt_encoder,
+    _uses_literal_prompt,
     _uses_sd_family_prompt_parity,
 )
 
@@ -101,12 +102,14 @@ def _append_adetailer_unit_conditioning(
         strict_match=False,
     )
     use_rookieui_prompt_encoder = _uses_sd_family_prompt_parity(request)
+    # The unit's own [PROMPT], [SEP] and [SKIP] syntax is resolved above and stays for every profile.
+    literal = _uses_literal_prompt(request)
     positive_id = _compile_prompt_semantic_conditioning(
         workflow,
         allocator=allocator,
         clip_source=clip_source,
         prompt_text=prompt_bundle.cleaned_prompt,
-        semantic_payload=prompt_bundle.prompt_semantics.to_payload(),
+        semantic_payload={} if literal else prompt_bundle.prompt_semantics.to_payload(),
         prompt_encoder=prompt_encoder_mode,
         use_rookieui_prompt_encoder=use_rookieui_prompt_encoder,
         width=width,
@@ -117,7 +120,7 @@ def _append_adetailer_unit_conditioning(
         allocator=allocator,
         clip_source=clip_source,
         prompt_text=prompt_bundle.cleaned_negative_prompt,
-        semantic_payload=prompt_bundle.negative_prompt_semantics.to_payload(),
+        semantic_payload={} if literal else prompt_bundle.negative_prompt_semantics.to_payload(),
         prompt_encoder=prompt_encoder_mode,
         use_rookieui_prompt_encoder=use_rookieui_prompt_encoder,
         width=width,

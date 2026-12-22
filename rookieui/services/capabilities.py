@@ -123,6 +123,8 @@ def _normalize_model_family_registry_payload(payload: dict[str, object]) -> dict
                     entry.get("default_moss_slg_enabled")
                     if type(entry.get("default_moss_slg_enabled")) is bool else None
                 ),
+                "supported_adjuncts": _normalize_metadata_list(entry.get("supported_adjuncts", [])),
+                "exclusive_adjuncts": _normalize_metadata_list(entry.get("exclusive_adjuncts", [])),
                 "edit_megapixels_visible": bool(entry.get("edit_megapixels_visible", False)),
                 "default_edit_megapixels": (
                     float(entry.get("default_edit_megapixels"))

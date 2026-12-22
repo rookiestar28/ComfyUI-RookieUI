@@ -157,6 +157,10 @@ class FamilyTemplateManifestEntry:
     scheduler_control_mode: str = "generic"
     negative_prompt_mode: str = "encoded"
     default_moss_slg_enabled: bool | None = None
+    # Optional features a profile can combine with its own workflow. Empty means none, so a new
+    # profile stays blocked until someone decides otherwise.
+    supported_adjuncts: tuple[str, ...] = ()
+    exclusive_adjuncts: tuple[str, ...] = ()
 
     def to_registry_payload(self) -> dict[str, Any]:
         return {
@@ -207,6 +211,8 @@ class FamilyTemplateManifestEntry:
             "scheduler_control_mode": self.scheduler_control_mode,
             "negative_prompt_mode": self.negative_prompt_mode,
             "default_moss_slg_enabled": self.default_moss_slg_enabled,
+            "supported_adjuncts": list(self.supported_adjuncts),
+            "exclusive_adjuncts": list(self.exclusive_adjuncts),
         }
 
     def to_preset_payload(
@@ -305,6 +311,7 @@ def _parity_entry(
         default_template_lora_trigger_word="",
         template_lora_trigger_visible=False,
         support_tier="parity",
+        supported_adjuncts=("hires", "controlnet", "adetailer"),
         compatibility_summary=compatibility_summary,
         notes=notes,
     )
@@ -364,6 +371,8 @@ def _template_entry(
     default_ideogram_mode: str = "",
     scheduler_control_mode: str = "generic",
     negative_prompt_mode: str = "encoded",
+    supported_adjuncts: tuple[str, ...] = (),
+    exclusive_adjuncts: tuple[str, ...] = (),
 ) -> FamilyTemplateManifestEntry:
     return FamilyTemplateManifestEntry(
         id=id,
@@ -430,6 +439,8 @@ def _template_entry(
         default_ideogram_mode=default_ideogram_mode,
         scheduler_control_mode=scheduler_control_mode,
         negative_prompt_mode=negative_prompt_mode,
+        supported_adjuncts=supported_adjuncts,
+        exclusive_adjuncts=exclusive_adjuncts,
     )
 
 
@@ -542,6 +553,7 @@ _ALL_MANIFEST_ENTRIES: tuple[FamilyTemplateManifestEntry, ...] = (
     ),
     _template_entry(
         id="anima",
+        supported_adjuncts=("hires", "adetailer"),
         title="Anima",
         public_base_family="anima",
         default_width=1024,
@@ -942,6 +954,7 @@ _ALL_MANIFEST_ENTRIES: tuple[FamilyTemplateManifestEntry, ...] = (
     ),
     _template_entry(
         id="hidream_i1_dev_fp8",
+        supported_adjuncts=("hires", "adetailer"),
         title="HiDream i1 Dev FP8",
         public_base_family="hidream",
         default_width=1024,
@@ -973,6 +986,7 @@ _ALL_MANIFEST_ENTRIES: tuple[FamilyTemplateManifestEntry, ...] = (
     ),
     _template_entry(
         id="hidream_i1_fast",
+        supported_adjuncts=("hires", "adetailer"),
         title="HiDream i1 fast",
         public_base_family="hidream",
         default_width=1024,
@@ -1004,6 +1018,7 @@ _ALL_MANIFEST_ENTRIES: tuple[FamilyTemplateManifestEntry, ...] = (
     ),
     _template_entry(
         id="hidream_i1_full",
+        supported_adjuncts=("hires", "adetailer"),
         title="HiDream i1 full",
         public_base_family="hidream",
         default_width=1024,
@@ -1608,6 +1623,7 @@ _ALL_MANIFEST_ENTRIES: tuple[FamilyTemplateManifestEntry, ...] = (
     ),
     _template_entry(
         id="z_image",
+        supported_adjuncts=("hires", "adetailer"),
         title="Z-Image",
         public_base_family="z_image",
         default_width=1024,
@@ -1636,6 +1652,8 @@ _ALL_MANIFEST_ENTRIES: tuple[FamilyTemplateManifestEntry, ...] = (
     ),
     _template_entry(
         id="z_image_turbo",
+        supported_adjuncts=("hires", "controlnet", "adetailer"),
+        exclusive_adjuncts=("controlnet",),
         title="Z-Image Turbo",
         public_base_family="z_image",
         default_width=1024,

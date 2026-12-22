@@ -4,6 +4,7 @@ from rookieui.contracts.generation import (
     NormalizedImg2ImgRequest,
     NormalizedTxt2ImgRequest,
 )
+from rookieui.contracts.model_family_registry import get_model_family_registry_entry
 from rookieui.services.workflow_builders import prompt_conditioning
 from rookieui.services.workflow_builders.adetailer import _append_decode_adetailer_and_save
 from rookieui.services.workflow_builders.controlnet import _build_controlnet_pass_references
@@ -14,6 +15,7 @@ from rookieui.services.workflow_builders.core import (
     _build_sampler_node,
     _resolve_model_sources,
 )
+from rookieui.services.workflow_builders.non_sd_templates import _append_model_sampling_node, _float_or_default
 
 
 def _build_sd15_txt2img_graph(request: NormalizedTxt2ImgRequest) -> dict[str, object]:
@@ -105,6 +107,32 @@ def _build_sd15_txt2img_graph(request: NormalizedTxt2ImgRequest) -> dict[str, ob
     return workflow
 
 
+_SHIFT_NODE_BY_ADAPTER = {"hidream": "ModelSamplingSD3", "z_image": "ModelSamplingAuraFlow"}
+
+
+def _append_profile_sampling_shift(
+    workflow: dict[str, object],
+    request: NormalizedTxt2ImgRequest,
+    *,
+    allocator: NodeIdAllocator,
+    model_source: list[object],
+) -> list[object]:
+    # CRITICAL: the Hires and ADetailer passes sample with this model too, so the profile's shift node
+    # must sit before the first sampler.
+    if request.primary_model_category != "diffusion_models":
+        return model_source
+    class_type = _SHIFT_NODE_BY_ADAPTER.get(get_model_family_registry_entry(request.profile).runtime_adapter_id)
+    if class_type is None:
+        return model_source
+    return _append_model_sampling_node(
+        workflow,
+        allocator=allocator,
+        class_type=class_type,
+        model_source=model_source,
+        shift=_float_or_default(request.shift),
+    )
+
+
 def _build_sdxl_txt2img_graph(request: NormalizedTxt2ImgRequest) -> dict[str, object]:
     allocator = NodeIdAllocator(start=1)
     workflow: dict[str, object] = {}
@@ -113,6 +141,7 @@ def _build_sdxl_txt2img_graph(request: NormalizedTxt2ImgRequest) -> dict[str, ob
         request,
         allocator=allocator,
     )
+    model_source = _append_profile_sampling_shift(workflow, request, allocator=allocator, model_source=model_source)
     positive_id, negative_id = prompt_conditioning._build_sdxl_conditioning(
         workflow,
         request,

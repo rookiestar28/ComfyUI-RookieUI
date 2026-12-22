@@ -315,9 +315,19 @@ def _uses_sd_family_prompt_parity(
     return request.profile in {"sd15", "sdxl", "pony", "illustrious", "noob"}
 
 
+def _uses_literal_prompt(request: NormalizedTxt2ImgRequest | NormalizedImg2ImgRequest) -> bool:
+    # CRITICAL: a non-SD profile reaches the SD graph only when Hires or ADetailer is on. Its official
+    # graph sends the authored text to a plain encoder, so this graph must do the same: compiling BREAK,
+    # AND or schedules here, or using the SDXL node (HiDream has four encoders), would change the image
+    # just by switching a feature on. Without a diffusion model the older SD graph stays as it was.
+    return request.primary_model_category == "diffusion_models" and not _uses_sd_family_prompt_parity(request)
+
+
 def _resolve_conditioning_prompt_encoder(
     request: NormalizedTxt2ImgRequest | NormalizedImg2ImgRequest,
 ) -> str:
+    if _uses_literal_prompt(request):
+        return "sd15"
     configured_prompt_encoder = str(request.prompt_encoder or "").strip().lower()
     if configured_prompt_encoder in {"clip_text_encode", "sd15"}:
         return "sd15"
@@ -381,12 +391,13 @@ def _build_sdxl_conditioning(
 ) -> tuple[str, str]:
     prompt_encoder_mode = _resolve_conditioning_prompt_encoder(request)
     use_rookieui_prompt_encoder = _uses_sd_family_prompt_parity(request)
+    literal = _uses_literal_prompt(request)
     positive_id = _compile_prompt_semantic_conditioning(
         workflow,
         allocator=allocator,
         clip_source=clip_source,
         prompt_text=request.prompt,
-        semantic_payload=request.prompt_semantics if isinstance(request.prompt_semantics, dict) else {},
+        semantic_payload={} if literal else (request.prompt_semantics if isinstance(request.prompt_semantics, dict) else {}),
         prompt_encoder=prompt_encoder_mode,
         use_rookieui_prompt_encoder=use_rookieui_prompt_encoder,
         width=width,
@@ -397,7 +408,7 @@ def _build_sdxl_conditioning(
         allocator=allocator,
         clip_source=clip_source,
         prompt_text=request.negative_prompt,
-        semantic_payload=request.negative_prompt_semantics if isinstance(request.negative_prompt_semantics, dict) else {},
+        semantic_payload={} if literal else (request.negative_prompt_semantics if isinstance(request.negative_prompt_semantics, dict) else {}),
         prompt_encoder=prompt_encoder_mode,
         use_rookieui_prompt_encoder=use_rookieui_prompt_encoder,
         width=width,

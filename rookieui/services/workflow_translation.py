@@ -7,6 +7,11 @@ from rookieui.contracts.generation import (
 )
 from rookieui.services import parity_matrix
 from rookieui.services.generation_metadata import build_generation_metadata_payload
+from rookieui.services.profile_features import (
+    CONTROLNET,
+    ensure_request_supported,
+    resolve_active_features,
+)
 from rookieui.services.workflow_builders.non_sd_templates import (
     build_non_sd_edit_workflow,
     build_non_sd_txt2img_workflow,
@@ -31,15 +36,18 @@ def _should_use_official_non_sd_txt2img_template(request: NormalizedTxt2ImgReque
         return False
     if not is_official_non_sd_txt2img_profile(request.profile):
         return False
-    if request.profile == "z_image_turbo" and bool(request.controlnet_units):
-        return not (request.hires_enabled or request.adetailer.enabled)
-    # IMPORTANT: official non-SD template builders currently own the base template path only.
-    # Extended seams such as ControlNet, ADetailer, and Hires must stay on the legacy augmented graph until
-    # those feature chains get explicit official-template parity builders instead of being silently dropped.
-    return not (request.hires_enabled or bool(request.controlnet_units) or request.adetailer.enabled)
+    active = resolve_active_features(request)
+    # Z-Image Turbo's official builder also serves one ControlNet unit, through a model patch.
+    if request.profile == "z_image_turbo" and active == (CONTROLNET,):
+        return True
+    return not active
 
 
 def build_txt2img_workflow(request: NormalizedTxt2ImgRequest) -> dict[str, object]:
+    # CRITICAL: the SD graphs below serve a non-SD profile only for its declared features. They drop the
+    # model's own CLIP type, scheduler, guidance and enhancer without any error, so anything else must
+    # raise here instead of falling back.
+    ensure_request_supported(request)
     if _should_use_official_non_sd_txt2img_template(request):
         return build_non_sd_txt2img_workflow(request)
     if request.base_family == "sd15":
@@ -50,6 +58,10 @@ def build_txt2img_workflow(request: NormalizedTxt2ImgRequest) -> dict[str, objec
 
 
 def build_img2img_workflow(request: NormalizedImg2ImgRequest) -> dict[str, object]:
+    # CRITICAL: the SD graphs below serve a non-SD profile only for its declared features. They drop the
+    # model's own CLIP type, scheduler, guidance and enhancer without any error, so anything else must
+    # raise here instead of falling back.
+    ensure_request_supported(request)
     # IMPORTANT: keep execution_mode as the graph selector; user-facing mode labels (sketch/inpaint_upload/batch) are normalized upstream.
     if _should_use_official_non_sd_edit_template(request):
         return build_non_sd_edit_workflow(request)
@@ -124,4 +136,4 @@ def _should_use_official_non_sd_edit_template(request: NormalizedImg2ImgRequest)
     if not is_official_non_sd_edit_profile(request.profile):
         return False
     # IMPORTANT: edit templates currently own only the canonical single-image path; keep adjunct seams on the legacy graph until explicit parity exists.
-    return not (request.hires_enabled or bool(request.controlnet_units) or request.adetailer.enabled)
+    return not resolve_active_features(request)

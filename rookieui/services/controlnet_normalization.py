@@ -280,22 +280,17 @@ def _extract_alias_image_payload(raw_unit: dict[str, object]) -> tuple[object, o
     return image_value, mask_value
 
 
-def normalize_controlnet_units(
+def select_controlnet_unit_payloads(
     payload: dict[str, object],
     *,
-    inventory_models: list[str],
-    strict_model_match: bool,
-    fallback_image_asset: str,
-    fallback_image_data: str,
-    module_aliases: dict[str, str],
     feature_enabled: bool,
     alias_enabled: bool,
-    resolve_inventory_selector_fn: Callable[..., str],
-    resolve_asset_path_fn: Callable[[str], Any],
-    store_uploaded_image_fn: Callable[[str], Any],
-    warning_message_builder: Callable[[list[str]], list[str]],
-    warn_on_prepared_map_module: bool = True,
-) -> tuple[list[NormalizedControlNetUnit], list[str], list[str]]:
+) -> tuple[list[object], list[str]]:
+    """Return the raw units a request asks for, with the warnings that choosing them raises.
+
+    The request normalizer and the XYZ Plot support check both read units through this, so an alias,
+    a disabled feature or the unit limit cannot make them disagree.
+    """
     warning_codes: list[str] = []
 
     raw_native_units = payload.get("controlnet_units")
@@ -316,15 +311,45 @@ def normalize_controlnet_units(
         else raw_alias_units
     )
     if not selected_units:
-        return [], warning_codes, warning_message_builder(warning_codes)
+        return [], warning_codes
 
     if not feature_enabled:
         warning_codes.append(CONTROLNET_WARNING_FEATURE_DISABLED)
-        return [], warning_codes, warning_message_builder(warning_codes)
+        return [], warning_codes
 
-    units = selected_units[:_MAX_CONTROLNET_UNITS]
     if len(selected_units) > _MAX_CONTROLNET_UNITS:
         warning_codes.append(CONTROLNET_WARNING_UNIT_LIMIT_TRUNCATED)
+    return selected_units[:_MAX_CONTROLNET_UNITS], warning_codes
+
+
+def read_controlnet_unit_enabled(raw_unit: dict[str, object], index: int) -> bool:
+    return _coerce_bool(raw_unit.get("enabled", True), f"controlnet_units[{index}].enabled", strict=False)
+
+
+def normalize_controlnet_units(
+    payload: dict[str, object],
+    *,
+    inventory_models: list[str],
+    strict_model_match: bool,
+    fallback_image_asset: str,
+    fallback_image_data: str,
+    module_aliases: dict[str, str],
+    feature_enabled: bool,
+    alias_enabled: bool,
+    resolve_inventory_selector_fn: Callable[..., str],
+    resolve_asset_path_fn: Callable[[str], Any],
+    store_uploaded_image_fn: Callable[[str], Any],
+    warning_message_builder: Callable[[list[str]], list[str]],
+    warn_on_prepared_map_module: bool = True,
+) -> tuple[list[NormalizedControlNetUnit], list[str], list[str]]:
+    units, warning_codes = select_controlnet_unit_payloads(
+        payload,
+        feature_enabled=feature_enabled,
+        alias_enabled=alias_enabled,
+    )
+    if not units:
+        return [], warning_codes, warning_message_builder(warning_codes)
+    raw_native_units = payload.get("controlnet_units")
 
     normalized_units: list[NormalizedControlNetUnit] = []
     for index, raw_unit in enumerate(units):
@@ -333,7 +358,7 @@ def normalize_controlnet_units(
 
         source = "native" if raw_unit in (raw_native_units or []) else "alwayson_scripts.controlnet"
         image_value, mask_value = _extract_alias_image_payload(raw_unit)
-        enabled = _coerce_bool(raw_unit.get("enabled", True), f"controlnet_units[{index}].enabled", strict=False)
+        enabled = read_controlnet_unit_enabled(raw_unit, index)
         module = _normalize_choice(
             _extract_unit_field(raw_unit, "module", "preprocessor"),
             field_name=f"controlnet_units[{index}].module",

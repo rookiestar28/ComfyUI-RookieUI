@@ -863,7 +863,7 @@ class Txt2ImgTranslationTests(unittest.TestCase):
         self.assertFalse(normalized.adetailer.units[0].use_checkpoint)
         self.assertEqual(normalized.adetailer.units[0].checkpoint_name, "Use same checkpoint")
 
-    def test_normalize_txt2img_request_accepts_adetailer_diffusion_family_checkpoint_override(self) -> None:
+    def test_normalize_txt2img_request_rejects_adetailer_checkpoint_override_on_flux(self) -> None:
         fake_inventory = ModelInventorySnapshot(
             source="host",
             checkpoints=["SDXL\\realvisxl.safetensors"],
@@ -881,27 +881,26 @@ class Txt2ImgTranslationTests(unittest.TestCase):
             mock.patch("rookieui.services.txt2img.discover_model_inventory", return_value=fake_inventory),
             mock.patch("rookieui.services.adetailer.discover_model_inventory", return_value=fake_inventory),
         ):
-            normalized = normalize_txt2img_request(
-                {
-                    "prompt": "fashion editorial",
-                    "profile": "flux",
-                    "checkpoint_name": "flux\\flux1-dev.safetensors",
-                    "adetailer": {
-                        "enabled": True,
-                        "units": [
-                            {
-                                "enabled": True,
-                                "detector": "face_yolov8n.pt",
-                                "use_checkpoint": True,
-                                "checkpoint_name": "flux\\flux1-dev.safetensors",
-                            }
-                        ],
-                    },
-                }
-            )
-
-        self.assertTrue(normalized.adetailer.units[0].use_checkpoint)
-        self.assertEqual(normalized.adetailer.units[0].checkpoint_name, "flux\\flux1-dev.safetensors")
+            # Flux takes no ADetailer at all, so the profile rule refuses before the override rule.
+            with self.assertRaisesRegex(ValueError, r"^ADetailer not available with Flux\.1 Dev FP8\.$"):
+                normalize_txt2img_request(
+                    {
+                        "prompt": "fashion editorial",
+                        "profile": "flux",
+                        "checkpoint_name": "flux\\flux1-dev.safetensors",
+                        "adetailer": {
+                            "enabled": True,
+                            "units": [
+                                {
+                                    "enabled": True,
+                                    "detector": "face_yolov8n.pt",
+                                    "use_checkpoint": True,
+                                    "checkpoint_name": "flux\\flux1-dev.safetensors",
+                                }
+                            ],
+                        },
+                    }
+                )
 
     def test_normalize_txt2img_request_keeps_text_encoder_for_flux_profile(self) -> None:
         normalized = normalize_txt2img_request(

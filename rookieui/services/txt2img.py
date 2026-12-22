@@ -33,6 +33,7 @@ from rookieui.services.parity_matrix import (
     normalize_sampler_name,
 )
 from rookieui.services.compatibility import validate_sampler_name
+from rookieui.services.profile_features import ensure_request_supported, ensure_surface_supported
 from rookieui.services.coercion import (
     coerce_bool as _coerce_bool,
     coerce_float as _coerce_float,
@@ -282,6 +283,7 @@ def normalize_txt2img_request(payload: dict[str, object]) -> NormalizedTxt2ImgRe
 
     profile = get_parity_profile(normalize_option_label(request.profile, "profile", max_length=32))
     profile_entry = get_model_family_registry_entry(profile.id)
+    ensure_surface_supported(profile_entry, "txt2img")
     moss_options = normalize_moss_options(request.moss_options, default_slg=profile_entry.default_moss_slg_enabled)
     negative_resolution = resolve_effective_negative_prompt(profile_entry, negative_prompt)
     negative_prompt = negative_resolution.value
@@ -642,21 +644,18 @@ def normalize_txt2img_request(payload: dict[str, object]) -> NormalizedTxt2ImgRe
             raise ValueError("Qwen Image 2.1 does not support RookieUI LoRA controls in this profile.")
         if shift is not None or flux_guidance is not None or edit_megapixels is not None:
             raise ValueError("Qwen Image 2.1 does not use legacy shift, guidance, or edit-megapixels controls.")
-        if hires_enabled or any(unit.enabled for unit in controlnet_units) or adetailer.enabled:
-            raise ValueError("Qwen Image 2.1 does not support Hires, ControlNet, or ADetailer in this profile.")
         if prompt_enhancement_enabled or dtype_profile != "automatic":
             raise ValueError("Qwen Image 2.1 requires raw prompts and automatic dtype selection.")
 
     if profile.id in MOSS_IMAGE_PROFILE_IDS:
-        if (lora_name or lora_activations or template_lora_enabled or template_lora_name or hires_enabled
-                or any(unit.enabled for unit in controlnet_units) or adetailer.enabled):
+        if lora_name or lora_activations or template_lora_enabled or template_lora_name:
             raise ValueError('MOSS does not support LoRA, Hires, ControlNet or ADetailer controls.')
         if shift is not None or flux_guidance is not None or edit_megapixels is not None:
             raise ValueError('MOSS uses native sampling without shift, guidance or edit controls.')
         if prompt_enhancement_enabled or dtype_profile != 'automatic' or clip_skip != 1:
             raise ValueError('MOSS requires raw prompts, automatic dtype and native CLIP depth.')
 
-    return NormalizedTxt2ImgRequest(
+    normalized = NormalizedTxt2ImgRequest(
         moss_options=moss_options,
         prompt=prompt,
         negative_prompt=negative_prompt,
@@ -714,3 +713,5 @@ def normalize_txt2img_request(payload: dict[str, object]) -> NormalizedTxt2ImgRe
         parameter_warnings=list(dict.fromkeys(parameter_warnings)),
         parameter_warning_codes=list(dict.fromkeys(parameter_warning_codes)),
     )
+    ensure_request_supported(normalized)
+    return normalized

@@ -729,6 +729,12 @@ async def execute_xyz_plot_run(payload: object, prompt_server: Any) -> dict[str,
     async with _get_async_state_lock():
         store = _load_xyz_plot_store()
         session = _normalize_session_request(payload)
+        # Refuse before the session is stored: a cell that fails later leaves a failed session behind a 200.
+        ensure_xyz_request_supported(
+            session["base_request"],
+            mode=session["mode"],
+            axis_ids=[axis["axis_id"] for axis in session["axes"]],
+        )
         await _refresh_session_state(session, prompt_server)
         store["sessions"][session["session_id"]] = session
         _save_xyz_plot_store(store)

@@ -35,6 +35,7 @@ from rookieui.services.coercion import (
     coerce_float as _coerce_float,
     coerce_int as _coerce_int,
 )
+from rookieui.services.profile_features import ensure_request_supported
 from rookieui.services.model_inventory import (
     discover_model_inventory,
     resolve_aux_text_encoder_selector_context,
@@ -669,7 +670,7 @@ def normalize_img2img_request(payload: dict[str, object]) -> NormalizedImg2ImgRe
             raise ValueError("Qwen Image 2.1 edit does not support RookieUI LoRA controls.")
         if shift is not None or flux_guidance is not None or edit_megapixels is not None:
             raise ValueError("Qwen Image 2.1 edit does not use legacy shift, guidance or edit-megapixels controls.")
-        if mask_asset or batch_images or any(unit.enabled for unit in controlnet_units) or adetailer.enabled or hires_enabled:
+        if mask_asset or batch_images:
             raise ValueError("Qwen Image 2.1 edit does not support mask, batch, ControlNet, ADetailer or Hires controls.")
         if prompt_enhancement_enabled or dtype_profile != "automatic" or batch_size != 1:
             raise ValueError("Qwen Image 2.1 edit requires raw prompts, automatic dtype and batch size 1.")
@@ -677,7 +678,7 @@ def normalize_img2img_request(payload: dict[str, object]) -> NormalizedImg2ImgRe
             raise ValueError("Qwen Image 2.1 edit requires denoise_strength=1.")
         denoise_strength = 1.0
 
-    return NormalizedImg2ImgRequest(
+    normalized = NormalizedImg2ImgRequest(
         prompt=prompt,
         negative_prompt=negative_prompt,
         profile=profile.id,
@@ -753,3 +754,5 @@ def normalize_img2img_request(payload: dict[str, object]) -> NormalizedImg2ImgRe
         parameter_warnings=list(dict.fromkeys(parameter_warnings)),
         parameter_warning_codes=list(dict.fromkeys(parameter_warning_codes)),
     )
+    ensure_request_supported(normalized)
+    return normalized

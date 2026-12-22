@@ -1112,7 +1112,7 @@ class ControlNetWorkflowTranslationTests(unittest.TestCase):
         class_types = {node["class_type"] for node in payload["workflow"].values()}
         self.assertNotIn("RookieUIControlNetApplyNativeAdvanced", class_types)
 
-    def test_txt2img_controlnet_uses_unet_model_source_on_diffusion_model_path(self) -> None:
+    def test_txt2img_controlnet_is_refused_on_flux(self) -> None:
         with mock.patch(
             "rookieui.services.txt2img.discover_model_inventory",
             return_value=mock.Mock(
@@ -1128,32 +1128,24 @@ class ControlNetWorkflowTranslationTests(unittest.TestCase):
                 controlnet=["control_v11p_sd15_canny.safetensors"],
             ),
         ):
-            normalized = normalize_txt2img_request(
-                {
-                    "prompt": "city skyline",
-                    "profile": "flux",
-                    "checkpoint_name": "flux/flux1-dev.safetensors",
-                    "text_encoder_name": "clip_l.safetensors",
-                    "vae_name": "flux_vae.safetensors",
-                    "controlnet_units": [
-                        {
-                            "enabled": True,
-                            "module": "canny",
-                            "model": "control_v11p_sd15_canny.safetensors",
-                            "image_asset": "source-image",
-                        }
-                    ],
-                }
-            )
-
-        payload = translate_txt2img_request(normalized).to_payload()
-        workflow = payload["workflow"]
-        class_types = {node["class_type"] for node in workflow.values()}
-        self.assertIn("UNETLoader", class_types)
-        self.assertNotIn("CheckpointLoaderSimple", class_types)
-        unet_node_id = next(node_id for node_id, node in workflow.items() if node["class_type"] == "UNETLoader")
-        loader_node = next(node for node in workflow.values() if node["class_type"] == "DiffControlNetLoader")
-        self.assertEqual(loader_node["inputs"]["model"], [unet_node_id, 0])
+            with self.assertRaisesRegex(ValueError, r"^ControlNet not available with Flux\.1 Dev FP8\.$"):
+                normalize_txt2img_request(
+                    {
+                        "prompt": "city skyline",
+                        "profile": "flux",
+                        "checkpoint_name": "flux/flux1-dev.safetensors",
+                        "text_encoder_name": "clip_l.safetensors",
+                        "vae_name": "flux_vae.safetensors",
+                        "controlnet_units": [
+                            {
+                                "enabled": True,
+                                "module": "canny",
+                                "model": "control_v11p_sd15_canny.safetensors",
+                                "image_asset": "source-image",
+                            }
+                        ],
+                    }
+                )
 
     def test_txt2img_adetailer_controlnet_none_keeps_refinement_without_controlnet_apply(self) -> None:
         normalized = normalize_txt2img_request(
