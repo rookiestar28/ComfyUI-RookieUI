@@ -607,8 +607,11 @@ test("MOSS Layout: the editor keeps its four columns, the long fields across the
 // An on/off setting of a panel is a switch at the right of its words, and the words change it too.
 async function expectSwitchAfterWords(words, input) {
   await expect(input).toHaveAttribute("role", "switch");
-  const [wordsBox, inputBox] = [await words.boundingBox(), await input.boundingBox()];
-  expect(inputBox.x).toBeGreaterThanOrEqual(wordsBox.x + wordsBox.width);
+  // The Workbench rebuilds its rows when a save returns; a box read from a replaced row is null.
+  await expect(async () => {
+    const [wordsBox, inputBox] = [await words.boundingBox(), await input.boundingBox()];
+    expect(inputBox.x).toBeGreaterThanOrEqual(wordsBox.x + wordsBox.width);
+  }).toPass({ timeout: 5000 });
   const before = await input.isChecked();
   await words.click();
   await expect(input).toBeChecked({ checked: !before });

@@ -236,6 +236,8 @@ test("captures Prompt Workbench prompt-all-in-one UI parity evidence", async ({ 
     const style = getComputedStyle(node);
     return {
       backgroundColor: style.backgroundColor,
+      // The raised keys are gradients: hover changes the face, not the colour.
+      backgroundImage: style.backgroundImage,
       borderColor: style.borderColor,
       boxShadow: style.boxShadow,
       transform: style.transform,
@@ -246,6 +248,8 @@ test("captures Prompt Workbench prompt-all-in-one UI parity evidence", async ({ 
     const style = getComputedStyle(node);
     return {
       backgroundColor: style.backgroundColor,
+      // The raised keys are gradients: hover changes the face, not the colour.
+      backgroundImage: style.backgroundImage,
       borderColor: style.borderColor,
       boxShadow: style.boxShadow,
       transform: style.transform,

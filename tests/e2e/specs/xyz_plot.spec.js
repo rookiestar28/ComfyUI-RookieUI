@@ -196,13 +196,10 @@ test("renders XYZ Plot at the bottom of txt2img and img2img and runs a sweep", a
   await expect(page.locator("#rookieui-txt2img-preview img")).toBeVisible();
   await expect(page.locator("#rookieui-txt2img-xyz-plot-preview-fullscreen")).toBeVisible();
   await page.locator("#rookieui-txt2img-xyz-plot-preview-fullscreen").click();
+  // Compared as a class list, so that a failure names the element that did go fullscreen.
   await expect
-    .poll(async () =>
-      page.evaluate(() =>
-        document.fullscreenElement?.classList?.contains("rookieui-shell__preview-surface") ?? false,
-      ),
-    )
-    .toBe(true);
+    .poll(async () => page.evaluate(() => String(document.fullscreenElement?.className ?? "no fullscreen element")))
+    .toContain("rookieui-shell__preview-surface");
   await expect(page.locator("#rookieui-txt2img-xyz-plot-fullscreen-zoom")).toBeVisible();
   await page.locator("#rookieui-txt2img-xyz-plot-preview-fullscreen").click();
   await expect
