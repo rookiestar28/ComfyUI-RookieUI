@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 
 from rookieui.contracts.adetailer import NormalizedADetailerUnitRequest
 from rookieui.contracts.controlnet import NormalizedControlNetUnit
@@ -180,6 +181,7 @@ def _append_adetailer_units(
     prompt_encoder_mode: str,
     width: int,
     height: int,
+    model_for_unit: Callable[[NormalizedADetailerUnitRequest, list[object]], list[object]] | None = None,
 ) -> list[object]:
     if not request.adetailer.enabled:
         return base_image_ref
@@ -216,17 +218,22 @@ def _append_adetailer_units(
             width=unit.inpaint_width if unit.use_inpaint_size else width,
             height=unit.inpaint_height if unit.use_inpaint_size else height,
         )
-        positive_ref, negative_ref = _apply_controlnet_unit_entries(
-            workflow,
-            allocator=allocator,
-            units=_resolve_adetailer_controlnet_units(unit, request),
-            request=request,
-            positive_ref=positive_id,
-            negative_ref=negative_id,
-            model_source=detail_model_source,
-            vae_source=detail_vae_source,
-            control_image_ref=current_image_ref,
-        )
+        if model_for_unit is not None:
+            # The profile applies ControlNet to the model itself, so no conditioning is added here.
+            detail_model_source = model_for_unit(unit, current_image_ref)
+            positive_ref, negative_ref = positive_id, negative_id
+        else:
+            positive_ref, negative_ref = _apply_controlnet_unit_entries(
+                workflow,
+                allocator=allocator,
+                units=_resolve_adetailer_controlnet_units(unit, request),
+                request=request,
+                positive_ref=positive_id,
+                negative_ref=negative_id,
+                model_source=detail_model_source,
+                vae_source=detail_vae_source,
+                control_image_ref=current_image_ref,
+            )
 
         mask_id = allocator.next()
         encode_id = allocator.next()
@@ -312,6 +319,7 @@ def _append_decode_adetailer_and_save(
     vae_source: list[object],
     width: int,
     height: int,
+    model_for_unit: Callable[[NormalizedADetailerUnitRequest, list[object]], list[object]] | None = None,
 ) -> None:
     _append_decode_node(
         workflow,
@@ -330,6 +338,7 @@ def _append_decode_adetailer_and_save(
         prompt_encoder_mode=_resolve_conditioning_prompt_encoder(request),
         width=width,
         height=height,
+        model_for_unit=model_for_unit,
     )
     _append_save_node(
         workflow,

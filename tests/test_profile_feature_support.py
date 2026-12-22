@@ -171,7 +171,7 @@ class ProfileSupportMatrixTests(_Base):
         for entry in self.entries:
             with self.subTest(profile=entry.id):
                 self.assertEqual(set(entry.supported_adjuncts), SUPPORT.get(entry.id, set()))
-                self.assertEqual(set(entry.exclusive_adjuncts), {"controlnet"} if entry.id == "z_image_turbo" else set())
+                self.assertEqual(entry.controlnet_unit_limit, 1 if entry.id == "z_image_turbo" else 0)
 
     def test_every_profile_feature_and_surface_through_the_normalizers_and_xyz(self) -> None:
         for entry in self.entries:
@@ -286,14 +286,16 @@ class ProfileSupportMatrixTests(_Base):
             own = {"adetailer": {"enabled": True, "units": [custom]}}
             with_primary = {**alone, "controlnet_units": [CONTROLNET_UNIT]}
             if profile in SD_PROFILES:
-                expected = None
+                expected_own = expected_repeat = None
             elif profile == "z_image_turbo":
-                expected = f"ControlNet cannot be combined with Hires or ADetailer on {titles[profile]}."
+                # The primary unit of this case uses Canny, so it can be repeated.
+                expected_own = f"ADetailer cannot use its own ControlNet model on {titles[profile]}."
+                expected_repeat = None
             else:
-                expected = f"ControlNet not available with {titles[profile]}."
+                expected_own = expected_repeat = f"ControlNet not available with {titles[profile]}."
             with self.subTest(profile=profile):
-                self.assertEqual(_refusal(lambda: self.normalize(profile, **own)), expected)
-                self.assertEqual(_refusal(lambda: self.normalize(profile, **with_primary)), expected)
+                self.assertEqual(_refusal(lambda: self.normalize(profile, **own)), expected_own)
+                self.assertEqual(_refusal(lambda: self.normalize(profile, **with_primary)), expected_repeat)
                 self.assertIsNone(_refusal(lambda: self.normalize(profile, **alone)))
 
     def test_z_image_turbo_takes_one_controlnet_unit(self) -> None:

@@ -37,8 +37,9 @@ def _should_use_official_non_sd_txt2img_template(request: NormalizedTxt2ImgReque
     if not is_official_non_sd_txt2img_profile(request.profile):
         return False
     active = resolve_active_features(request)
-    # Z-Image Turbo's official builder also serves one ControlNet unit, through a model patch.
-    if request.profile == "z_image_turbo" and active == (CONTROLNET,):
+    # Z-Image Turbo's official builder also serves one ControlNet unit, through a model patch, with Hires and
+    # ADetailer beside it.
+    if request.profile == "z_image_turbo" and CONTROLNET in active:
         return True
     return not active
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 import sys
 from collections.abc import Callable, Mapping
 
+from rookieui.contracts.adetailer import NormalizedADetailerUnitRequest
 from rookieui.contracts.controlnet import NormalizedControlNetUnit
 from rookieui.contracts.family_template_manifest import (
     CURRENT_HOST_DEFERRED_PROFILE_IDS,
@@ -18,6 +19,10 @@ from rookieui.contracts.model_family_registry import (
 )
 from rookieui.contracts.prompt_dsl import PromptLoraActivation
 from rookieui.services.ideogram4 import IDEOGRAM4_MODE_CONTRACTS
+from rookieui.services.workflow_builders.adetailer import (
+    _append_decode_adetailer_and_save,
+    _is_adetailer_unit_active,
+)
 from rookieui.services.workflow_builders.core import (
     NodeIdAllocator,
     _build_clip_loader_node,
@@ -331,15 +336,17 @@ def _append_z_image_controlnet_model_patch_node(
     control_image_source: list[object],
     mask_source: list[object] | None,
     unit: NormalizedControlNetUnit,
+    patch_id: str | None = None,
 ) -> list[object]:
     patch_name = str(_read_controlnet_unit_value(unit, "model") or "").strip()
     if not patch_name:
         raise ValueError("Z-Image Turbo ControlNet requires a model-patch selector.")
-    patch_id = _append_model_patch_loader_node(
-        workflow,
-        allocator=allocator,
-        patch_name=patch_name,
-    )
+    if patch_id is None:
+        patch_id = _append_model_patch_loader_node(
+            workflow,
+            allocator=allocator,
+            patch_name=patch_name,
+        )
     node_id = allocator.next()
     inputs: dict[str, object] = {
         "model": model_source,
@@ -1827,9 +1834,18 @@ def _build_z_image_workflow(request: NormalizedTxt2ImgRequest, *, turbo: bool) -
         raise ValueError("Z-Image ControlNet is currently supported only for z_image_turbo.")
     if len(enabled_controlnet_units) > 1:
         raise ValueError("Z-Image Turbo ControlNet currently supports exactly one enabled unit.")
+    unit = enabled_controlnet_units[0] if enabled_controlnet_units else None
+    # Hires and ADetailer come this way only beside a ControlNet unit; alone they keep their own workflow.
+    hires = unit is not None and request.hires_enabled
+    detail = unit is not None and request.adetailer.enabled and any(
+        _is_adetailer_unit_active(entry) for entry in request.adetailer.units
+    )
+    hr_option = str(_read_controlnet_unit_value(unit, "hr_option") or "both").strip().lower() if unit else "both"
+    first_patched = unit is not None and not (hires and hr_option == "high_res_only")
+    second_patched = hires and hr_option in {"both", "high_res_only"}
     unet_id = allocator.next()
     workflow[unet_id] = _build_unet_loader_node(request.checkpoint_name)
-    base_model_source = _append_model_only_lora_chain(
+    plain_source = _append_model_only_lora_chain(
         workflow,
         allocator=allocator,
         model_source=[unet_id, 0],
@@ -1843,28 +1859,41 @@ def _build_z_image_workflow(request: NormalizedTxt2ImgRequest, *, turbo: bool) -
     )
     vae_id = allocator.next()
     workflow[vae_id] = _build_vae_loader_node(request.vae_name)
-    if enabled_controlnet_units:
+    patched_source: list[object] | None = None
+    patch_loader_id = ""
+    mask_ref: list[object] | None = None
+    if unit is not None:
         control_image_ref, control_image_size_source, mask_ref = _append_z_image_controlnet_image_adapter(
             workflow,
             allocator=allocator,
-            unit=enabled_controlnet_units[0],
+            unit=unit,
         )
-        base_model_source = _append_z_image_controlnet_model_patch_node(
+        patched_source = _append_z_image_controlnet_model_patch_node(
             workflow,
             allocator=allocator,
-            model_source=base_model_source,
+            model_source=plain_source,
             vae_source=[vae_id, 0],
             control_image_source=control_image_ref,
             mask_source=mask_ref,
-            unit=enabled_controlnet_units[0],
+            unit=unit,
         )
-    model_source = _append_model_sampling_node(
-        workflow,
-        allocator=allocator,
-        class_type="ModelSamplingAuraFlow",
-        model_source=base_model_source,
-        shift=_float_or_default(request.shift),
-    )
+        # The patch file is loaded once: a detail pass that repeats the unit reuses this loader.
+        patch_loader_id = str(workflow[str(patched_source[0])]["inputs"]["model_patch"][0])
+
+    def with_shift(source: list[object]) -> list[object]:
+        return _append_model_sampling_node(
+            workflow,
+            allocator=allocator,
+            class_type="ModelSamplingAuraFlow",
+            model_source=source,
+            shift=_float_or_default(request.shift),
+        )
+
+    # Each branch has its own shift node, and only a branch that a pass uses is added.
+    # IMPORTANT: keep the patched branch first; a graph with ControlNet alone or without it must not change.
+    patched_model = with_shift(patched_source) if patched_source is not None else None
+    plain_is_used = unit is None or not first_patched or (hires and not second_patched) or detail
+    plain_model = with_shift(plain_source) if plain_is_used else None
     positive_id, negative_id = _build_basic_positive_negative(
         workflow,
         allocator=allocator,
@@ -1899,17 +1928,76 @@ def _build_z_image_workflow(request: NormalizedTxt2ImgRequest, *, turbo: bool) -
         latent_id=latent_id,
         request=request,
         denoise=1.0,
-        model_source=model_source,
+        model_source=patched_model if first_patched else plain_model,
     )
+    if hires:
+        upscale_id = allocator.next()
+        workflow[upscale_id] = {
+            "class_type": "LatentUpscaleBy",
+            "inputs": {
+                "samples": [sampler_id, 0],
+                "upscale_method": request.hires_upscale_method,
+                "scale_by": request.hires_scale,
+            },
+        }
+        # The host encodes the control map again at this size, so one patched model serves both passes.
+        sampler_id = allocator.next()
+        _build_sampler_node(
+            workflow,
+            node_id=sampler_id,
+            positive_id=positive_id,
+            negative_id=negative_id,
+            latent_id=upscale_id,
+            request=request,
+            denoise=request.hires_denoise,
+            model_source=patched_model if second_patched else plain_model,
+            seed=request.execution_seed,
+            steps=request.hires_steps,
+        )
     decode_id = allocator.next()
     save_id = allocator.next()
-    _build_decode_and_save(
+    if not detail:
+        _build_decode_and_save(
+            workflow,
+            sampler_id=sampler_id,
+            decode_id=decode_id,
+            save_id=save_id,
+            vae_source=[vae_id, 0],
+            request=request,
+        )
+        return workflow
+
+    def model_for_unit(detail_unit: NormalizedADetailerUnitRequest, image_ref: list[object]) -> list[object]:
+        if str(detail_unit.controlnet.mode or "none").strip().lower() != "passthrough":
+            return plain_model
+        # The support check lets a repeat through with a Canny primary unit only. The map is made from the picture
+        # being refined, at its own size; weight and mask are the primary unit's.
+        canny_id = _append_canny_node(workflow, allocator=allocator, image_source=image_ref, unit=unit)
+        source = _append_z_image_controlnet_model_patch_node(
+            workflow,
+            allocator=allocator,
+            model_source=plain_source,
+            vae_source=[vae_id, 0],
+            control_image_source=[canny_id, 0],
+            mask_source=mask_ref,
+            unit=unit,
+            patch_id=patch_loader_id,
+        )
+        return with_shift(source)
+
+    _append_decode_adetailer_and_save(
         workflow,
+        allocator=allocator,
         sampler_id=sampler_id,
         decode_id=decode_id,
         save_id=save_id,
-        vae_source=[vae_id, 0],
         request=request,
+        model_source=plain_model,
+        clip_source=clip_source,
+        vae_source=[vae_id, 0],
+        width=request.width,
+        height=request.height,
+        model_for_unit=model_for_unit,
     )
     return workflow
 

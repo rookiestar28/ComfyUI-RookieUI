@@ -169,7 +169,8 @@ describe("payload rule", () => {
         payload.adetailer.units?.[0].controlnet.mode ?? null,
       ];
       if (SD.includes(id)) expect(got).toEqual([id, true, true, 2, "custom"]);
-      else if (HIRES_AND_ADETAILER.includes(id) || id === "z_image_turbo") expect(got).toEqual([id, true, true, 0, "none"]);
+      else if (id === "z_image_turbo") expect(got).toEqual([id, true, true, 1, "none"]);
+      else if (HIRES_AND_ADETAILER.includes(id)) expect(got).toEqual([id, true, true, 0, "none"]);
       else expect(got).toEqual([id, false, false, 0, null]);
     }
   });
@@ -359,19 +360,18 @@ describe("greyed sections", () => {
     expect(greyed("rookieui-txt2img-controlnet-enabled-0")).toBe(true);
   });
 
-  test("z_image_turbo takes ControlNet or the other two, and one unit", () => {
+  test("z_image_turbo takes all three together, and one ControlNet unit", () => {
     mount();
     setValue("rookieui-preset", "z_image_turbo");
 
     setChecked("rookieui-txt2img-controlnet-enabled-0", true);
-    expect(greyed("rookieui-hires-enabled")).toBe(true);
-    expect(greyed("rookieui-txt2img-adetailer-enabled")).toBe(true);
+    expect(greyed("rookieui-hires-enabled")).toBe(false);
+    expect(greyed("rookieui-txt2img-adetailer-enabled")).toBe(false);
     expect(element("rookieui-txt2img-controlnet-enabled-1").disabled).toBe(true);
 
-    setChecked("rookieui-txt2img-controlnet-enabled-0", false);
     setChecked("rookieui-hires-enabled", true);
-    expect(greyed("rookieui-txt2img-controlnet-enabled-0")).toBe(true);
-    expect(greyed("rookieui-txt2img-adetailer-enabled")).toBe(false);
+    setChecked("rookieui-txt2img-adetailer-enabled", true);
+    expect(switchStates()).toEqual([true, true, true]);
   });
 
   test("two units on arrive at z_image_turbo as one, and both return with an SD model", () => {
@@ -468,5 +468,82 @@ describe("greyed sections", () => {
     const request = await generate();
     expect(request.profile).toBe("qwen_image_21");
     expect(features(request).controlnet).toBe(0);
+  });
+});
+
+describe("Z-Image Turbo: ADetailer beside ControlNet", () => {
+  const mode = () => element("rookieui-txt2img-adetailer-controlnet-mode-0");
+  const setMode = (value) => setValue("rookieui-txt2img-adetailer-controlnet-mode-0", value);
+  const setModule = (value) => setValue("rookieui-txt2img-controlnet-module-0", value);
+  const offModes = () => Array.from(mode().options).filter((option) => option.disabled).map((option) => option.value);
+
+  test("the payload carries all three together", async () => {
+    mount();
+    setValue("rookieui-preset", "z_image_turbo");
+    turnEverythingOn();
+
+    expect(features(await generate())).toEqual({ hires: true, adetailer: true, controlnet: 1 });
+  });
+
+  test("custom is off, and repeating the unit needs Canny", () => {
+    mount();
+    setValue("rookieui-preset", "z_image_turbo");
+    expect(offModes()).toEqual(["passthrough", "custom"]);
+
+    setChecked("rookieui-txt2img-controlnet-enabled-0", true);
+    setModule("depth");
+    expect(offModes()).toEqual(["passthrough", "custom"]);
+    setModule("canny");
+    expect(offModes()).toEqual(["custom"]);
+    expect(greyed("rookieui-txt2img-adetailer-controlnet-mode-0")).toBe(false);
+
+    setValue("rookieui-preset", "sd15");
+    expect(offModes()).toEqual([]);
+  });
+
+  test("a mode that cannot run shows none and returns when it can", async () => {
+    mount();
+    turnEverythingOn();
+    setMode("passthrough");
+
+    setValue("rookieui-preset", "z_image_turbo");
+    setModule("depth");
+    expect(mode().value).toBe("none");
+    expect((await generate()).adetailer.units[0].controlnet.mode).toBe("none");
+
+    setModule("canny");
+    expect(mode().value).toBe("passthrough");
+    expect((await generate()).adetailer.units[0].controlnet.mode).toBe("passthrough");
+
+    setValue("rookieui-preset", "sd15");
+    setMode("custom");
+    setValue("rookieui-preset", "z_image_turbo");
+    expect(mode().value).toBe("none");
+    setValue("rookieui-preset", "sd15");
+    expect(mode().value).toBe("custom");
+  });
+
+  test("a mode chosen by hand is not replaced later", () => {
+    mount();
+    setMode("custom");
+    setValue("rookieui-preset", "z_image_turbo");
+    setMode("none");
+
+    setValue("rookieui-preset", "sd15");
+
+    expect(mode().value).toBe("none");
+  });
+
+  test("payload rule: a repeat goes with a Canny unit only", () => {
+    const sent = (module, detailMode) => stripUnsupportedFeatures({
+      profile: "z_image_turbo",
+      hires_enabled: true,
+      adetailer: { enabled: true, units: [{ enabled: true, controlnet: { mode: detailMode, model: MODEL } }] },
+      controlnet_units: [{ enabled: true, module }],
+    }).adetailer.units[0].controlnet.mode;
+
+    expect(sent("canny", "passthrough")).toBe("passthrough");
+    expect(sent("depth", "passthrough")).toBe("none");
+    expect(sent("canny", "custom")).toBe("none");
   });
 });

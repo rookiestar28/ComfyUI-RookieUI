@@ -787,7 +787,7 @@ Hires, ControlNet and ADetailer depend on the selected model:
 | --- | --- | --- | --- |
 | SD 1.5, SDXL, Pony, Illustrious, NoobAI | yes | yes | yes |
 | Anima, Z-Image, HiDream I1 (Fast, Full, Dev) | yes | no | yes |
-| Z-Image Turbo | yes | one unit, not with Hires or ADetailer | yes |
+| Z-Image Turbo | yes | one unit; ADetailer can repeat it only with Canny | yes |
 | All other models | no | no | no |
 
 The sidebar greys what the selected model does not support and keeps what you entered.

@@ -13,14 +13,20 @@ const MODEL_KEYS = [
   "template_lora_trigger_word", "ideogram_mode", "moss_options",
 ];
 
+// This model applies ControlNet as a patch: a detail pass can only repeat a Canny map of its own picture.
+const PATCH_CONTROLNET_PROFILE = "z_image_turbo";
+const usesCanny = (module) => String(module ?? "").toLowerCase().includes("canny");
+
 // Module state on purpose: it survives closing and reopening the sidebar and is gone after a page reload.
 const switchMemory = new Set();
+const modeMemory = new Map();
 const lastProfiles = new Map();
 let registeredProfiles = null;
 let offlineProfiles = null;
 
 export function resetFeatureSupportMemory() {
   switchMemory.clear();
+  modeMemory.clear();
   lastProfiles.clear();
   registeredProfiles = null;
 }
@@ -39,29 +45,33 @@ export function resolveFeatureSupport(profileId) {
     ? profile.supported_adjuncts
     : profile?.support_tier === "parity" ? [HIRES, CONTROLNET, ADETAILER] : [];
   return {
+    id: String(profile?.id ?? profileId ?? ""),
     title: String(profile?.title ?? profileId ?? ""),
     supported: new Set(declared),
-    // Z-Image Turbo takes ControlNet alone: never beside Hires or ADetailer, and one unit only.
-    exclusive: Boolean(profile?.exclusive_adjuncts?.includes(CONTROLNET)),
+    // ControlNet units the model takes at once; 0 means no limit of its own.
+    unitLimit: Number(profile?.controlnet_unit_limit) || 0,
   };
 }
 
 export function stripUnsupportedFeatures(payload) {
-  const { supported, exclusive } = resolveFeatureSupport(payload.profile);
+  const { id, supported, unitLimit } = resolveFeatureSupport(payload.profile);
   const next = { ...payload };
   if (!supported.has(HIRES)) next.hires_enabled = false;
   if (!supported.has(ADETAILER)) next.adetailer = {};
-  const beside = exclusive && (next.hires_enabled === true || next.adetailer?.enabled === true);
-  if (!supported.has(CONTROLNET) || beside) {
+  if (!supported.has(CONTROLNET)) {
     next.controlnet_units = [];
-  } else if (exclusive) {
-    next.controlnet_units = (next.controlnet_units ?? []).filter((unit) => unit.enabled !== false).slice(0, 1);
+  } else if (unitLimit) {
+    next.controlnet_units = (next.controlnet_units ?? []).filter((unit) => unit.enabled !== false).slice(0, unitLimit);
   }
-  // An ADetailer unit's own ControlNet counts as ControlNet.
-  if ((!supported.has(CONTROLNET) || exclusive) && Array.isArray(next.adetailer?.units)) {
+  // An ADetailer unit's own ControlNet counts as ControlNet. The patch model can only repeat a Canny unit.
+  const patch = id === PATCH_CONTROLNET_PROFILE;
+  if ((!supported.has(CONTROLNET) || patch) && Array.isArray(next.adetailer?.units)) {
+    const repeats = supported.has(CONTROLNET) && usesCanny(next.controlnet_units?.[0]?.module);
     next.adetailer = {
       ...next.adetailer,
-      units: next.adetailer.units.map((unit) => ({ ...unit, controlnet: { ...unit.controlnet, mode: "none" } })),
+      units: next.adetailer.units.map((unit) => (repeats && unit.controlnet?.mode === "passthrough"
+        ? unit
+        : { ...unit, controlnet: { ...unit.controlnet, mode: "none" } })),
     };
   }
   return next;
@@ -110,6 +120,26 @@ function restoreADetailer(mains, unitSwitches) {
   unitSwitches.forEach((input, index) => setSwitch(input, kept[index]));
 }
 
+function setMode(select, value) {
+  select.value = value;
+  select.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
+// A mode the model cannot run shows "none" and returns when it can run again, as a switch does.
+function restrictMode(select, allows) {
+  Array.from(select.options).forEach((option) => {
+    option.disabled = !allows(option.value);
+  });
+  const remembered = modeMemory.get(select.id);
+  if (!allows(select.value)) {
+    modeMemory.set(select.id, select.value);
+    setMode(select, "none");
+  } else if (remembered && allows(remembered)) {
+    modeMemory.delete(select.id);
+    setMode(select, remembered);
+  }
+}
+
 function fieldsetAround(section) {
   if (section.parentElement?.matches("fieldset.rookieui-shell__feature")) return section.parentElement;
   const fieldset = section.ownerDocument.createElement("fieldset");
@@ -149,15 +179,12 @@ export function createFeatureSupport({ elements, root, prefix, hiresSectionId, p
 
   const apply = () => {
     const profileId = String(elements.profileState.value ?? "");
-    const { title, supported, exclusive } = resolveFeatureSupport(profileId);
+    const { id, title, supported, unitLimit } = resolveFeatureSupport(profileId);
     const switches = {
       [HIRES]: [elements.hiresEnabled],
       [ADETAILER]: all(`input#${prefix}-adetailer-enabled`),
       [CONTROLNET]: all(`input[id^="${prefix}-controlnet-enabled-"]`),
     };
-    const anyOn = (feature) => supported.has(feature) && switches[feature].some((input) => input.checked);
-    const besideOn = () => exclusive && (anyOn(HIRES) || anyOn(ADETAILER));
-
     // Switches come back with a model that takes them, never because another switch was moved.
     if (lastProfiles.get(prefix) !== profileId) {
       lastProfiles.set(prefix, profileId);
@@ -165,34 +192,39 @@ export function createFeatureSupport({ elements, root, prefix, hiresSectionId, p
       if (supported.has(ADETAILER)) {
         restoreADetailer(switches[ADETAILER], all(`input[id^="${prefix}-adetailer-unit-enabled-"]`));
       }
-      if (supported.has(CONTROLNET) && !besideOn()) turnBackOn(switches[CONTROLNET]);
+      if (supported.has(CONTROLNET)) turnBackOn(switches[CONTROLNET]);
     }
 
-    const controlnet = supported.has(CONTROLNET) && !besideOn();
-    const blocksOthers = exclusive && controlnet && anyOn(CONTROLNET);
-    const available = {
-      [HIRES]: supported.has(HIRES) && !blocksOthers,
-      [ADETAILER]: supported.has(ADETAILER) && !blocksOthers,
-      [CONTROLNET]: controlnet,
-    };
-    Object.entries(available).forEach(([feature, usable]) => {
-      if (!usable) turnOff(switches[feature]);
+    Object.entries(switches).forEach(([feature, inputs]) => {
+      if (!supported.has(feature)) turnOff(inputs);
     });
 
-    const first = exclusive && controlnet ? switches[CONTROLNET].find((input) => input.checked) : null;
-    if (first) turnOff(switches[CONTROLNET].filter((input) => input !== first));
+    const kept = unitLimit && supported.has(CONTROLNET)
+      ? switches[CONTROLNET].filter((input) => input.checked).slice(0, unitLimit)
+      : [];
+    const full = unitLimit > 0 && kept.length === unitLimit;
+    if (full) turnOff(switches[CONTROLNET].filter((input) => !kept.includes(input)));
     switches[CONTROLNET].forEach((input) => {
-      input.disabled = Boolean(first) && input !== first;
+      input.disabled = full && !kept.includes(input);
       input.closest("label")?.classList.toggle("is-greyed", input.disabled);
     });
 
-    greySection(root.querySelector(`#${hiresSectionId}`), !available[HIRES], title);
-    greySection(root.querySelector(`#${prefix}-adetailer-section`), !available[ADETAILER], title);
-    greySection(root.querySelector(`#${prefix}-controlnet-section`), !available[CONTROLNET], title);
+    greySection(root.querySelector(`#${hiresSectionId}`), !supported.has(HIRES), title);
+    greySection(root.querySelector(`#${prefix}-adetailer-section`), !supported.has(ADETAILER), title);
+    greySection(root.querySelector(`#${prefix}-controlnet-section`), !supported.has(CONTROLNET), title);
     all(`details[id^="${prefix}-adetailer-controlnet-section-"]`).forEach((block) => {
-      greySection(block, !supported.has(CONTROLNET) || exclusive, title);
+      greySection(block, !supported.has(CONTROLNET), title);
     });
-    xyzShell?.setUnavailableAxes?.(available[HIRES] ? [] : HIRES_AXIS_IDS);
+    if (supported.has(CONTROLNET)) {
+      // The patch model takes no ControlNet model in a detail pass, and repeats the primary unit with Canny only.
+      const primary = switches[CONTROLNET].find((input) => input.checked);
+      const unit = primary?.id.slice(primary.id.lastIndexOf("-") + 1);
+      const module = primary ? root.querySelector(`#${prefix}-controlnet-module-${unit}`)?.value : "";
+      const allows = (mode) => id !== PATCH_CONTROLNET_PROFILE || mode === "none"
+        || (mode === "passthrough" && usesCanny(module));
+      all(`select[id^="${prefix}-adetailer-controlnet-mode-"]`).forEach((select) => restrictMode(select, allows));
+    }
+    xyzShell?.setUnavailableAxes?.(supported.has(HIRES) ? [] : HIRES_AXIS_IDS);
   };
 
   // IMPORTANT: nothing may move before the pane has restored its stored state. A sync on the default
@@ -208,10 +240,16 @@ export function createFeatureSupport({ elements, root, prefix, hiresSectionId, p
   };
 
   root.addEventListener("change", (event) => {
-    if (event.target?.type !== "checkbox") return;
-    // A switch moved by hand replaces what was remembered for it. The module's own moves arrive while applying.
-    if (!applying) switchMemory.delete(event.target.id);
-    sync();
+    const id = String(event.target?.id ?? "");
+    const checkbox = event.target?.type === "checkbox";
+    const mode = id.startsWith(`${prefix}-adetailer-controlnet-mode-`);
+    // A switch or mode moved by hand replaces what was remembered for it. The module's own moves arrive while applying.
+    if (!applying) {
+      if (checkbox) switchMemory.delete(id);
+      if (mode) modeMemory.delete(id);
+    }
+    // The primary unit's preprocessor decides whether a detail pass can repeat it.
+    if (checkbox || mode || id.startsWith(`${prefix}-controlnet-`)) sync();
   });
 
   return {
@@ -224,7 +262,10 @@ export function createFeatureSupport({ elements, root, prefix, hiresSectionId, p
     // Values that arrive with a payload replace what was remembered for them.
     forget(payload) {
       if ("hires_enabled" in payload) switchMemory.delete(elements.hiresEnabled.id);
-      if (payload.adetailer) switchMemory.delete(`${prefix}-adetailer-enabled`);
+      if (payload.adetailer) {
+        switchMemory.delete(`${prefix}-adetailer-enabled`);
+        all(`select[id^="${prefix}-adetailer-controlnet-mode-"]`).forEach((node) => modeMemory.delete(node.id));
+      }
       if (Array.isArray(payload.controlnet_units)) {
         all(`input[id^="${prefix}-controlnet-enabled-"]`).forEach((input) => switchMemory.delete(input.id));
       }

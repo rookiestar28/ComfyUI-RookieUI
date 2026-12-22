@@ -160,7 +160,8 @@ class FamilyTemplateManifestEntry:
     # Optional features a profile can combine with its own workflow. Empty means none, so a new
     # profile stays blocked until someone decides otherwise.
     supported_adjuncts: tuple[str, ...] = ()
-    exclusive_adjuncts: tuple[str, ...] = ()
+    # ControlNet units the profile's own workflow takes at once. Zero means no limit of its own.
+    controlnet_unit_limit: int = 0
 
     def to_registry_payload(self) -> dict[str, Any]:
         return {
@@ -212,7 +213,7 @@ class FamilyTemplateManifestEntry:
             "negative_prompt_mode": self.negative_prompt_mode,
             "default_moss_slg_enabled": self.default_moss_slg_enabled,
             "supported_adjuncts": list(self.supported_adjuncts),
-            "exclusive_adjuncts": list(self.exclusive_adjuncts),
+            "controlnet_unit_limit": self.controlnet_unit_limit,
         }
 
     def to_preset_payload(
@@ -372,7 +373,7 @@ def _template_entry(
     scheduler_control_mode: str = "generic",
     negative_prompt_mode: str = "encoded",
     supported_adjuncts: tuple[str, ...] = (),
-    exclusive_adjuncts: tuple[str, ...] = (),
+    controlnet_unit_limit: int = 0,
 ) -> FamilyTemplateManifestEntry:
     return FamilyTemplateManifestEntry(
         id=id,
@@ -440,7 +441,7 @@ def _template_entry(
         scheduler_control_mode=scheduler_control_mode,
         negative_prompt_mode=negative_prompt_mode,
         supported_adjuncts=supported_adjuncts,
-        exclusive_adjuncts=exclusive_adjuncts,
+        controlnet_unit_limit=controlnet_unit_limit,
     )
 
 
@@ -868,7 +869,7 @@ _ALL_MANIFEST_ENTRIES: tuple[FamilyTemplateManifestEntry, ...] = (
         diffusion_model_priority_hints=(("flux", "2", "klein", "4b"), ("klein", "4b")),
         diffusion_model_deny_hints=("base", "9b"),
         text_encoder_hints=("qwen", "4b", "klein"),
-        text_encoder_priority_hints=(("qwen_3_4b",), ("klein", "4b"), ("klein",), ("qwen",)),
+        text_encoder_priority_hints=(("qwen_3_4b",), ("qwen3_4b",), ("klein", "4b"), ("klein",), ("qwen",)),
         vae_hints=("flux2", "vae", "klein", "4b"),
         vae_priority_hints=(("flux2", "vae"), ("klein", "4b"), ("flux2",)),
     ),
@@ -895,7 +896,7 @@ _ALL_MANIFEST_ENTRIES: tuple[FamilyTemplateManifestEntry, ...] = (
         diffusion_model_priority_hints=(("klein", "base", "4b"), ("flux", "2", "klein", "base", "4b"), ("klein", "4b")),
         diffusion_model_deny_hints=("distill", "distilled", "9b"),
         text_encoder_hints=("qwen", "4b", "klein"),
-        text_encoder_priority_hints=(("qwen_3_4b",), ("klein", "4b"), ("klein",), ("qwen",)),
+        text_encoder_priority_hints=(("qwen_3_4b",), ("qwen3_4b",), ("klein", "4b"), ("klein",), ("qwen",)),
         vae_hints=("flux2", "vae", "klein", "4b"),
         vae_priority_hints=(("flux2", "vae"), ("klein", "4b"), ("flux2",)),
     ),
@@ -1649,7 +1650,7 @@ _ALL_MANIFEST_ENTRIES: tuple[FamilyTemplateManifestEntry, ...] = (
         diffusion_model_hints=("z-image", "z_image", "zimage"),
         diffusion_model_priority_hints=(("z_image",), ("z-image",), ("z", "image")),
         text_encoder_hints=("qwen", "3", "4b", "z"),
-        text_encoder_priority_hints=(("qwen_3_4b",), ("z_image",), ("z-image",), ("lumina",), ("qwen",)),
+        text_encoder_priority_hints=(("qwen_3_4b",), ("qwen3_4b",), ("z_image",), ("z-image",), ("lumina",), ("qwen",)),
         vae_hints=("ae", "z-image", "z_image"),
         vae_priority_hints=(("ae",), ("z-image",), ("z_image",)),
         vae_deny_hints=("qwen",),
@@ -1657,7 +1658,7 @@ _ALL_MANIFEST_ENTRIES: tuple[FamilyTemplateManifestEntry, ...] = (
     _template_entry(
         id="z_image_turbo",
         supported_adjuncts=("hires", "controlnet", "adetailer"),
-        exclusive_adjuncts=("controlnet",),
+        controlnet_unit_limit=1,
         title="Z-Image Turbo",
         public_base_family="z_image",
         default_width=1024,
@@ -1680,7 +1681,7 @@ _ALL_MANIFEST_ENTRIES: tuple[FamilyTemplateManifestEntry, ...] = (
         diffusion_model_hints=("z-image", "z_image", "zimage", "turbo"),
         diffusion_model_priority_hints=(("z_image", "turbo"), ("z-image", "turbo"), ("z", "image", "turbo")),
         text_encoder_hints=("qwen", "3", "4b", "z"),
-        text_encoder_priority_hints=(("qwen_3_4b",), ("z_image", "turbo"), ("z-image", "turbo"), ("lumina",), ("qwen",)),
+        text_encoder_priority_hints=(("qwen_3_4b",), ("qwen3_4b",), ("z_image", "turbo"), ("z-image", "turbo"), ("lumina",), ("qwen",)),
         vae_hints=("ae", "z-image", "z_image", "turbo"),
         vae_priority_hints=(("ae",), ("z-image", "turbo"), ("z_image", "turbo"), ("z-image",), ("z_image",)),
         vae_deny_hints=("qwen",),

@@ -50,7 +50,7 @@ export function buildProfileLookup(capabilities) {
       primary_model_category: entry.primary_model_category || "",
       support_tier: entry.support_tier || "",
       supported_adjuncts: Array.isArray(entry.supported_adjuncts) ? entry.supported_adjuncts : undefined,
-      exclusive_adjuncts: Array.isArray(entry.exclusive_adjuncts) ? entry.exclusive_adjuncts : [],
+      controlnet_unit_limit: Number(entry.controlnet_unit_limit ?? 0),
       experimental: Boolean(entry.experimental),
       compatibility_summary: entry.compatibility_summary || "",
       image_edit_profile: Boolean(entry.image_edit_profile),

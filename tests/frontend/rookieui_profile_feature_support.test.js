@@ -24,10 +24,7 @@ describe("offline profile feature support", () => {
   test("matches the backend support table for every shipped profile", () => {
     for (const entry of DEFAULT_MODEL_FAMILY_REGISTRY_ENTRIES) {
       expect([entry.id, [...entry.supported_adjuncts].sort()]).toEqual([entry.id, SUPPORT[entry.id] ?? []]);
-      expect([entry.id, entry.exclusive_adjuncts]).toEqual([
-        entry.id,
-        entry.id === "z_image_turbo" ? ["controlnet"] : [],
-      ]);
+      expect([entry.id, entry.controlnet_unit_limit]).toEqual([entry.id, entry.id === "z_image_turbo" ? 1 : 0]);
     }
   });
 });

@@ -1118,7 +1118,7 @@ const DEFAULT_TEMPLATE_PARAMETER_OVERRIDES = Object.freeze({
     shift_visible: true,
     default_shift: 3.0,
     supported_adjuncts: ["hires", "controlnet", "adetailer"],
-    exclusive_adjuncts: ["controlnet"],
+    controlnet_unit_limit: 1,
   },
 });
 
@@ -1150,7 +1150,7 @@ export const DEFAULT_MODEL_FAMILY_REGISTRY_ENTRIES = Object.freeze(
     default_ideogram_mode: "",
     available_surface_flows: entry.support_tier === "parity" ? ["txt2img", "img2img"] : ["txt2img"],
     supported_adjuncts: entry.support_tier === "parity" ? ["hires", "controlnet", "adetailer"] : [],
-    exclusive_adjuncts: [],
+    controlnet_unit_limit: 0,
     ...entry,
     ...(DEFAULT_TEMPLATE_PARAMETER_OVERRIDES[entry.id] ?? {}),
     ...resolveEffectiveParameterPolicy(entry.id),
