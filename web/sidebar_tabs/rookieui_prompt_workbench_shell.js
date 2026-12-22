@@ -1139,7 +1139,10 @@ export function createPromptWorkbenchShell({
       updateStatus("Select a shipped translation provider before translating");
       return;
     }
-    const texts = selectedTokens.map((token) => normalizeTokenText(token.raw_text ?? token.text)).filter(Boolean);
+    const sent = selectedTokens
+      .map((token) => ({ token, words: normalizeTokenText(token.raw_text ?? token.text) }))
+      .filter((entry) => entry.words);
+    const texts = sent.map((entry) => entry.words);
     if (!texts.length) {
       updateStatus("No prompt tokens are available for translation");
       return;
@@ -1157,9 +1160,10 @@ export function createPromptWorkbenchShell({
       .then((result) => {
         if (!isAsyncEpochLive(requestEpoch)) return;
         const translatedTexts = Array.isArray(result?.data?.translated_texts) ? result.data.translated_texts : [];
-        selectedTokens.forEach((token, index) => {
+        sent.forEach(({ token, words }, index) => {
           const translatedText = String(translatedTexts[index] ?? "").trim();
-          if (translatedText) {
+          // The answer may be late: a token whose words changed meanwhile takes none made for the old ones.
+          if (translatedText && normalizeTokenText(token.raw_text ?? token.text) === words) {
             token.translated_text = translatedText;
           }
         });

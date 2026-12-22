@@ -110,6 +110,8 @@ export function createTokenRows({
       valueInput.className = "rookieui-shell__input rookieui-shell__prompt-workbench-token-input";
       valueInput.value = token.raw_text ?? token.text;
       valueInput.addEventListener("change", () => {
+        // A translation belongs to the words it was made from. The weight keys keep the words, so they keep it.
+        if (normalizeTokenText(valueInput.value) !== normalizeTokenText(token.raw_text ?? token.text)) token.translated_text = "";
         updateTokenText(token, valueInput.value);
         rebuildPromptFromEditor("Edited prompt token");
       });

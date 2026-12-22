@@ -1471,6 +1471,39 @@ describe("prompt workbench shell", () => {
     expect(prompt.value).toBe("masterpiece");
   });
 
+  test("keeps a translation only for the words it was made from", async () => {
+    const { bootstrapState, byId, rows } = await openSwitchWorkbench("masterpiece, city skyline");
+    const provider = byId("translation-provider");
+    provider.value = "openai";
+    provider.dispatchEvent(new Event("change", { bubbles: true }));
+    await flushPromises();
+    const line = () => byId("token-translation-0").textContent;
+    const edit = (words) => {
+      const field = rows()[0].querySelector("input[type='text']");
+      field.value = words;
+      field.dispatchEvent(new Event("change", { bubbles: true }));
+    };
+
+    byId("token-translate-0").click();
+    await flushPromises();
+    expect(line()).toContain("translated masterpiece");
+    // A weight is not a word: the translation stays.
+    byId("token-weight-up-0").click();
+    expect(line()).toContain("translated masterpiece");
+    edit("night rain");
+    expect(line()).toContain("not translated");
+
+    let answer;
+    bootstrapState.translatePromptWorkbenchRequest.mockImplementationOnce(
+      () => new Promise((resolve) => { answer = resolve; }),
+    );
+    byId("token-translate-0").click();
+    edit("morning fog");
+    answer({ ok: true, data: { translated_texts: ["translated night rain"] } });
+    await flushPromises();
+    expect(line()).toContain("not translated");
+  });
+
   test("supports editor token actions and collection saves", async () => {
     const { prompt, negative, parent } = createBaseDom();
     prompt.value = "masterpiece, city skyline";
