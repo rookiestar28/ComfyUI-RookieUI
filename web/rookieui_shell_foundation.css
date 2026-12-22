@@ -13,6 +13,23 @@
   flex-direction: column;
 }
 
+/* The ComfyUI frontend applies these to every page. The shell states them too, so that it looks the same with a
+   frontend that does not. */
+.rookieui-shell *,
+.rookieui-shell *::before,
+.rookieui-shell *::after {
+  box-sizing: border-box;
+}
+
+/* IMPORTANT: without this a component's own `display` beats the attribute, and the hidden element stays on screen. */
+.rookieui-shell [hidden] {
+  display: none !important;
+}
+
+.rookieui-shell :where(button, input, select, textarea) {
+  font-family: inherit;
+}
+
 
 .side-bar-panel:has(.rookieui-shell),
 .p-splitterpanel:has(.rookieui-shell),
