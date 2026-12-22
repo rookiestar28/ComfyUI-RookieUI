@@ -234,7 +234,7 @@ function unitCount(section) {
   return count === 1 ? "1 unit" : `${count} units`;
 }
 
-/** Input Assets in the order of the board; the rows the board does not draw keep their places of the deviation list. */
+/** Input Assets in the order of the board; the rows the board does not draw keep their places. */
 function orderInputAssets(form) {
   const source = form.querySelector("#rookieui-img2img-image-dropzone");
   if (!source) return;

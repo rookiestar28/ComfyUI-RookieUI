@@ -405,7 +405,7 @@
   box-shadow: none;
 }
 
-/* V43: a weight is shown by its number, not by a tint. LoRA, embedding, schedule, BREAK and AND keep theirs. */
+/* A weight is shown by its number, not by a tint. LoRA, embedding, schedule, BREAK and AND keep theirs. */
 .rookieui-shell__prompt-workbench-token[data-keyword-family="weighted"] {
   border-color: var(--rookieui-border);
   background: var(--rookieui-bg-panel-soft);
@@ -921,7 +921,7 @@
   min-height: 480px;
 }
 
-/* The two Apply keys, 36px (spec D10). */
+/* The two Apply keys, 36px. */
 .rookieui-shell__button--apply { width: 100%; height: 36px; min-height: 36px; white-space: nowrap; }
 
 /* The source of the file: an info chip without a dot. */
@@ -1229,12 +1229,12 @@
 .rookieui-shell__moss-layout-field > :is(input, select, textarea) { box-sizing: border-box; width: 100%; }
 .rookieui-shell__moss-layout-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 
-/* G2: on/off settings of the Workbench tabs are switch rows, label left. */
+/* On/off settings of the Workbench tabs are switch rows, label left. */
 .rookieui-shell__prompt-workbench-rule.rookieui-shell__prompt-workbench-rule--switch {
   grid-template-columns: minmax(0, 1fr) auto;
 }
 
-/* G2: the Batch Upload drop zone of Img2Img takes the one-row face of the other file zones. */
+/* The Batch Upload drop zone of Img2Img takes the one-row face of the other file zones. */
 .rookieui-shell__dropzone:where(#rookieui-img2img-batch-dropzone) {
   display: flex;
   align-items: center;

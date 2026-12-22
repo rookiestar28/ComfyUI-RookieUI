@@ -909,7 +909,7 @@
 }
 
 /*
- * The title bar floats over the scrolling page as a glass capsule: the one blurred element of the sidebar (D9).
+ * The title bar floats over the scrolling page as a glass capsule: the one blurred element of the sidebar.
  * IMPORTANT: an element with backdrop-filter is the containing block of its fixed descendants, so no popup may
  * live inside the header. z-index 6 stands above the page's own layers (up to 5) and below its popups (8 and up).
  */

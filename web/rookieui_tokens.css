@@ -4,7 +4,7 @@
   --rookieui-sidebar-min-width: 980px;
   --rookieui-generate-button-width: 272px;
 
-  /* Surfaces and ink: spec section 3, light theme. */
+  /* Surfaces and ink, light theme. */
   --rookieui-bg-root: #f5f5f7;
   --rookieui-bg-panel: #ffffff;
   --rookieui-bg-panel-soft: #f5f5f7;
@@ -20,7 +20,7 @@
   --rookieui-text-disabled: #a0a3ab;
   --rookieui-text-inverse: #fff8f1;
 
-  /* Accent: D1 keeps the shipped orange; small orange text has its own ink. */
+  /* Accent: the shipped orange stays; small orange text has its own ink. */
   --rookieui-accent: #ff8a1c;
   --rookieui-accent-soft: rgba(255, 138, 28, 0.12);
   --rookieui-accent-strong: #ff6a00;
@@ -53,7 +53,7 @@
   --rookieui-muted: var(--rookieui-text-muted);
   --rookieui-danger: var(--rookieui-danger-ink);
 
-  /* Sliders (D2): the fill stays the shipped blue; track and knob are those of the boards. */
+  /* Sliders: the fill stays the shipped blue; track and knob are those of the boards. */
   --rookieui-slider-accent: #4e86eb;
   --rookieui-slider-knob-top: #ffffff;
   --rookieui-slider-knob-bottom: #d9dce3;
@@ -83,7 +83,7 @@
   --rookieui-paper-edge: #d7ba88;
   --rookieui-tagboard-base: #102a43;
 
-  /* Faces, top to bottom. The primary face is the shipped expression, so that it stays identical (D1). */
+  /* Faces, top to bottom. The primary face is the shipped expression, so that it stays identical. */
   --rookieui-face-primary: linear-gradient(180deg, color-mix(in srgb, var(--rookieui-accent) 92%, white 6%), var(--rookieui-accent-strong));
   --rookieui-face-primary-hover: linear-gradient(180deg, #ff9d42, #ff7714);
   --rookieui-face-primary-pressed: linear-gradient(180deg, #ee6200, #ff8420);
@@ -106,7 +106,7 @@
   --rookieui-face-key-hover: linear-gradient(180deg, #f5f6f8, #eceef2);
   --rookieui-face-key-selected: linear-gradient(180deg, #ffffff, #f1f2f5);
 
-  /* Switch: blue when on, a token of its own and never the accent (D2). */
+  /* Switch: blue when on, a token of its own and never the accent. */
   --rookieui-switch-on-top: #3a72d8;
   --rookieui-switch-on: #4e86eb;
   --rookieui-switch-off: #d9dbe1;

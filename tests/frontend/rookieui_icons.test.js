@@ -8,7 +8,7 @@ import { ROOKIEUI_ICON_NAMES, createIcon, setIcon } from "../../web/rookieui_ico
 
 const webRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "web");
 
-// Spec section 5, the whole catalogue.
+// The whole catalogue.
 const SPEC_NAMES = [
   "queue", "info", "brush", "send", "image", "upscale", "controls", "history", "fullscreen", "fullscreen-exit",
   "dice", "lock", "dot", "folder", "trash", "reset", "undo", "redo", "upload", "bolt", "busy", "eraser", "marquee",

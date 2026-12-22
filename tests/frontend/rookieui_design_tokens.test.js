@@ -68,7 +68,7 @@ function listScripts(directory) {
   });
 }
 
-// Spec section 3: [dark, light].
+// [dark, light].
 const VALUES = {
   "bg-root": ["#17181b", "#f5f5f7"],
   "bg-panel": ["#1f2024", "#ffffff"],
@@ -101,7 +101,7 @@ const VALUES = {
   "tone-transfer": ["#3ecf8e", "#1b6e47"],
   "tone-danger": ["#ffa39e", "#b3211f"],
   "tone-neutral": ["#c3c6cf", "#4a4d55"],
-  // Spec D2: the slider's recessed track and white knob are those of the boards.
+  // The slider's recessed track and white knob are those of the boards.
   "face-key-track": ["#0c0d0f", "#d9dbe1"],
   "slider-knob-top": ["#ffffff", "#ffffff"],
   "slider-knob-bottom": ["#d9dce3", "#d9dce3"],
@@ -117,7 +117,7 @@ const ALIASES = {
   danger: "danger-ink",
 };
 
-// Spec D1 and D2: these stay what 1.2.2 shipped. [dark, light].
+// These stay what 1.2.2 shipped. [dark, light].
 const UNCHANGED = {
   "slider-accent": ["#4e86eb", "#4e86eb"],
   value: ["#5f97ff", "#4e86eb"],
@@ -130,7 +130,7 @@ const ICON_TONES = [
   "tone-metadata", "tone-inpaint", "tone-extras", "tone-queue", "tone-transfer", "tone-danger", "tone-neutral",
 ];
 const CHIP_TONES = ["tone-ok", "tone-info", "tone-warn", "tone-bad", "tone-idle"];
-// Spec D3: the owner chose the white label on the orange face, knowing it is below 4.5:1.
+// The white label on the orange face is kept by choice, knowing it is below 4.5:1.
 const CONTRAST_EXCEPTION = "text-inverse on face-primary";
 
 function channels(colour) {
@@ -179,7 +179,7 @@ function contrastPairs(theme) {
   add("danger-ink on face-danger-pressed", "danger-ink", stops(theme, "face-danger-pressed"), 4.5);
   add(CONTRAST_EXCEPTION, "text-inverse", stops(theme, "face-primary"), 4.5);
   for (const tone of CHIP_TONES) {
-    // A chip on a plate mixes its tint over the well, not over the plate (spec section 4).
+    // A chip on a plate mixes its tint over the well, not over the plate.
     for (const surface of ["bg-input", "bg-panel"]) {
       add(`${tone} chip on ${surface}`, tone, [tint(solid(theme, tone), solid(theme, surface))], 4.5);
     }
@@ -215,7 +215,7 @@ describe("sidebar design tokens", () => {
     expect([...used].filter((name) => !defined.has(name)).sort()).toEqual([]);
   });
 
-  test.each(THEMES)("P1: the %s theme resolves every token to the spec value", (theme) => {
+  test.each(THEMES)("the %s theme resolves every token to the spec value", (theme) => {
     const column = THEMES.indexOf(theme);
     const expected = Object.fromEntries(Object.entries(VALUES).map(([name, pair]) => [name, normalize(pair[column])]));
     const actual = Object.fromEntries(Object.keys(VALUES).map((name) => [name, normalize(token(theme, name))]));
@@ -225,14 +225,14 @@ describe("sidebar design tokens", () => {
     }
   });
 
-  test.each(THEMES)("P2: text reaches 4.5:1 and icons and rings 3:1 in the %s theme", (theme) => {
+  test.each(THEMES)("text reaches 4.5:1 and icons and rings 3:1 in the %s theme", (theme) => {
     const failing = contrastPairs(theme)
       .filter((pair) => pair.got < pair.floor && pair.name !== CONTRAST_EXCEPTION)
       .map((pair) => `${pair.name} ${pair.got.toFixed(2)}`);
     expect(failing).toEqual([]);
   });
 
-  test.each(THEMES)("P3: orange faces and the slider fill are unchanged in the %s theme", (theme) => {
+  test.each(THEMES)("orange faces and the slider fill are unchanged in the %s theme", (theme) => {
     const column = THEMES.indexOf(theme);
     for (const [name, pair] of Object.entries(UNCHANGED)) {
       expect(normalize(token(theme, name)), name).toBe(normalize(pair[column]));
@@ -242,7 +242,7 @@ describe("sidebar design tokens", () => {
     expect(token(theme, "switch-on")).not.toBe(token(theme, "accent"));
   });
 
-  test("P4: no colour literal outside the token file", () => {
+  test("no colour literal outside the token file", () => {
     const literal = /#[0-9a-f]{3,8}\b|\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(|\b(white|black)\b/i;
     const found = RULES.filter((rule) => rule.file !== TOKEN_FILE).flatMap(
       (rule) =>
@@ -253,7 +253,7 @@ describe("sidebar design tokens", () => {
     expect(found).toEqual([]);
   });
 
-  test("P4: every radius is on the shape scale or fully round", () => {
+  test("every radius is on the shape scale or fully round", () => {
     // Control 7, plate 8, tile 9, pill 10, card 12, group 14, title bar 16; 50% and 999px are round shapes.
     const scale = new Set(["0", "7px", "8px", "9px", "10px", "12px", "14px", "16px", "50%", "999px", "inherit"]);
     // The 5px check radius belongs to the checkbox rule alone.
@@ -269,7 +269,7 @@ describe("sidebar design tokens", () => {
     expect(token("light", "radius-check")).toBe("5px");
   });
 
-  test("P4: no font is smaller than 11px", () => {
+  test("no font is smaller than 11px", () => {
     const found = RULES.flatMap((rule) =>
       rule.declarations
         .filter(([name]) => name === "font-size" || name === "font")

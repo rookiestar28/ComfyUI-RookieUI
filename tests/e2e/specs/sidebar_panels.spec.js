@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-// Feature panels: what the Units board asks of behaviour. Goes to tests/e2e/specs/.
+// Feature panels: what the Units board asks of behaviour.
 
 const PNG_1PX = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO7ZrY4AAAAASUVORK5CYII=", // pragma: allowlist secret
