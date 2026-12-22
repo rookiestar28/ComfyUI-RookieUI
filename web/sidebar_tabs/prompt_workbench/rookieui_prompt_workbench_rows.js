@@ -203,7 +203,8 @@ export function createTokenRows({
           label: token.raw_text ?? token.text,
           prompt_text: token.raw_text ?? token.text,
           tag_tokens: [token.raw_text ?? token.text],
-          token_payloads: [serializeTokenPayload(token, index, getActiveScope())],
+          // The star of a dimmed row saves the text; what a favorite holds is never switched off.
+          token_payloads: [serializeTokenPayload({ ...token, disabled: false }, index, getActiveScope())],
         };
         const requestEpoch = workbenchController.beginAsyncEpoch();
         void bootstrapState?.updatePromptWorkbenchFavoritesRequest?.(getActiveNamespace(), "push", { item }).then((result) => {

@@ -1440,6 +1440,14 @@ describe("prompt workbench shell", () => {
     expect(saved.tag_tokens).toEqual(["masterpiece"]);
     expect(saved.token_payloads.map((token) => token.raw_text)).toEqual(["masterpiece"]);
 
+    // The star of the row that is off saves its text as a token that is on.
+    byId("panel-editor").click();
+    await flushPromises();
+    byId("token-favorite-1").click();
+    await flushPromises();
+    const starred = bootstrapState.updatePromptWorkbenchFavoritesRequest.mock.calls.at(-1)[2].item;
+    expect(starred.token_payloads.map((token) => [token.raw_text, token.disabled])).toEqual([["city skyline", false]]);
+
     byId("panel-format").click();
     await flushPromises();
     byId("apply-blacklist").click();
