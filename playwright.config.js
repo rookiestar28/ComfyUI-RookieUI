@@ -16,7 +16,8 @@ module.exports = defineConfig({
     headless: true,
   },
   webServer: {
-    command: `${pythonCmd} -m http.server ${e2ePort} --bind 127.0.0.1 --directory .`,
+    // Not `-m http.server`: its backlog of 5 and one connection per file left pages blank at 16 workers.
+    command: `${pythonCmd} tests/e2e/static_server.py ${e2ePort} .`,
     url: `${e2eBase}/tests/e2e/test-harness.html`,
     reuseExistingServer: true,
     timeout: 30000,
