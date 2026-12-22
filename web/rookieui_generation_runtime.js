@@ -500,7 +500,7 @@ function extractPrimaryHistoryImage(historyPayload, promptId) {
   return null;
 }
 
-function resolveHostApiUrl(bootstrapState, path) {
+export function resolveHostApiUrl(bootstrapState, path) {
   const runtimeApi = resolveRuntimeApi(bootstrapState);
   if (typeof runtimeApi?.apiURL === "function") {
     return runtimeApi.apiURL(path);

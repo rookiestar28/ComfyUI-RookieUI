@@ -42,7 +42,7 @@ function loadImage(src) {
   });
 }
 
-function resolveAssetPreviewUrl(assetValue) {
+function resolveAssetPreviewUrl(assetValue, resolveHostUrl) {
   const raw = String(assetValue ?? "").trim();
   if (!raw) {
     return "";
@@ -50,7 +50,9 @@ function resolveAssetPreviewUrl(assetValue) {
   if (/^(data:|blob:|https?:|\/)/i.test(raw)) {
     return raw;
   }
-  return `/view?filename=${encodeURIComponent(raw)}&subfolder=&type=output`;
+  // CRITICAL: an asset name becomes a host request. It must go through the host resolver: a root-relative
+  // view URL breaks behind a sub-path or an /api-only proxy.
+  return resolveHostUrl(`/view?filename=${encodeURIComponent(raw)}&subfolder=&type=output`);
 }
 
 function syncSliderProgressVisual(slider) {
@@ -77,6 +79,7 @@ export function createImg2ImgMaskCanvasEditor({
   resolveExecutionMode,
   onStatusMessage,
   syncBoundControls,
+  resolveHostUrl = (url) => url,
   allowJsdomCanvas = false,
 } = {}) {
   if (!parent) {
@@ -873,7 +876,7 @@ export function createImg2ImgMaskCanvasEditor({
 
   const refreshFromInputs = async () => {
     const sourceFromData = readTrimmedValue(imageDataInput);
-    const sourceFromAsset = resolveAssetPreviewUrl(readTrimmedValue(imageAssetInput));
+    const sourceFromAsset = resolveAssetPreviewUrl(readTrimmedValue(imageAssetInput), resolveHostUrl);
     const sourceSignature = sourceFromData || sourceFromAsset;
     const maskFromPayload = readTrimmedValue(maskDataInput);
     if (!sourceSignature) {

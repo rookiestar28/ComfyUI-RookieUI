@@ -310,6 +310,91 @@ describe("createImg2ImgMaskCanvasEditor", () => {
     expect(zoom.slider.style.getPropertyValue("--rookieui-slider-progress")).toBe(computeSliderProgressPercent(zoom.slider));
   });
 
+  function recordImageSources() {
+    const sources = [];
+    global.Image = class RecordingImage {
+      constructor() {
+        this.naturalWidth = 256;
+        this.naturalHeight = 256;
+      }
+
+      set src(value) {
+        sources.push(value);
+        queueMicrotask(() => this.onload?.());
+      }
+    };
+    return sources;
+  }
+
+  function mountAssetEditor(idPrefix, asset, options = {}) {
+    const parent = document.createElement("div");
+    document.body.appendChild(parent);
+    const imageAssetInput = createInput(asset);
+    const editor = createImg2ImgMaskCanvasEditor({
+      idPrefix,
+      parent,
+      modeInput: createInput("inpaint"),
+      imageDataInput: createInput(""),
+      imageAssetInput,
+      maskDataInput: createInput(""),
+      maskAssetInput: createInput(""),
+      resolveExecutionMode: () => "inpaint",
+      maskCanvasContract: {
+        stageMaskData: vi.fn(() => true),
+        applyStagedMask: vi.fn(() => ({ ok: true })),
+      },
+      allowJsdomCanvas: true,
+      ...options,
+    });
+    return { editor, imageAssetInput };
+  }
+
+  test("an asset name goes through the host resolver, encoded", async () => {
+    const sources = recordImageSources();
+    const resolveHostUrl = (path) => `/base/api${path}`;
+    const { editor } = mountAssetEditor("mask-editor-host", "my mask #1&2.png", { resolveHostUrl });
+
+    await editor.refreshFromInputs();
+
+    expect(sources).toEqual(["/base/api/view?filename=my%20mask%20%231%262.png&subfolder=&type=output"]);
+  });
+
+  test("without a resolver an asset name keeps the plain view path", async () => {
+    const sources = recordImageSources();
+    const { editor } = mountAssetEditor("mask-editor-no-host", "plain.png");
+
+    await editor.refreshFromInputs();
+
+    expect(sources).toEqual(["/view?filename=plain.png&subfolder=&type=output"]);
+  });
+
+  test.each([
+    "data:image/png;base64,source",
+    "blob:http://127.0.0.1/1234",
+    "https://example.com/a.png",
+    "/view?filename=already.png",
+  ])("a source that is already a URL is not resolved: %s", async (url) => {
+    const sources = recordImageSources();
+    const resolveHostUrl = vi.fn((path) => `/base/api${path}`);
+    const { editor } = mountAssetEditor("mask-editor-url", url, { resolveHostUrl });
+
+    await editor.refreshFromInputs();
+
+    expect(sources).toEqual([url]);
+    expect(resolveHostUrl).not.toHaveBeenCalled();
+  });
+
+  test("an unchanged asset name does not load twice", async () => {
+    const sources = recordImageSources();
+    const resolveHostUrl = (path) => `/base/api${path}`;
+    const { editor } = mountAssetEditor("mask-editor-equal", "same.png", { resolveHostUrl });
+
+    await editor.refreshFromInputs();
+    await editor.refreshFromInputs();
+
+    expect(sources).toHaveLength(1);
+  });
+
   afterEach(() => {
     global.Image = originalImage;
     HTMLCanvasElement.prototype.getContext = originalGetContext;

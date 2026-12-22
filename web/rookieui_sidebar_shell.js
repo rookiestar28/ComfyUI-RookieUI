@@ -46,6 +46,7 @@ import {
   createMiniActionButton,
   createIconActionButton,
   resolveActiveClientId,
+  resolveHostApiUrl,
   formatSubmissionFailure,
   submitWithLifecycle,
   createGenerationRuntimeState,
@@ -1197,7 +1198,10 @@ function buildTxt2ImgSection(parent, bootstrapState, formRegistry) {
 
 function buildImg2ImgSection(parent, bootstrapState, formRegistry) {
   // CRITICAL: keep this helper/context bridge explicit; missing injections silently break pane extraction at runtime (ReferenceError in tests/live host).
-  return buildImg2ImgPane(parent, bootstrapState, formRegistry, buildPaneModuleContext());
+  const context = buildPaneModuleContext();
+  context.createImg2ImgMaskEditor = (options) =>
+    createImg2ImgMaskCanvasEditor({ ...options, resolveHostUrl: (path) => resolveHostApiUrl(bootstrapState, path) });
+  return buildImg2ImgPane(parent, bootstrapState, formRegistry, context);
 }
 
 function setPreviewContent(previewBox, imageDataUrl, placeholderText) {

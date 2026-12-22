@@ -93,6 +93,7 @@ export const { createImg2ImgModeRouter } = img2imgModeRouterModule;
 export const { createActionButton, createMiniActionButton, createIconActionButton } = actionButtonsModule;
 export const {
   resolveActiveClientId,
+  resolveHostApiUrl,
   createGenerationRuntimeState,
   createGenerationRuntimeHelpers,
   destroyGenerationRuntimeState,

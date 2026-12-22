@@ -342,7 +342,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--route-mode",
         choices=("direct", "hosted-api"),
-        default=os.getenv("ROOKIEUI_LIVE_ROUTE_MODE", "direct").strip().lower() or "direct",
+        default=os.getenv("ROOKIEUI_LIVE_ROUTE_MODE", "hosted-api").strip().lower() or "hosted-api",
         help=(
             "Route prefix mode for live requests. Use 'direct' for /rookieui/* routes and "
             "'hosted-api' for ComfyUI /api/rookieui/* routes (default: %(default)s)."

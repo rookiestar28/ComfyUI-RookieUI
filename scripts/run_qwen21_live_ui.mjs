@@ -313,8 +313,9 @@ function hostInputSha(config, handle) {
   return sha256(readFileSync(path));
 }
 
-async function hostJson(config, path) {
-  const response = await fetch(new URL(path, config.base_url), { signal: AbortSignal.timeout(10000) });
+export async function hostJson(config, path) {
+  // CRITICAL: every host route goes through /api; only the page request in run() stays unprefixed.
+  const response = await fetch(new URL(`/api${path}`, config.base_url), { signal: AbortSignal.timeout(10000) });
   if (response.status !== 200) throw safeError("host_http_status");
   return response.json();
 }

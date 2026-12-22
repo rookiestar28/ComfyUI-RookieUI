@@ -415,8 +415,13 @@ def _read_limited(response: Any, limit: int) -> bytes:
     return body
 
 
+def _host_url(config: Config, route: str) -> str:
+    # CRITICAL: the host serves its page without a prefix and every other route behind /api.
+    return config.base_url + (route if route == "/" else "/api" + route)
+
+
 def _get_bytes(config: Config, route: str, *, limit: int = 8 * 1024 * 1024) -> bytes:
-    request = urllib.request.Request(config.base_url + route, headers={"User-Agent": "rookieui-qwen21-qualification"})
+    request = urllib.request.Request(_host_url(config, route), headers={"User-Agent": "rookieui-qwen21-qualification"})
     try:
         with urllib.request.urlopen(request, timeout=config.request_timeout_seconds) as response:
             if response.status != 200:
@@ -440,7 +445,7 @@ def _get_json(config: Config, route: str) -> dict[str, Any]:
 
 def _post_json(config: Config, route: str, payload: Mapping[str, object]) -> tuple[int, dict[str, Any]]:
     request = urllib.request.Request(
-        config.base_url + route,
+        _host_url(config, route),
         data=json.dumps(payload).encode("utf-8"),
         headers={"Content-Type": "application/json", "User-Agent": "rookieui-qwen21-qualification"},
         method="POST",
