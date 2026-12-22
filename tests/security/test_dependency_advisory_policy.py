@@ -47,6 +47,11 @@ class DependencyAdvisoryPolicyTests(unittest.TestCase):
             (root / "node_modules/ws").mkdir(parents=True)
             with self.assertRaisesRegex(AssertionError, "not locked"):
                 self.assert_locked_ws_is_patched(without_ws, root)
+            # Both versions pass the floor, so only the comparison with the lock can reject this one.
+            (root / "node_modules/ws/package.json").write_text('{"version": "8.24.0"}', encoding="utf-8")
+            locked_ws = {"packages": {"node_modules/ws": {"version": "8.23.0"}}}
+            with self.assertRaisesRegex(AssertionError, r"(?s)8\.24\.0.*8\.23\.0.*node_modules/ws"):
+                self.assert_locked_ws_is_patched(locked_ws, root)
 
     def test_audit_script_uses_complete_graph_and_high_threshold(self):
         package_json = read_json("package.json")
