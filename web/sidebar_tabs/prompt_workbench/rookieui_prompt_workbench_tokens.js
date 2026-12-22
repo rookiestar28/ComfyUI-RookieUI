@@ -234,6 +234,21 @@ export function updateTokenText(token, nextText) {
   token.weight = extractTokenWeight(rawText);
 }
 
+// The list after a change made in it: a token edited into two parts becomes two, an emptied one goes, and every other
+// token keeps its id and state, switched off or not.
+export function settlePromptTokens(tokens) {
+  return tokens
+    .flatMap((token) => {
+      const parts = splitPromptTokenText(token.raw_text ?? token.text);
+      if (parts.length === 1) {
+        updateTokenText(token, parts[0]);
+        return [token];
+      }
+      return parts.map((part) => createToken(part, { disabled: token.disabled, scope: token.scope }));
+    })
+    .map((token, index) => Object.assign(token, { order_index: index }));
+}
+
 export function formatPromptText(text, formattingRules) {
   let nextText = String(text ?? "");
   if (formattingRules?.normalize_spacing) {
@@ -304,7 +319,11 @@ export function serializeTokenPayloads(tokens, fallbackScope = "prompt") {
 }
 
 export function buildCollectionItem(scope, promptText, tokens) {
-  const tokenPayloads = serializeTokenPayloads(tokens, scope);
+  // History and Favorites keep only the tokens that are on.
+  const enabled = (Array.isArray(tokens) ? tokens : [])
+    .filter((token) => !token?.disabled)
+    .map((token, index) => ({ ...token, order_index: index }));
+  const tokenPayloads = serializeTokenPayloads(enabled, scope);
   return {
     label: buildEntryLabel(scope, promptText),
     prompt_text: String(promptText ?? "").trim(),

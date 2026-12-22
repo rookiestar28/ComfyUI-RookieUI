@@ -21,6 +21,7 @@ import {
   normalizeTokenText,
   parsePromptTokens,
   serializeTokenPayloads,
+  settlePromptTokens,
   setText,
 } from "./prompt_workbench/rookieui_prompt_workbench_tokens.js";
 import { createSummaryCards, createTokenRows } from "./prompt_workbench/rookieui_prompt_workbench_rows.js";
@@ -108,6 +109,8 @@ export function createPromptWorkbenchShell({
   const catalogSearchState = { query: "" };
   let activeScope = workbenchController.getActiveScope();
   let activeSecondaryPopover = "";
+  // Set while a list change writes its own text, see applyPromptTextToInput.
+  let keptListNamespace = "";
   let languageSelectorOpen = false;
   const lifecycle = createPromptWorkbenchLifecycle();
   lifecycle.trackNode(shell);
@@ -433,7 +436,6 @@ export function createPromptWorkbenchShell({
     });
     createInlineToolbarButton("inline-delete", INLINE_TOOLBAR_ICONS.delete, "Delete", "inline-delete-action", () => {
       applyPromptTextToInput("", {
-        updateEditor: true,
         statusMessage: t("clearedActivePrompt"),
       });
     });
@@ -574,7 +576,6 @@ export function createPromptWorkbenchShell({
   const restoreButton = createActionButton(`${idPrefix}-restore`, t("restoreDraft"));
   restoreButton.addEventListener("click", () => {
     applyPromptTextToInput(getActiveState().draft_prompt, {
-      updateEditor: true,
       statusMessage: "Restored saved Prompt Workbench draft into the active prompt field",
     });
   });
@@ -1059,8 +1060,10 @@ export function createPromptWorkbenchShell({
     }
     const currentText = String(getActiveState().draft_prompt || getActiveInput()?.value || "").trim();
     const nextText = replace || !currentText ? normalizedFragment : `${currentText}, ${normalizedFragment}`;
+    // An added fragment is a change made in the list: the tokens that are off stay.
+    const added = replace ? null : [...ensureEditorTokens(getActiveNamespace()), ...parsePromptTokens(normalizedFragment, { scope: activeScope })];
     applyPromptTextToInput(nextText, {
-      updateEditor: true,
+      tokens: added && settlePromptTokens(added),
       statusMessage: statusMessage || "Updated prompt from Prompt Workbench catalog action",
     });
   }
@@ -1116,7 +1119,6 @@ export function createPromptWorkbenchShell({
           return;
         }
         applyPromptTextToInput(translatedText, {
-          updateEditor: true,
           statusMessage: `Translated prompt text to ${targetLanguage}`,
         });
       })
@@ -1220,7 +1222,6 @@ export function createPromptWorkbenchShell({
           return;
         }
         applyPromptTextToInput(finalPrompt, {
-          updateEditor: true,
           statusMessage: "Applied Danbooru upsampled tags",
         });
       })
@@ -1235,18 +1236,20 @@ export function createPromptWorkbenchShell({
       });
   }
 
-  function applyPromptTextToInput(nextText, { updateEditor = true, statusMessage = "" } = {}) {
+  // IMPORTANT: a change made in the list hands the list over (`tokens`), and the input listener must keep it. Parsing
+  // the text again would drop every token that is switched off, because the text does not hold them.
+  function applyPromptTextToInput(nextText, { tokens = null, statusMessage = "" } = {}) {
     const namespace = getActiveNamespace();
     const input = getActiveInput();
     const state = getActiveState();
     const normalizedText = String(nextText ?? "");
     state.draft_prompt = normalizedText;
-    if (updateEditor) {
-      editorCache.set(namespace, parsePromptTokens(normalizedText, { scope: activeScope }));
-    }
+    editorCache.set(namespace, tokens ?? parsePromptTokens(normalizedText, { scope: activeScope }));
     if (input) {
       input.value = normalizedText;
+      keptListNamespace = tokens ? namespace : "";
       input.dispatchEvent(new Event("input", { bubbles: true }));
+      keptListNamespace = "";
       input.dispatchEvent(new Event("change", { bubbles: true }));
     } else {
       queueStatePersist();
@@ -1299,24 +1302,8 @@ export function createPromptWorkbenchShell({
   }
 
   function rebuildPromptFromEditor(statusMessage) {
-    const namespace = getActiveNamespace();
-    const tokens = ensureEditorTokens(namespace);
-    const nextText = buildPromptTextFromTokens(tokens);
-    const state = getActiveState();
-    state.draft_prompt = nextText;
-    const input = getActiveInput();
-    if (input) {
-      input.value = nextText;
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-      input.dispatchEvent(new Event("change", { bubbles: true }));
-    } else {
-      queueStatePersist();
-      syncUi();
-    }
-    if (statusMessage) {
-      onStatusMessage?.(statusMessage);
-      updateStatus(statusMessage);
-    }
+    const tokens = settlePromptTokens(ensureEditorTokens(getActiveNamespace()));
+    applyPromptTextToInput(buildPromptTextFromTokens(tokens), { tokens, statusMessage });
   }
 
   function addCurrentPromptToCollection(collectionName) {
@@ -1348,7 +1335,6 @@ export function createPromptWorkbenchShell({
 
   function applyCollectionEntry(entry) {
     applyPromptTextToInput(entry.prompt_text, {
-      updateEditor: true,
       statusMessage: `Applied ${activeScope === "negative" ? "negative prompt" : "prompt"} entry`,
     });
   }
@@ -1455,7 +1441,8 @@ export function createPromptWorkbenchShell({
     const tokens = ensureEditorTokens(getActiveNamespace());
     const blacklistSet = new Set((blacklistState.entries ?? []).map((entry) => String(entry).trim().toLowerCase()));
     tokens.forEach((token) => {
-      token.disabled = blacklistSet.has(normalizeTokenText(token.raw_text ?? token.text).toLowerCase());
+      // Only switches off: a token that is already off stays off.
+      token.disabled ||= blacklistSet.has(normalizeTokenText(token.raw_text ?? token.text).toLowerCase());
     });
     rebuildPromptFromEditor("Applied Prompt Workbench blacklist filter");
   }
@@ -1487,8 +1474,13 @@ export function createPromptWorkbenchShell({
       rebuildPromptFromEditor("Deleted selected prompt tokens");
       return;
     }
+    const enabledTokens = selectedTokens.filter((token) => !token.disabled);
+    if (!enabledTokens.length) {
+      updateStatus("The selected prompt tokens are switched off");
+      return;
+    }
     if (action === "copy") {
-      const selectedText = selectedTokens.map((token) => normalizeTokenText(token.raw_text ?? token.text)).filter(Boolean).join(", ");
+      const selectedText = enabledTokens.map((token) => normalizeTokenText(token.raw_text ?? token.text)).filter(Boolean).join(", ");
       if (navigator?.clipboard?.writeText) {
         void navigator.clipboard.writeText(selectedText);
       }
@@ -1496,8 +1488,8 @@ export function createPromptWorkbenchShell({
       return;
     }
     if (action === "favorite") {
-      const selectedText = selectedTokens.map((token) => normalizeTokenText(token.raw_text ?? token.text)).filter(Boolean).join(", ");
-      const item = buildCollectionItem(activeScope, selectedText, selectedTokens);
+      const selectedText = enabledTokens.map((token) => normalizeTokenText(token.raw_text ?? token.text)).filter(Boolean).join(", ");
+      const item = buildCollectionItem(activeScope, selectedText, enabledTokens);
       const requestEpoch = workbenchController.beginAsyncEpoch();
       void bootstrapState?.updatePromptWorkbenchFavoritesRequest?.(namespace, "push", { item }).then((result) => {
         if (!isAsyncEpochLive(requestEpoch)) return;
@@ -1511,14 +1503,14 @@ export function createPromptWorkbenchShell({
       return;
     }
     if (action === "translate") {
-      translateTokenBatch(selectedTokens, String(configState.language ?? "en").trim() || "en");
+      translateTokenBatch(enabledTokens, String(configState.language ?? "en").trim() || "en");
       return;
     }
     if (action === "blacklist") {
-      addTokensToBlacklist(selectedTokens.map((token) => token.raw_text ?? token.text));
+      addTokensToBlacklist(enabledTokens.map((token) => token.raw_text ?? token.text));
     }
     if (action === "translation-blacklist") {
-      addTokensToTranslationBlacklist(selectedTokens.map((token) => token.raw_text ?? token.text));
+      addTokensToTranslationBlacklist(enabledTokens.map((token) => token.raw_text ?? token.text));
     }
   }
 
@@ -1582,7 +1574,9 @@ export function createPromptWorkbenchShell({
 
   function hasActivePromptToken(insertToken) {
     const normalizedInsertToken = normalizeTokenText(insertToken).toLowerCase();
-    return ensureEditorTokens(getActiveNamespace()).some((token) => normalizeTokenText(token.raw_text ?? token.text).toLowerCase() === normalizedInsertToken);
+    return ensureEditorTokens(getActiveNamespace()).some(
+      (token) => !token.disabled && normalizeTokenText(token.raw_text ?? token.text).toLowerCase() === normalizedInsertToken,
+    );
   }
 
   function toggleGroupTagEntry(entry) {
@@ -1592,8 +1586,16 @@ export function createPromptWorkbenchShell({
     }
     const normalizedInsertToken = insertToken.toLowerCase();
     const tokens = ensureEditorTokens(getActiveNamespace());
-    const existingIndex = tokens.findIndex((token) => normalizeTokenText(token.raw_text ?? token.text).toLowerCase() === normalizedInsertToken);
+    const matches = (token) => normalizeTokenText(token.raw_text ?? token.text).toLowerCase() === normalizedInsertToken;
+    const existingIndex = tokens.findIndex((token) => !token.disabled && matches(token));
     const label = normalizeTokenText(entry?.label) || insertToken;
+    const switchedOff = existingIndex < 0 ? tokens.find(matches) : null;
+    if (switchedOff) {
+      switchedOff.disabled = false;
+      rebuildPromptFromEditor(text("groupTagInserted", { label }));
+      syncUi();
+      return;
+    }
     if (existingIndex >= 0) {
       tokens.splice(existingIndex, 1);
       rebuildPromptFromEditor(text("groupTagRemoved", { label }));
@@ -2270,7 +2272,6 @@ export function createPromptWorkbenchShell({
     applyButton.disabled = !String(assistState.generatedPrompt ?? "").trim();
     applyButton.addEventListener("click", () => {
       applyPromptTextToInput(assistState.generatedPrompt, {
-        updateEditor: true,
         statusMessage: "Applied AI Assist prompt result",
       });
     });
@@ -2441,7 +2442,6 @@ export function createPromptWorkbenchShell({
     applyFormattingButton.addEventListener("click", () => {
       const formatted = formatPromptText(getActiveState().draft_prompt || getActiveInput()?.value, configState.formatting_rules);
       applyPromptTextToInput(formatted, {
-        updateEditor: true,
         statusMessage: "Applied Prompt Workbench formatting rules",
       });
     });
@@ -2782,7 +2782,9 @@ export function createPromptWorkbenchShell({
         stateCache.get(namespace) ?? normalizeStatePayload(namespace, { draft_prompt: String(input.value ?? "") });
       cachedState.draft_prompt = String(input.value ?? "");
       stateCache.set(namespace, cachedState);
-      const nextTokens = parsePromptTokens(cachedState.draft_prompt, { scope });
+      const nextTokens = namespace === keptListNamespace
+        ? editorCache.get(namespace)
+        : parsePromptTokens(cachedState.draft_prompt, { scope });
       editorCache.set(namespace, nextTokens);
       queueAutoHistoryCapture(namespace, scope, cachedState.draft_prompt, nextTokens);
       queueStatePersist(namespace);
