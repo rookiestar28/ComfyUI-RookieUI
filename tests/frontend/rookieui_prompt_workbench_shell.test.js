@@ -1367,7 +1367,21 @@ describe("prompt workbench shell", () => {
   async function openSwitchWorkbench(promptText) {
     const { prompt, negative, parent } = createBaseDom();
     prompt.value = promptText;
-    const bootstrapState = createBootstrapState();
+    // The workbench loads its stored draft over the field, so the stored draft has to be the text of the case.
+    const bootstrapState = createBootstrapState({
+      fetchPromptWorkbenchStateRequest: vi.fn(async (namespace) => ({
+        ok: true,
+        data: {
+          state: {
+            namespace,
+            workbench_open: false,
+            active_panel: "editor",
+            draft_prompt: namespace.includes("negative") ? "" : promptText,
+            selected_entry_id: "",
+          },
+        },
+      })),
+    });
     const shellApi = createPromptWorkbenchShell({
       idPrefix: "switch-workbench",
       parent,
