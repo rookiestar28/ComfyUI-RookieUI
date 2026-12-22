@@ -24,6 +24,7 @@ from rookieui.services.coercion import coerce_bool, coerce_int
 from rookieui.services.xyz_plot_grid import build_xyz_plot_grid_results
 from rookieui.services.img2img import normalize_img2img_request
 from rookieui.services.state_persistence import atomic_write_json, quarantine_corrupt_json
+from rookieui.services.profile_features import ensure_xyz_request_supported
 from rookieui.services.prompt_submission import submit_prompt_workflow
 from rookieui.services.queue_snapshot import build_queue_snapshot
 from rookieui.services.txt2img import normalize_txt2img_request
