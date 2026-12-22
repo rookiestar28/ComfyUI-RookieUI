@@ -612,9 +612,11 @@
 
 #rookieui-img2img-source-remove { color: var(--rookieui-tone-danger); }
 
-/* The three brush sliders are the brush's settings: they show only while the brush is on. */
-#rookieui-img2img-image-dropzone [data-canvas-action="brush"]:not(.is-active) + .rookieui-shell__canvas-brush-controls {
-  display: none;
+/* The brush sliders stand under the source picture while the brush is on. */
+#rookieui-img2img-source-canvas-stage + .rookieui-shell__canvas-brush-controls {
+  flex: none;
+  width: 100%;
+  max-width: none;
 }
 
 /* IMPORTANT: scoped to the windowed state; in fullscreen the stage keeps filling the screen. */

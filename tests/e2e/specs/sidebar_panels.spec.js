@@ -128,6 +128,12 @@ test("preview keys stand above the pictures and go with the canvas into fullscre
     .setInputFiles({ name: "source.png", mimeType: "image/png", buffer: PNG_1PX });
   await expect(page.locator(`${UNIT}-preview-image-0`)).toBeVisible();
   const sliders = page.locator(`${UNIT}-source-0-brush-controls`);
+  const brush = page.locator(`${UNIT}-source-0-brush-toggle`);
+  // Loading a picture turns the brush on: the sliders stand under both wells.
+  await expect(sliders).toBeVisible();
+  const wells = await page.locator(`${UNIT}-preview-dual-pane-0`).boundingBox();
+  expect((await sliders.boundingBox()).y).toBeGreaterThanOrEqual(wells.y + wells.height - 1);
+  await brush.click();
   await expect(sliders).toBeHidden();
 
   await fullscreen.click();
@@ -135,8 +141,9 @@ test("preview keys stand above the pictures and go with the canvas into fullscre
   await expect(stage.locator(`${UNIT}-preview-fullscreen-action-0`)).toHaveCount(1);
   await expect(stage.locator(`${UNIT}-preview-undo-action-0`)).toHaveCount(1);
   await stage.hover();
-  await page.locator(`${UNIT}-source-0-brush-toggle`).click();
+  await brush.click();
   await expect(sliders).toBeVisible();
+  await expect(stage.locator(`${UNIT}-source-0-brush-controls`)).toHaveCount(1);
   await stage.hover();
   await fullscreen.click();
   await page.waitForFunction(() => !document.fullscreenElement);

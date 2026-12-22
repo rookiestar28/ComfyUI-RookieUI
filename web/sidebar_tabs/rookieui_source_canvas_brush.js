@@ -135,6 +135,7 @@ export function createSourceCanvasBrushController({
   stage,
   toolbar,
   previewImage = null,
+  controlsAfter = stage,
   onCommitSource,
   onStatusMessage = null,
 }) {
@@ -182,7 +183,12 @@ export function createSourceCanvasBrushController({
   const controlsHost = document.createElement("div");
   controlsHost.className = "rookieui-shell__canvas-brush-controls";
   controlsHost.id = `${idPrefix}-brush-controls`;
-  toolbar.appendChild(controlsHost);
+  // The sliders stand under the picture; in fullscreen they go with the brush key, onto the canvas.
+  const placeControls = (fullscreen) => {
+    const after = fullscreen || !controlsAfter?.parentNode ? brushToggleButton : controlsAfter;
+    if (after.nextSibling !== controlsHost) after.after(controlsHost);
+  };
+  placeControls(false);
 
   const widthControl = createBrushControl({
     host: controlsHost,
@@ -345,6 +351,8 @@ export function createSourceCanvasBrushController({
     widthControl.setDisabled(!state.hasSource);
     opacityControl.setDisabled(!state.hasSource);
     softnessControl.setDisabled(!state.hasSource);
+    // They are the brush's settings: shown only while the brush is on.
+    controlsHost.hidden = !state.enabled;
     if (!state.enabled || !state.hasSource) {
       hideBrushIndicator();
       return;
@@ -470,6 +478,7 @@ export function createSourceCanvasBrushController({
       updateFullscreenZoomLabel();
     }
     fullscreenZoom.hidden = !(state.fullscreenActive && state.hasSource);
+    placeControls(state.fullscreenActive);
     syncCanvasViewport();
     syncBrushIndicatorFromStoredPointer();
   };

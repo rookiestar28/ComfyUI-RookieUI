@@ -147,9 +147,10 @@ test("layout: the source brush sliders show only while the brush is on, and keep
   const sliders = page.locator("#rookieui-img2img-source-brush-controls");
   const key = page.locator("#rookieui-img2img-source-brush-toggle");
   const width = page.locator("#rookieui-img2img-source-brush-width");
-  await expect(sliders).toBeHidden();
-  await key.click();
+  // Loading a picture turns the brush on; the sliders stand under the picture.
   await expect(sliders).toBeVisible();
+  const picture = await box(page, "#rookieui-img2img-source-canvas-stage");
+  expect((await sliders.boundingBox()).y).toBeGreaterThanOrEqual(picture.y + picture.height - 1);
   await width.fill("40");
   await key.click();
   await expect(sliders).toBeHidden();

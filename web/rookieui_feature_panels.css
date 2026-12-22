@@ -85,10 +85,11 @@
   color: var(--rookieui-tone-danger);
 }
 
-/* The three brush sliders are the brush's settings: they show only while the brush is on. */
-.rookieui-shell__controlnet-preview-toolbar > [data-canvas-action="brush"]:not(.is-active)
-  + .rookieui-shell__canvas-brush-controls { display: none; }
-.rookieui-shell__controlnet-caption .rookieui-shell__canvas-brush-controls { width: 100%; }
+/* The brush sliders stand under both wells while the brush is on. */
+.rookieui-shell__controlnet-preview-dual-pane + .rookieui-shell__canvas-brush-controls {
+  width: 100%;
+  max-width: none;
+}
 
 /* IMPORTANT: windowed only; in fullscreen the stage keeps filling the screen. */
 .rookieui-shell__controlnet-pane > .rookieui-shell__controlnet-preview-stage:not(:fullscreen),

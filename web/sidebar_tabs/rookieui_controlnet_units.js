@@ -1579,6 +1579,7 @@ export function createControlNetUnitEditor({
       stage: preview.stage,
       toolbar: preview.toolbar,
       previewImage: preview.previewImage,
+      controlsAfter: preview.dualPane,
       onCommitSource: async (editedImageData) => {
         applyRowSourceSnapshot(
           {
