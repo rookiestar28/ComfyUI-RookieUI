@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+import tempfile
 import unittest
 
 
@@ -15,15 +16,37 @@ def version_tuple(version: str) -> tuple[int, ...]:
 
 
 class DependencyAdvisoryPolicyTests(unittest.TestCase):
-    def test_locked_and_installed_ws_are_patched_without_root_override(self):
-        package_json = read_json("package.json")
-        lockfile = read_json("package-lock.json")
-        installed = read_json("node_modules/ws/package.json")
+    def assert_locked_ws_is_patched(self, lockfile: dict[str, object], root: Path) -> None:
+        # No subTest here: it would record a failure instead of raising it to the caller.
+        keys = [
+            key
+            for key in lockfile["packages"]
+            if key == "node_modules/ws" or key.endswith("/node_modules/ws")
+        ]
+        if not keys:
+            self.assertFalse((root / "node_modules/ws").exists(), "ws is installed but not locked")
+        for key in keys:
+            locked = lockfile["packages"][key]["version"]
+            self.assertGreaterEqual(version_tuple(locked), (8, 23, 0), key)
+            installed = json.loads((root / key / "package.json").read_text(encoding="utf-8"))
+            self.assertEqual(installed["version"], locked, key)
 
-        self.assertNotIn("overrides", package_json)
-        locked_ws = lockfile["packages"]["node_modules/ws"]["version"]
-        self.assertGreaterEqual(version_tuple(locked_ws), (8, 21, 0))
-        self.assertEqual(installed["version"], locked_ws)
+    def test_every_locked_ws_is_patched_and_installed_as_locked(self):
+        # ws left the tree with jsdom 29; an absent package is safe, an unpatched copy at any depth is not.
+        self.assertNotIn("overrides", read_json("package.json"))
+        self.assert_locked_ws_is_patched(read_json("package-lock.json"), ROOT)
+
+    def test_ws_check_rejects_an_old_or_unlocked_copy_and_accepts_absence(self):
+        old_nested = {"packages": {"node_modules/jsdom/node_modules/ws": {"version": "8.21.0"}}}
+        without_ws = {"packages": {"node_modules/jsdom": {"version": "29.0.0"}}}
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            with self.assertRaisesRegex(AssertionError, "jsdom/node_modules/ws"):
+                self.assert_locked_ws_is_patched(old_nested, root)
+            self.assert_locked_ws_is_patched(without_ws, root)
+            (root / "node_modules/ws").mkdir(parents=True)
+            with self.assertRaisesRegex(AssertionError, "not locked"):
+                self.assert_locked_ws_is_patched(without_ws, root)
 
     def test_audit_script_uses_complete_graph_and_high_threshold(self):
         package_json = read_json("package.json")
