@@ -214,8 +214,6 @@
   width: 28px;
   min-width: 28px;
   padding: 0;
-  font-size: 12px;
-  line-height: 16px;
 }
 
 .rookieui-shell__card .rookieui-shell__prompt-workbench-toggle { color: var(--rookieui-accent-ink-raised); }
@@ -558,6 +556,9 @@
 }
 
 #rookieui-pane-img2img .rookieui-shell__card > .rookieui-shell__preview-toolbar { margin-top: 4px; }
+#rookieui-pane-img2img .rookieui-shell__card:has(> .rookieui-shell__preview-surface) > .rookieui-shell__card-title {
+  margin-bottom: 4px;
+}
 
 /* Input Assets: title, source image with its keys above it, Mask Canvas after a rule. */
 #rookieui-pane-img2img .rookieui-shell__section--soft:has(> #rookieui-img2img-image-dropzone) {
@@ -721,6 +722,15 @@
 #rookieui-img2img-mask-editor-redo { width: 28px; }
 #rookieui-img2img-mask-editor-clear { margin-left: auto; }
 #rookieui-img2img-mask-editor .rookieui-shell__mask-editor-actions--apply { justify-content: flex-end; }
+/* IMPORTANT: not for disabled keys, or this would outweigh their dimmed ink. */
+#rookieui-img2img-mask-editor .rookieui-shell__mask-editor-actions > .rookieui-shell__mini-action:not(:disabled) {
+  color: var(--rookieui-text-primary);
+}
+#rookieui-img2img-mask-editor .rookieui-shell__mask-editor-actions--apply > .rookieui-shell__mini-action {
+  height: 32px;
+  min-height: 32px;
+  padding-inline: 11px; /* 12px on the boards, which draw no border */
+}
 
 /* Four selection keys of one width, the four nudge keys as a second row. */
 #rookieui-img2img-mask-editor .rookieui-shell__mask-editor-actions--advanced {
@@ -762,6 +772,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+  padding: 12px;
 }
 
 /* The main reference has the ring. In forced colours its checked radio still marks it. */
@@ -808,8 +819,8 @@
 }
 
 .rookieui-shell__reference-preview > svg {
-  width: 24px;
-  height: 24px;
+  width: 18px;
+  height: 18px;
   color: var(--rookieui-text-muted);
 }
 
@@ -901,7 +912,7 @@
   background: var(--rookieui-face-key);
   box-shadow: var(--rookieui-shadow-key);
   color: var(--rookieui-text-secondary);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 500;
 }
 

@@ -79,7 +79,6 @@
 .rookieui-shell__chip[data-status="completed"] { --rookieui-chip-ink: var(--rookieui-tone-ok); }
 .rookieui-shell__chip[data-status="warning"] { --rookieui-chip-ink: var(--rookieui-tone-warn); }
 .rookieui-shell__chip:is([data-status="failed"], [data-status="cancelled"]) { --rookieui-chip-ink: var(--rookieui-tone-bad); }
-.rookieui-shell__chip[data-status="pending"] { --rookieui-chip-ink: var(--rookieui-tone-neutral); }
 
 /* On a plate the tint mixes over the well colour; over the plate colour a failed chip is only 4.2:1. */
 .rookieui-shell__plate .rookieui-shell__chip {
@@ -299,8 +298,11 @@ select.rookieui-shell__input {
   border-radius: var(--rookieui-radius-check);
 }
 
+/* A shadow, because a 1.5px border is snapped to 1px on a 1x screen. */
 .rookieui-shell__checkbox[type="radio"] {
+  border: 0;
   border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--rookieui-text-muted);
 }
 
 .rookieui-shell__checkbox[type="checkbox"]:not(.rookieui-shell__switch):checked {
@@ -321,7 +323,7 @@ select.rookieui-shell__input {
 }
 
 .rookieui-shell__checkbox[type="radio"]:checked {
-  border-color: var(--rookieui-accent);
+  box-shadow: none;
   background: radial-gradient(circle, var(--rookieui-check-ink) 0 3.5px, var(--rookieui-accent) 4px);
 }
 

@@ -255,6 +255,43 @@ describe("createImg2ImgMaskCanvasEditor", () => {
     expect(selectionOverlay.hidden).toBe(true);
   });
 
+  test("turns the selection keys on only while there is a selection", async () => {
+    const parent = document.createElement("div");
+    document.body.appendChild(parent);
+    const imageDataInput = createInput("data:image/png;base64,source");
+    const editor = createImg2ImgMaskCanvasEditor({
+      idPrefix: "mask-editor-keys",
+      parent,
+      modeInput: createInput("inpaint"),
+      imageDataInput,
+      imageAssetInput: createInput(""),
+      maskDataInput: createInput(""),
+      maskAssetInput: createInput(""),
+      resolveExecutionMode: () => "inpaint",
+      maskCanvasContract: {
+        stageMaskData: vi.fn(() => true),
+        applyStagedMask: vi.fn(() => ({ ok: true })),
+      },
+      allowJsdomCanvas: true,
+    });
+    const keys = ["fill", "erase", "invert", "clear"].map(
+      (name) => document.getElementById(`mask-editor-keys-${name}-selection`),
+    );
+    const off = () => keys.map((key) => key.disabled);
+    const rect = { x: 12, y: 10, width: 48, height: 36 };
+
+    expect(off()).toEqual([true, true, true, true]);
+    await editor.refreshFromInputs();
+    editor.setSelectionRect(rect);
+    expect(off()).toEqual([false, false, false, false]);
+    keys[3].click();
+    expect(off()).toEqual([true, true, true, true]);
+    editor.setSelectionRect(rect);
+    imageDataInput.value = "data:image/png;base64,another";
+    await editor.refreshFromInputs();
+    expect(off()).toEqual([true, true, true, true]);
+  });
+
   test("keeps Opacity and Zoom slider position synchronized with numeric defaults at mount", () => {
     const parent = document.createElement("div");
     document.body.appendChild(parent);

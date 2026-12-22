@@ -303,7 +303,12 @@ export function createImg2ImgMaskCanvasEditor({
 
   const updateSelectionBox = () => {
     const selection = state.selection;
-    if (!selection || selection.width <= 0 || selection.height <= 0) {
+    const selected = Boolean(selection && selection.width > 0 && selection.height > 0);
+    // Off without a selection, as drawn. The nudge keys stay: requireSelection tells what they need.
+    [fillSelectionButton, eraseSelectionButton, invertSelectionButton, clearSelectionButton].forEach((button) => {
+      button.disabled = !selected;
+    });
+    if (!selected) {
       selectionBox.hidden = true;
       return;
     }
