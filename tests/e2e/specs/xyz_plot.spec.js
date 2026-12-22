@@ -81,22 +81,42 @@ test("renders XYZ Plot at the bottom of txt2img and img2img and runs a sweep", a
   expect(controlSurfaceMetrics.actionLabels).toEqual(["Estimate", "Refresh", "Run XYZ Plot", "Cancel Session"]);
   expect(controlSurfaceMetrics.estimateClassName).toContain("rookieui-shell__xyz-plot-action--estimate");
   expect(controlSurfaceMetrics.refreshClassName).toContain("rookieui-shell__xyz-plot-action--refresh");
-  expect(controlSurfaceMetrics.estimateBackgroundImage).toContain("25, 135, 84");
-  expect(controlSurfaceMetrics.refreshBackgroundImage).toContain("43, 124, 220");
+  // The GitHub link is a neutral button that is always there.
+  const neutralFace = await page
+    .locator("#rookieui-view-github")
+    .evaluate((node) => getComputedStyle(node).backgroundImage);
+  // Both faces are gradients. Without this, an undefined token would compare "none" with "none" and pass.
+  expect(neutralFace).toContain("gradient");
+  expect(controlSurfaceMetrics.estimateBackgroundImage).toBe(neutralFace);
+  expect(controlSurfaceMetrics.refreshBackgroundImage).toBe(neutralFace);
   expect(controlSurfaceMetrics.cancelBackgroundImage).not.toBe(controlSurfaceMetrics.generateBackgroundImage);
-  expect(controlSurfaceMetrics.cancelBackgroundImage).toContain("219, 0, 0");
-  expect(controlSurfaceMetrics.cancelBorderColor).toBe("rgb(255, 18, 0)");
-  expect(controlSurfaceMetrics.cancelColor).toBe(controlSurfaceMetrics.generateColor);
+  const danger = await page.evaluate(() => {
+    const probe = document.createElement("button");
+    probe.style.background = "var(--rookieui-face-danger)";
+    probe.style.color = "var(--rookieui-danger-ink)";
+    probe.style.border = "1px solid transparent";
+    document.querySelector(".rookieui-shell").appendChild(probe);
+    const style = getComputedStyle(probe);
+    const face = { image: style.backgroundImage, border: style.borderColor, ink: style.color };
+    probe.remove();
+    return face;
+  });
+  expect(danger.image).toContain("gradient");
+  expect(controlSurfaceMetrics.cancelBackgroundImage).toBe(danger.image);
+  expect(controlSurfaceMetrics.cancelBorderColor).toBe(danger.border);
+  expect(controlSurfaceMetrics.cancelColor).toBe(danger.ink);
   expect(Math.max(...controlSurfaceMetrics.actionWidths) - Math.min(...controlSurfaceMetrics.actionWidths)).toBeLessThanOrEqual(1);
   expect(controlSurfaceMetrics.rowLeftDelta).toBeLessThanOrEqual(1);
   expect(controlSurfaceMetrics.rowRightDelta).toBeLessThanOrEqual(1);
   await page.locator("#rookieui-txt2img-xyz-plot-axis-x-select").selectOption("prompt_sr");
   await expect(page.locator("#rookieui-txt2img-xyz-plot-axis-x-values")).toHaveAttribute("placeholder", "cat, dog, fox");
-  await expect(page.locator("#rookieui-txt2img-xyz-plot-axis-x-fill")).toHaveAttribute("hidden", "");
+  await expect(page.locator("#rookieui-txt2img-xyz-plot-axis-x-fill")).toBeVisible();
+  await expect(page.locator("#rookieui-txt2img-xyz-plot-axis-x-fill")).toBeDisabled();
   await expect(page.locator("#rookieui-txt2img-xyz-plot-axis-x-hint")).toContainText("SOURCE, TARGET1, TARGET2");
   await page.locator("#rookieui-txt2img-xyz-plot-axis-y-select").selectOption("prompt_order");
   await expect(page.locator("#rookieui-txt2img-xyz-plot-axis-y-values")).toHaveAttribute("placeholder", "cat, dog, bird");
-  await expect(page.locator("#rookieui-txt2img-xyz-plot-axis-y-fill")).toHaveAttribute("hidden", "");
+  await expect(page.locator("#rookieui-txt2img-xyz-plot-axis-y-fill")).toBeVisible();
+  await expect(page.locator("#rookieui-txt2img-xyz-plot-axis-y-fill")).toBeDisabled();
   await expect(page.locator("#rookieui-txt2img-xyz-plot-axis-y-hint")).toContainText("comma-separated prompt tokens");
   await page.locator("#rookieui-txt2img-xyz-plot-axis-z-select").selectOption("hires_upscaler");
   await expect(page.locator("#rookieui-txt2img-xyz-plot-axis-z-fill")).toBeVisible();
@@ -169,7 +189,8 @@ test("renders XYZ Plot at the bottom of txt2img and img2img and runs a sweep", a
   await expect(page.locator("#rookieui-txt2img-xyz-plot-section")).toContainText("9");
 
   await page.locator("#rookieui-txt2img-xyz-plot-run").click();
-  await expect(page.locator("#rookieui-txt2img-xyz-plot-session-status")).toContainText("in_progress");
+  await expect(page.locator("#rookieui-txt2img-xyz-plot-session-status")).toContainText("running");
+  await expect(page.locator("#rookieui-txt2img-xyz-plot-session-status")).toHaveAttribute("data-status", "in_progress");
   await page.locator("#rookieui-txt2img-xyz-plot-refresh").click();
   await expect(page.locator("#rookieui-txt2img-xyz-plot-main-grid-preview img")).toBeVisible();
   await expect(page.locator("#rookieui-txt2img-preview img")).toBeVisible();

@@ -33,6 +33,7 @@ import { createPromptWorkbenchLifecycle } from "./prompt_workbench/rookieui_prom
 import { createPromptWorkbenchController } from "./prompt_workbench/rookieui_prompt_workbench_controller.js";
 import { createPromptWorkbenchDataLoader } from "./prompt_workbench/rookieui_prompt_workbench_data_loader.js";
 import { collectPromptWorkbenchSuggestions } from "./prompt_workbench/rookieui_prompt_workbench_suggestions.js";
+import { createIcon } from "../rookieui_icons_deps.js";
 let promptWorkbenchInstanceSequence = 0;
 
 export function createPromptWorkbenchShell({
@@ -543,6 +544,8 @@ export function createPromptWorkbenchShell({
   createSecondaryButton("history", t("panelHistory"));
   createSecondaryButton("favorites", t("panelFavorites"));
   createSecondaryButton("settings", t("preferencesShort"), "format");
+  // The inline toolbar has these three keys already.
+  secondaryRow.hidden = Boolean(inlineToolbarNodes.historyButton);
 
   const secondaryPopover = document.createElement("div");
   secondaryPopover.id = `${idPrefix}-secondary-popover`;
@@ -1777,11 +1780,34 @@ export function createPromptWorkbenchShell({
     });
   }
 
+  // The id of the same key; after the Delete key of the last token, which is gone, the one before it, else the add
+  // field. (Deleting another token leaves its id to the next one.)
+  function restoreEditorFocus(restoreId) {
+    if (!restoreId) return;
+    const byId = (id) => editorPane.ownerDocument.getElementById(id);
+    const deleteKey = `${idPrefix}-token-delete-`;
+    let target = byId(restoreId);
+    if (!target && restoreId.startsWith(deleteKey)) {
+      target = byId(`${deleteKey}${Number(restoreId.slice(deleteKey.length)) - 1}`) ?? byId(`${idPrefix}-token-add`);
+    }
+    target?.focus({ preventScroll: true });
+  }
+
   function renderEditorPane() {
+    // IMPORTANT: a token key that changes the prompt redraws this pane, the key included, at once and again when
+    // the state has been saved. The focus goes back to the element with the same id, or every press throws a keyboard
+    // user back to the page. A token's text field is left alone: giving it the focus again would cancel the Tab that
+    // committed it. The add field redraws nothing by itself (only the Add Token button commits it): it takes the focus
+    // back and keeps what was typed, or the save loses it.
+    const held = editorPane.ownerDocument.activeElement;
+    const keeps = editorPane.contains(held) && (held.type !== "text" || held.id === `${idPrefix}-token-add`);
+    const restoreId = keeps ? held.id : "";
+    const typed = editorPane.querySelector(`#${idPrefix}-token-add`)?.value ?? "";
     clearChildren(editorPane);
     const heading = document.createElement("div");
     heading.className = "rookieui-shell__prompt-workbench-pane-header";
     editorPane.appendChild(heading);
+    heading.classList.add("rookieui-shell__prompt-workbench-pane-header--repeats-tab");
     appendTextElement(
       heading,
       "h6",
@@ -1799,6 +1825,7 @@ export function createPromptWorkbenchShell({
     addInput.id = `${idPrefix}-token-add`;
     addInput.className = "rookieui-shell__input";
     addInput.placeholder = "Add keyword or token";
+    addInput.value = typed;
     addRow.appendChild(addInput);
 
     const addButton = createActionButton(`${idPrefix}-token-add-button`, "Add Token");
@@ -1812,12 +1839,15 @@ export function createPromptWorkbenchShell({
       addInput.value = "";
       rebuildPromptFromEditor("Added prompt token");
     });
+    addButton.prepend(createIcon("plus"));
+    addButton.classList.add("rookieui-shell__button--icon-lead");
     addRow.appendChild(addButton);
 
     renderInlineSuggestions(editorPane);
 
     const translateRow = document.createElement("div");
-    translateRow.className = "rookieui-shell__prompt-workbench-editor-toolbar";
+    translateRow.className =
+      "rookieui-shell__prompt-workbench-editor-toolbar rookieui-shell__prompt-workbench-translate-row";
     editorPane.appendChild(translateRow);
 
     const providerSelect = document.createElement("select");
@@ -1844,6 +1874,8 @@ export function createPromptWorkbenchShell({
     translateEnglishButton.addEventListener("click", () => {
       translateActivePrompt("en");
     });
+    translateEnglishButton.prepend(createIcon("globe"));
+    translateEnglishButton.classList.add("rookieui-shell__button--icon-lead");
     translateRow.appendChild(translateEnglishButton);
 
     if (normalizeLanguageCode(configState.language ?? "en").toLowerCase() !== "en") {
@@ -1859,7 +1891,8 @@ export function createPromptWorkbenchShell({
     const upsampleAvailability = danbooruAction?.availability ?? {};
     const upsampleStatus = String(upsampleAvailability?.status ?? "").trim() || "host_missing";
     const upsampleRow = document.createElement("div");
-    upsampleRow.className = "rookieui-shell__prompt-workbench-editor-toolbar";
+    upsampleRow.className =
+      "rookieui-shell__prompt-workbench-editor-toolbar rookieui-shell__prompt-workbench-upsample-row";
     editorPane.appendChild(upsampleRow);
 
     const upsampleButton = createActionButton(
@@ -1870,6 +1903,8 @@ export function createPromptWorkbenchShell({
     upsampleButton.addEventListener("click", () => {
       requestDanbooruUpsample();
     });
+    upsampleButton.prepend(createIcon("bolt"));
+    upsampleButton.classList.add("rookieui-shell__button--icon-lead");
     upsampleRow.appendChild(upsampleButton);
 
     const upsampleDetail = document.createElement("span");
@@ -1879,7 +1914,7 @@ export function createPromptWorkbenchShell({
       activeScope !== "prompt"
         ? "Upsample Tags is limited to the primary prompt editor."
         : String(upsampleAvailability?.detail ?? "Danbooru upsampler host action is unavailable.");
-    upsampleRow.appendChild(upsampleDetail);
+    upsampleRow.prepend(upsampleDetail);
 
     const tokens = ensureEditorTokens(getActiveNamespace());
     const selectedCount = getSelectedTokens().length;
@@ -1887,9 +1922,7 @@ export function createPromptWorkbenchShell({
     batchRow.className = "rookieui-shell__prompt-workbench-editor-toolbar rookieui-shell__prompt-workbench-selection-toolbar";
     batchRow.dataset.pwUi = "selection-batch-toolbar";
     batchRow.dataset.batchLayout = normalizedFixedScope ? "inline-overlay" : "panel";
-    if (normalizedFixedScope && selectedCount === 0) {
-      batchRow.hidden = true;
-    }
+    batchRow.hidden = selectedCount === 0;
     editorPane.appendChild(batchRow);
 
     const selectedLabel = document.createElement("span");
@@ -1925,6 +1958,12 @@ export function createPromptWorkbenchShell({
     list.dataset.tokenLayout = normalizedFixedScope ? "inline-tags" : "board";
     editorPane.appendChild(list);
 
+    // Below the tokens: their selection keys, a rule, then the rows that act on the whole prompt.
+    const listRule = document.createElement("div");
+    listRule.className = "rookieui-shell__divider";
+    listRule.setAttribute("aria-hidden", "true");
+    editorPane.append(batchRow, listRule, translateRow, upsampleRow);
+
     if (!tokens.length) {
       appendTextElement(
         list,
@@ -1933,6 +1972,7 @@ export function createPromptWorkbenchShell({
         "No tokens yet. Capture or add prompt text to begin editing.",
       );
       renderGroupTagsBoard(editorPane, "editor");
+      restoreEditorFocus(restoreId);
       return;
     }
 
@@ -1959,6 +1999,7 @@ export function createPromptWorkbenchShell({
     tokenRows(list, tokens);
 
     renderGroupTagsBoard(editorPane, "editor");
+    restoreEditorFocus(restoreId);
   }
 
   function renderCollectionPane(targetPane, collectionName) {
@@ -1966,6 +2007,7 @@ export function createPromptWorkbenchShell({
     const heading = document.createElement("div");
     heading.className = "rookieui-shell__prompt-workbench-pane-header";
     targetPane.appendChild(heading);
+    heading.classList.add("rookieui-shell__prompt-workbench-pane-header--repeats-tab");
     appendTextElement(
       heading,
       "h6",
@@ -2066,6 +2108,7 @@ export function createPromptWorkbenchShell({
     const heading = document.createElement("div");
     heading.className = "rookieui-shell__prompt-workbench-pane-header";
     assistPane.appendChild(heading);
+    heading.classList.add("rookieui-shell__prompt-workbench-pane-header--repeats-tab");
     appendTextElement(heading, "h6", "rookieui-shell__prompt-workbench-pane-title", "AI Assist and Delivery");
 
     const settingsGrid = document.createElement("div");
@@ -2074,7 +2117,8 @@ export function createPromptWorkbenchShell({
 
     const renderField = (label, fieldNode) => {
       const row = document.createElement("label");
-      row.className = "rookieui-shell__prompt-workbench-rule rookieui-shell__prompt-workbench-rule--stacked";
+      const layout = fieldNode.getAttribute("role") === "switch" ? "switch" : "stacked";
+      row.className = `rookieui-shell__prompt-workbench-rule rookieui-shell__prompt-workbench-rule--${layout}`;
       appendTextElement(row, "span", "rookieui-shell__prompt-workbench-rule-label", label);
       row.appendChild(fieldNode);
       settingsGrid.appendChild(row);
@@ -2295,6 +2339,7 @@ export function createPromptWorkbenchShell({
     const heading = document.createElement("div");
     heading.className = "rookieui-shell__prompt-workbench-pane-header";
     formatPane.appendChild(heading);
+    heading.classList.add("rookieui-shell__prompt-workbench-pane-header--repeats-tab");
     appendTextElement(heading, "h6", "rookieui-shell__prompt-workbench-pane-title", t("formattingAndBlacklist"));
 
     const ruleGrid = document.createElement("div");
@@ -2303,9 +2348,11 @@ export function createPromptWorkbenchShell({
 
     const createRuleToggle = (key, label) => {
       const row = document.createElement("label");
-      row.className = "rookieui-shell__prompt-workbench-rule";
+      row.className = "rookieui-shell__prompt-workbench-rule rookieui-shell__prompt-workbench-rule--switch";
       const input = document.createElement("input");
       input.type = "checkbox";
+      input.setAttribute("role", "switch");
+      input.classList.add("rookieui-shell__switch");
       input.checked = Boolean(configState?.formatting_rules?.[key]);
       input.addEventListener("change", () => {
         configState.formatting_rules = {
@@ -2314,8 +2361,8 @@ export function createPromptWorkbenchShell({
         };
         queueConfigPersist();
       });
-      row.appendChild(input);
       appendTextElement(row, "span", "rookieui-shell__prompt-workbench-rule-label", label);
+      row.appendChild(input);
       ruleGrid.appendChild(row);
     };
 
@@ -2331,9 +2378,11 @@ export function createPromptWorkbenchShell({
 
     const createPreferenceToggle = (key, label) => {
       const row = document.createElement("label");
-      row.className = "rookieui-shell__prompt-workbench-rule";
+      row.className = "rookieui-shell__prompt-workbench-rule rookieui-shell__prompt-workbench-rule--switch";
       const input = document.createElement("input");
       input.type = "checkbox";
+      input.setAttribute("role", "switch");
+      input.classList.add("rookieui-shell__switch");
       input.id = `${idPrefix}-pref-${key.replace(/_/g, "-")}`;
       input.checked = configState?.ui_preferences?.[key] !== false;
       if (key === "default_open") {
@@ -2349,8 +2398,8 @@ export function createPromptWorkbenchShell({
         queueConfigPersist();
         syncUi();
       });
-      row.appendChild(input);
       appendTextElement(row, "span", "rookieui-shell__prompt-workbench-rule-label", label);
+      row.appendChild(input);
       settingsGrid.appendChild(row);
     };
 

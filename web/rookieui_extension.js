@@ -76,6 +76,7 @@ const ROOKIEUI_STYLESHEETS = [
   ["rookieui-styles-panes", "./rookieui_panes.css"],
   ["rookieui-styles-controlnet", "./rookieui_controlnet.css"],
   ["rookieui-styles-layout", "./rookieui_layout.css"],
+  ["rookieui-styles-feature-panels", "./rookieui_feature_panels.css"],
 ];
 function ensureCssInjected(documentRef) {
   if (!documentRef?.head) return;

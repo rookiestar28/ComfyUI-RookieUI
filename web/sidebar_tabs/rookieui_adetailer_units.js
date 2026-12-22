@@ -198,10 +198,11 @@ function createSectionDetails(parent, title, id, appendTextElement) {
   const summary = document.createElement("summary");
   summary.className = "rookieui-shell__hires-summary rookieui-shell__adetailer-subsection-summary";
   section.appendChild(summary);
+  setIcon(appendTextElement(summary, "span", "rookieui-shell__adetailer-subsection-caret", ""), "chevron-right");
   appendTextElement(summary, "span", "rookieui-shell__section-title", title);
 
   const body = document.createElement("div");
-  body.className = "rookieui-shell__grid rookieui-shell__grid--two-column";
+  body.className = "rookieui-shell__grid rookieui-shell__grid--two-column rookieui-shell__rows";
   section.appendChild(body);
   return body;
 }
@@ -254,6 +255,14 @@ export function createADetailerEditor(options) {
   let state = normalizePayload(parseJsonObjectField(hiddenInput?.value, {}), catalog, surface);
   const rows = [];
 
+  // In a row the number follows its slider, so that Tab goes the way the eye does. The row text names both.
+  const createSliderRow = (parent, labelText, numberInput, rangeInput) => {
+    const field = createSliderField(parent, labelText, numberInput, rangeInput);
+    field.append(numberInput);
+    [numberInput, rangeInput].forEach((input) => input.setAttribute("aria-label", labelText));
+    return field;
+  };
+
   const root = document.createElement("details");
   root.className = "rookieui-shell__section rookieui-shell__section--soft rookieui-shell__hires rookieui-shell__adetailer-integrated";
   root.id = `${idPrefix}-section`;
@@ -289,11 +298,11 @@ export function createADetailerEditor(options) {
 
   const shellRow = document.createElement("div");
   shellRow.className = "rookieui-shell__adetailer-shell-row";
-  body.appendChild(shellRow);
 
   const skipImg2Img = createCheckbox(`${idPrefix}-skip-img2img`, state.skip_img2img);
   const skipField = createInlineCheckboxField(shellRow, "Skip img2img", skipImg2Img);
   skipField.id = `${idPrefix}-skip-img2img-field`;
+  skipField.title = "Skip img2img applies to all four tabs.";
   if (surface !== "img2img") {
     skipImg2Img.disabled = true;
     skipField.dataset.executionHint = "txt2img-ignored";
@@ -313,6 +322,7 @@ export function createADetailerEditor(options) {
   tabs.id = `${idPrefix}-tabs`;
   tabs.setAttribute("role", "tablist");
   body.appendChild(tabs);
+  body.appendChild(shellRow);
 
   const panelHost = document.createElement("div");
   panelHost.className = "rookieui-shell__controlnet-panel-host rookieui-shell__adetailer-panel-host";
@@ -410,6 +420,12 @@ export function createADetailerEditor(options) {
     row.controls.schedulerName.disabled = !row.controls.useSampler.checked;
     row.controls.noiseMultiplier.disabled = !row.controls.useNoiseMultiplier.checked;
     row.controls.clipSkip.disabled = !row.controls.useClipSkip.checked;
+    // A field whose switch is off is not drawn; it keeps its value and stays in the payload.
+    Object.entries(row.separateFields).forEach(([switchName, fields]) => {
+      fields.forEach((field) => {
+        field.hidden = !row.controls[switchName].checked;
+      });
+    });
 
     const customMode = row.controls.controlnetMode.value === "custom";
     row.controlnetCustomGrid.hidden = !customMode;
@@ -449,6 +465,7 @@ export function createADetailerEditor(options) {
       row.tab.setAttribute("aria-selected", String(active));
       row.tab.tabIndex = active ? 0 : -1;
       row.panel.hidden = !active;
+      row.enableField.hidden = !active;
       row.panel.classList.toggle("is-active", active);
     });
   }
@@ -637,10 +654,16 @@ export function createADetailerEditor(options) {
     bindSliderPair(controls.controlnetGuidanceStart, controls.controlnetGuidanceStartSlider);
     bindSliderPair(controls.controlnetGuidanceEnd, controls.controlnetGuidanceEndSlider);
     controls.detectorClasses.placeholder = "YOLO-World classes, comma-separated";
+    controls.prompt.placeholder = "Leave empty to use the main prompt";
 
-    const enableField = createInlineCheckboxField(panel, "Enable this tab", controls.enabled);
+    // One switch per tab stands beside "Skip img2img", which is one setting for all tabs; activateTab shows one.
+    const enableField = createInlineCheckboxField(shellRow, "Enable this tab", controls.enabled);
     enableField.id = `${idPrefix}-unit-enabled-field-${index}`;
-    createField(panel, "ADetailer detector", controls.detector);
+    shellRow.insertBefore(enableField, skipField);
+    const detectorRows = document.createElement("div");
+    detectorRows.className = "rookieui-shell__grid rookieui-shell__rows";
+    panel.appendChild(detectorRows);
+    createField(detectorRows, "ADetailer detector", controls.detector);
     const detectorClassesField = createField(
       panel,
       "ADetailer detector classes (YOLO-World only)",
@@ -653,7 +676,7 @@ export function createADetailerEditor(options) {
     negativePromptField.classList.add("rookieui-shell__field--full");
 
     const detectionGrid = createSectionDetails(panel, "Detection", `${idPrefix}-detection-section-${index}`, appendTextElement);
-    createSliderField(detectionGrid, "Detection confidence", controls.confidence, controls.confidenceSlider);
+    createSliderRow(detectionGrid, "Confidence", controls.confidence, controls.confidenceSlider);
     createField(detectionGrid, "Mask filter method", controls.maskFilterMethod);
     createField(detectionGrid, "Top-k masks", controls.maskK);
     createField(detectionGrid, "Min mask ratio", controls.maskMinRatio);
@@ -667,48 +690,77 @@ export function createADetailerEditor(options) {
 
     const inpaintGrid = createSectionDetails(panel, "Inpainting", `${idPrefix}-inpaint-section-${index}`, appendTextElement);
     createField(inpaintGrid, "Inpaint mask blur", controls.maskBlur);
-    createField(inpaintGrid, "Inpaint only masked padding", controls.inpaintPadding);
-    createSliderField(inpaintGrid, "Inpaint denoising strength", controls.denoisingStrength, controls.denoisingStrengthSlider);
-    createField(inpaintGrid, "ADetailer checkpoint", controls.checkpointName);
-    createSliderField(inpaintGrid, "ADetailer width", controls.inpaintWidth, controls.inpaintWidthSlider);
-    createField(inpaintGrid, "ADetailer VAE", controls.vaeName);
-    createSliderField(inpaintGrid, "ADetailer height", controls.inpaintHeight, controls.inpaintHeightSlider);
-    createField(inpaintGrid, "ADetailer sampler", controls.samplerName);
-    createSliderField(inpaintGrid, "ADetailer steps", controls.steps, controls.stepsSlider);
-    createField(inpaintGrid, "ADetailer scheduler", controls.schedulerName);
-    createSliderField(inpaintGrid, "ADetailer CFG scale", controls.cfgScale, controls.cfgScaleSlider);
-    createField(inpaintGrid, "Noise multiplier for img2img", controls.noiseMultiplier);
-    const clipSkipField = createField(inpaintGrid, "ADetailer CLIP skip", controls.clipSkip);
-    clipSkipField.classList.add("rookieui-shell__field--full");
+    createField(inpaintGrid, "Masked padding", controls.inpaintPadding);
+    createSliderRow(inpaintGrid, "Denoising strength", controls.denoisingStrength, controls.denoisingStrengthSlider);
 
+    // The switches in the order of the board. A "separate" field below them shows only while its switch is on.
     const inpaintToggleGrid = document.createElement("div");
     inpaintToggleGrid.className = "rookieui-shell__adetailer-toggle-grid";
     inpaintGrid.appendChild(inpaintToggleGrid);
-    createInlineCheckboxField(inpaintToggleGrid, "Inpaint only masked", controls.inpaintOnlyMasked);
-    createInlineCheckboxField(inpaintToggleGrid, "Use separate width/height", controls.useInpaintSize);
-    createInlineCheckboxField(inpaintToggleGrid, "Use separate steps", controls.useSteps);
-    createInlineCheckboxField(inpaintToggleGrid, "Use separate CFG scale", controls.useCfgScale);
-    createInlineCheckboxField(inpaintToggleGrid, "Use separate checkpoint", controls.useCheckpoint);
-    createInlineCheckboxField(inpaintToggleGrid, "Use separate VAE", controls.useVae);
-    createInlineCheckboxField(inpaintToggleGrid, "Use separate sampler", controls.useSampler);
-    createInlineCheckboxField(inpaintToggleGrid, "Use separate noise multiplier", controls.useNoiseMultiplier);
-    createInlineCheckboxField(inpaintToggleGrid, "Use separate CLIP skip", controls.useClipSkip);
-    createInlineCheckboxField(inpaintToggleGrid, "Restore faces after ADetailer", controls.restoreFace);
+    [
+      ["Inpaint only masked", controls.inpaintOnlyMasked],
+      ["Use separate steps", controls.useSteps],
+      ["Use separate checkpoint", controls.useCheckpoint],
+      ["Use separate sampler", controls.useSampler],
+      ["Use separate CLIP skip", controls.useClipSkip],
+      ["Use separate width/height", controls.useInpaintSize],
+      ["Use separate CFG scale", controls.useCfgScale],
+      ["Use separate VAE", controls.useVae],
+      ["Use separate noise multiplier", controls.useNoiseMultiplier],
+      ["Restore faces after ADetailer", controls.restoreFace],
+    ].forEach(([labelText, control]) => createInlineCheckboxField(inpaintToggleGrid, labelText, control));
+
+    const separateFields = {
+      useSteps: [createSliderRow(inpaintGrid, "ADetailer steps", controls.steps, controls.stepsSlider)],
+      useCheckpoint: [createField(inpaintGrid, "ADetailer checkpoint", controls.checkpointName)],
+      useSampler: [
+        createField(inpaintGrid, "ADetailer sampler", controls.samplerName),
+        createField(inpaintGrid, "ADetailer scheduler", controls.schedulerName),
+      ],
+      useClipSkip: [createField(inpaintGrid, "ADetailer CLIP skip", controls.clipSkip)],
+      useInpaintSize: [
+        createSliderRow(inpaintGrid, "ADetailer width", controls.inpaintWidth, controls.inpaintWidthSlider),
+        createSliderRow(inpaintGrid, "ADetailer height", controls.inpaintHeight, controls.inpaintHeightSlider),
+      ],
+      useCfgScale: [createSliderRow(inpaintGrid, "ADetailer CFG scale", controls.cfgScale, controls.cfgScaleSlider)],
+      useVae: [createField(inpaintGrid, "ADetailer VAE", controls.vaeName)],
+      useNoiseMultiplier: [createField(inpaintGrid, "Noise multiplier for img2img", controls.noiseMultiplier)],
+    };
 
     const controlnetGrid = createSectionDetails(panel, "ControlNet", `${idPrefix}-controlnet-section-${index}`, appendTextElement);
     createField(controlnetGrid, "ControlNet mode", controls.controlnetMode);
     const controlnetModuleField = createField(controlnetGrid, "ControlNet module", controls.controlnetModule);
     const controlnetCustomGrid = document.createElement("div");
-    controlnetCustomGrid.className = "rookieui-shell__grid rookieui-shell__grid--two-column rookieui-shell__adetailer-controlnet-grid";
+    controlnetCustomGrid.className =
+      "rookieui-shell__grid rookieui-shell__grid--two-column rookieui-shell__rows rookieui-shell__adetailer-controlnet-grid";
     controlnetCustomGrid.style.gridColumn = "1 / -1";
     controlnetGrid.appendChild(controlnetCustomGrid);
     const controlnetModelField = createField(controlnetCustomGrid, "ControlNet model", controls.controlnetModel);
     controlnetModelField.classList.add("rookieui-shell__field--full");
-    createSliderField(controlnetCustomGrid, "ControlNet weight", controls.controlnetWeight, controls.controlnetWeightSlider);
-    createSliderField(controlnetCustomGrid, "ControlNet guidance start", controls.controlnetGuidanceStart, controls.controlnetGuidanceStartSlider);
-    createSliderField(controlnetCustomGrid, "ControlNet guidance end", controls.controlnetGuidanceEnd, controls.controlnetGuidanceEndSlider);
+    createSliderRow(controlnetCustomGrid, "ControlNet weight", controls.controlnetWeight, controls.controlnetWeightSlider);
+    createSliderRow(
+      controlnetCustomGrid,
+      "ControlNet guidance start",
+      controls.controlnetGuidanceStart,
+      controls.controlnetGuidanceStartSlider,
+    );
+    createSliderRow(
+      controlnetCustomGrid,
+      "ControlNet guidance end",
+      controls.controlnetGuidanceEnd,
+      controls.controlnetGuidanceEndSlider,
+    );
 
-    const row = { tab, panel, controls, detectorClassesField, controlnetCustomGrid, controlnetModuleField };
+    const row = {
+      tab,
+      panel,
+      controls,
+      enableField,
+      separateFields,
+      detectorClassesField,
+      controlnetCustomGrid,
+      controlnetModuleField,
+    };
     Object.values(controls).forEach((control) => bindChange(control, row));
     syncUnitVisibility(row);
     rows.push(row);

@@ -243,14 +243,8 @@ describe("sidebar design tokens", () => {
   });
 
   test("P4: no colour literal outside the token file", () => {
-    // The XYZ action colours go with the panel restyle, which removes these three entries.
-    const allowed = [
-      ".rookieui-shell__xyz-plot-action--estimate",
-      ".rookieui-shell__xyz-plot-action--refresh",
-      ".rookieui-shell__xyz-plot-action--danger",
-    ];
     const literal = /#[0-9a-f]{3,8}\b|\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(|\b(white|black)\b/i;
-    const found = RULES.filter((rule) => rule.file !== TOKEN_FILE && !allowed.includes(rule.selector)).flatMap(
+    const found = RULES.filter((rule) => rule.file !== TOKEN_FILE).flatMap(
       (rule) =>
         rule.declarations
           .filter(([, value]) => literal.test(value))

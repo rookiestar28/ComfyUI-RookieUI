@@ -68,13 +68,14 @@ function divider() {
  * Draws the status sentence as on the boards, beside the node that holds it.
  * IMPORTANT: the node keeps its text, which many places write and screen readers announce. It is only clipped
  * while the view shows every word; for other sentences it stays visible and the view stays empty.
+ * `describe` reads the sentence: a pane with sentences of its own passes its table.
  */
-export function createStatusView(statusNode) {
+export function createStatusView(statusNode, describe = describeStatus) {
   const view = element("div", "rookieui-shell__status-view");
   view.setAttribute("aria-hidden", "true");
   statusNode.after(view);
   const render = () => {
-    const status = describeStatus(statusNode.textContent);
+    const status = describe(statusNode.textContent);
     statusNode.classList.toggle("rookieui-shell__status--drawn", Boolean(status.chip));
     view.replaceChildren();
     if (!status.chip) return;

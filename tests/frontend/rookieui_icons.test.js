@@ -17,8 +17,7 @@ const SPEC_NAMES = [
   "gear", "palette", "tooltip", "globe", "external", "check", "star", "warning", "minus", "skip",
 ];
 
-// Drawn on the boards for the feature panels; no script calls them.
-const WITHOUT_CALLER = ["star", "warning", "minus", "skip"];
+const WITHOUT_CALLER = [];
 
 // The blocks the character icons came from.
 const ICON_CHARACTERS = /[\u2190-\u21FF\u2300-\u27BF\u2900-\u297F\u2B00-\u2BFF\u25A0-\u25FF\u24B6-\u24E9\u{1F300}-\u{1FAFF}]/u;

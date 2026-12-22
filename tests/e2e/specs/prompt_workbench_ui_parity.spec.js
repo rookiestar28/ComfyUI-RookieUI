@@ -222,7 +222,7 @@ test("captures Prompt Workbench prompt-all-in-one UI parity evidence", async ({ 
   await expect(workbench.locator("[data-pw-ui='token-chip']")).toHaveCount(3);
   await expect(workbench.locator("[data-pw-ui='token-chip-board']")).toHaveAttribute("data-token-layout", "inline-tags");
   await expect(workbench.locator("[data-pw-token-ui='inline-token-tag']")).toHaveCount(3);
-  await expect(workbench.locator("[data-pw-ui='secondary-entrypoints']")).toBeVisible();
+  await expect(workbench.locator("[data-pw-ui='secondary-entrypoints']")).toBeHidden();
   const selectionToolbar = workbench.locator("[data-pw-ui='selection-batch-toolbar']");
   await expect(selectionToolbar).toBeHidden();
 
@@ -266,17 +266,18 @@ test("captures Prompt Workbench prompt-all-in-one UI parity evidence", async ({ 
 
   const firstToken = workbench.locator("[data-pw-token-ui='inline-token-tag']").first();
   const firstTokenActions = firstToken.locator("[data-pw-ui='token-quick-actions']");
-  await expect(firstToken.locator("[data-pw-ui='token-local-language']")).toBeVisible();
-  await expect(firstTokenActions).toBeHidden();
+  await expect(firstToken.locator("[data-pw-ui='token-local-language']")).toBeHidden();
+  await expect(firstTokenActions).toBeVisible();
   await firstToken.hover();
   await expect(firstTokenActions).toBeVisible();
-  await expect(firstTokenActions.getByRole("button", { name: "Disable" })).toBeVisible();
+  await expect(firstTokenActions.getByRole("switch", { name: "Enable" })).toBeVisible();
+  await expect(firstTokenActions.getByRole("switch", { name: "Enable" })).toBeChecked();
   await expect(firstTokenActions.getByRole("button", { name: "Weight +" })).toBeVisible();
   await expect(firstTokenActions.getByRole("button", { name: "Copy" })).toBeVisible();
   await expect(firstTokenActions.getByRole("button", { name: "Favorite" })).toBeVisible();
   await expect(firstTokenActions.getByRole("button", { name: "Blacklist" })).toBeVisible();
   await page.mouse.move(0, 0);
-  await expect(firstTokenActions).toBeHidden();
+  await expect(firstTokenActions).toBeVisible();
   await firstToken.locator(".rookieui-shell__prompt-workbench-token-input").focus();
   await expect(firstTokenActions).toBeVisible();
   await firstToken.locator(".rookieui-shell__prompt-workbench-token-select").check();

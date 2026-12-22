@@ -109,6 +109,8 @@ function createCheckboxRow(id, label, checked = false) {
   labelNode.className = "rookieui-shell__xyz-plot-option";
   const input = document.createElement("input");
   input.type = "checkbox";
+  input.className = "rookieui-shell__switch";
+  input.setAttribute("role", "switch");
   input.id = id;
   input.checked = checked;
   labelNode.appendChild(input);
@@ -319,7 +321,7 @@ export function createXYZPlotShell({
 
     const select = document.createElement("select");
     select.id = `${idPrefix}-axis-${slot.toLowerCase()}-select`;
-    select.className = "rookieui-shell__input rookieui-shell__xyz-plot-axis-select";
+    select.className = "rookieui-shell__select rookieui-shell__xyz-plot-axis-select";
     axisOptions.forEach((entry) => {
       const option = document.createElement("option");
       option.value = entry.value;
@@ -370,7 +372,7 @@ export function createXYZPlotShell({
 
     const fillButton = createActionButton(`${idPrefix}-axis-${slot.toLowerCase()}-fill`, "Fill");
     fillButton.classList.add("rookieui-shell__button--secondary");
-    fillButton.hidden = true;
+    fillButton.disabled = true;
     row.appendChild(fillButton);
 
     const hint = appendTextElement(row, "p", "rookieui-shell__xyz-plot-axis-hint", "Select an axis to sweep.");
@@ -442,14 +444,13 @@ export function createXYZPlotShell({
     includeLoneImages.root,
     includeSubGrids.root,
     keepNegativeOneSeed.root,
-    csvMode.root,
     varySeedsX.root,
     varySeedsY.root,
     varySeedsZ.root,
   );
 
   const marginRow = document.createElement("label");
-  marginRow.className = "rookieui-shell__xyz-plot-margin";
+  marginRow.className = "rookieui-shell__xyz-plot-option rookieui-shell__xyz-plot-margin";
   appendTextElement(marginRow, "span", "rookieui-shell__field-label", "Grid margin");
   const marginInput = document.createElement("input");
   marginInput.type = "number";
@@ -460,7 +461,7 @@ export function createXYZPlotShell({
   marginInput.step = "1";
   marginInput.value = "0";
   marginRow.appendChild(marginInput);
-  optionsSection.appendChild(marginRow);
+  optionGrid.append(marginRow, csvMode.root);
 
   const actionRow = document.createElement("div");
   actionRow.className = "rookieui-shell__xyz-plot-actions";
@@ -476,7 +477,6 @@ export function createXYZPlotShell({
   estimateButton.classList.add("rookieui-shell__xyz-plot-action--estimate");
   runButton.classList.add("rookieui-shell__button--accent");
   refreshButton.classList.add("rookieui-shell__xyz-plot-action--refresh");
-  // IMPORTANT: keep the XYZ cancel action on its own Ferrari-red lane; the shared danger token is intentionally softer elsewhere.
   cancelButton.classList.add("rookieui-shell__button--danger", "rookieui-shell__xyz-plot-action--danger");
   [estimateButton, refreshButton, runButton, cancelButton].forEach((button) => actionRow.appendChild(button));
 
@@ -506,14 +506,23 @@ export function createXYZPlotShell({
   const sessionSection = document.createElement("section");
   sessionSection.className = "rookieui-shell__xyz-plot-card";
   rightColumn.appendChild(sessionSection);
-  appendTextElement(sessionSection, "h5", "rookieui-shell__xyz-plot-card-title", "Session");
+  const sessionHead = document.createElement("div");
+  sessionHead.className = "rookieui-shell__xyz-plot-card-head";
+  sessionSection.appendChild(sessionHead);
+  appendTextElement(sessionHead, "h5", "rookieui-shell__xyz-plot-card-title", "Session");
   const sessionStatusNode = appendTextElement(
-    sessionSection,
+    sessionHead,
     "p",
-    "rookieui-shell__xyz-plot-session-status",
+    "rookieui-shell__chip rookieui-shell__xyz-plot-session-status",
     "Idle",
   );
   sessionStatusNode.id = `${idPrefix}-session-status`;
+  // Completed of total cells, which the line under it says in words.
+  const sessionBar = document.createElement("progress");
+  sessionBar.className = "rookieui-shell__progress";
+  sessionBar.setAttribute("aria-hidden", "true");
+  sessionBar.hidden = true;
+  sessionSection.appendChild(sessionBar);
   const sessionSummaryNode = appendTextElement(
     sessionSection,
     "p",
@@ -521,6 +530,18 @@ export function createXYZPlotShell({
     "No active session",
   );
   sessionSummaryNode.id = `${idPrefix}-session-summary`;
+  const sessionIdNode = appendTextElement(sessionSection, "p", "rookieui-shell__xyz-plot-session-id", "");
+  sessionIdNode.hidden = true;
+
+  // The chip shows the word; "Status:" is read out and stays part of its text, which the header of the closed panel
+  // repeats. data-status keeps the status itself and picks the colour.
+  function setSessionStatus(status, word = status) {
+    const prefix = document.createElement("span");
+    prefix.className = "rookieui-shell__sr-only";
+    prefix.textContent = "Status: ";
+    sessionStatusNode.replaceChildren(prefix, word);
+    sessionStatusNode.dataset.status = status;
+  }
 
   const resultSection = document.createElement("section");
   resultSection.className = "rookieui-shell__xyz-plot-card";
@@ -537,6 +558,14 @@ export function createXYZPlotShell({
   previewToolbar.hidden = true;
   resultSection.appendChild(previewToolbar);
 
+  const viewerStatus = {
+    get textContent() {
+      return "";
+    },
+    set textContent(message) {
+      if (message) onStatusMessage?.(message);
+    },
+  };
   const previewViewer =
     typeof createIconActionButton === "function" && typeof createPreviewFullscreenViewer === "function"
       ? createPreviewFullscreenViewer({
@@ -544,7 +573,7 @@ export function createXYZPlotShell({
           previewBox,
           previewToolbar,
           createIconActionButton,
-          statusNode: sessionStatusNode,
+          statusNode: viewerStatus,
           labelText: "Preview",
         })
       : null;
@@ -612,7 +641,6 @@ export function createXYZPlotShell({
       row.choiceOptions = [];
       row.valueInput.value = nextValue;
     }
-    row.fillButton.hidden = !hasChoices;
     row.fillButton.disabled = !hasChoices;
     row.hint.textContent = buildAxisHint(axis);
   }
@@ -654,13 +682,19 @@ export function createXYZPlotShell({
     const normalizedSession = session && typeof session === "object" ? session : {};
     const summary = normalizedSession.summary ?? {};
     state.activeSessionId = String(normalizedSession.session_id ?? state.activeSessionId ?? "").trim();
-    sessionStatusNode.textContent = `Status: ${String(normalizedSession.status ?? "idle")}`;
+    const sessionStatus = String(normalizedSession.status ?? "idle");
+    setSessionStatus(sessionStatus, sessionStatus === "in_progress" ? "running" : sessionStatus);
     sessionSummaryNode.textContent = [
-      `Session: ${state.activeSessionId || "none"}`,
       `Cells ${summary.completed_cells ?? 0}/${summary.total_cells ?? 0}`,
       `Queued ${summary.queued_cells ?? 0}`,
       `Failed ${summary.failed_cells ?? 0}`,
     ].join(" | ");
+    sessionIdNode.textContent = `Session: ${state.activeSessionId || "none"}`;
+    sessionIdNode.hidden = false;
+    const totalCells = Number(summary.total_cells ?? 0);
+    sessionBar.hidden = !(totalCells > 0);
+    sessionBar.max = totalCells || 1;
+    sessionBar.value = Number(summary.completed_cells ?? 0);
     const results = normalizedSession.results ?? {};
     const mainGridPreview = String(results?.main_grid?.preview_data_url ?? "");
     setPreview(mainGridPreview);
@@ -719,7 +753,7 @@ export function createXYZPlotShell({
       onStatusMessage?.(`XYZ Plot session ${state.activeSessionId} refreshed`);
       return;
     }
-    sessionStatusNode.textContent = `Status: ${String(result?.data?.status ?? "error")}`;
+    setSessionStatus("failed",String(result?.data?.status ?? "error"));
     stopPolling();
   }
 
@@ -799,7 +833,7 @@ export function createXYZPlotShell({
     const payload = collectPayload();
     if (!payload.axes.length) {
       onStatusMessage?.("XYZ Plot requires at least one configured axis");
-      sessionStatusNode.textContent = "Status: configure at least one axis";
+      setSessionStatus("warning", "configure at least one axis");
       return;
     }
     const result = await bootstrapState?.estimateXYZPlotRequest?.(payload);
@@ -811,12 +845,12 @@ export function createXYZPlotShell({
     const payload = collectPayload();
     if (!payload.axes.length) {
       onStatusMessage?.("XYZ Plot requires at least one configured axis");
-      sessionStatusNode.textContent = "Status: configure at least one axis";
+      setSessionStatus("warning", "configure at least one axis");
       return;
     }
     const result = await bootstrapState?.runXYZPlotRequest?.(payload);
     if (!result?.ok) {
-      sessionStatusNode.textContent = `Status: ${String(result?.data?.status ?? "error")}`;
+      setSessionStatus("failed",String(result?.data?.status ?? "error"));
       onStatusMessage?.("XYZ Plot run failed");
       return;
     }

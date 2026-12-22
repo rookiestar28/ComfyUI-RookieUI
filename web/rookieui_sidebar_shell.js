@@ -260,6 +260,7 @@ function setPngInfoDetailCards(gridNode, cards) {
   visibleCards.forEach((card) => {
     const cardNode = document.createElement("article");
     cardNode.className = "rookieui-shell__pnginfo-card";
+    cardNode.dataset.label = card.label;
     appendTextElement(cardNode, "span", "rookieui-shell__pnginfo-card-label", card.label);
     appendTextElement(cardNode, "span", "rookieui-shell__pnginfo-card-value", normalizePngInfoCardValue(card.value));
     gridNode.appendChild(cardNode);
@@ -294,12 +295,12 @@ function setPngInfoSummaryVisibility(summaryNodes, inspectionResult) {
     { label: "Source", value: sourceLabel },
     { label: "Steps", value: raw["Steps"] ?? payload.steps },
     { label: "Sampler", value: raw.Sampler ?? payload.sampler_name },
+    { label: "Schedule Type", value: raw["Schedule type"] ?? payload.scheduler_name },
     { label: "CFG Scale", value: raw["CFG scale"] ?? payload.cfg_scale },
     { label: "Seed", value: raw.Seed ?? payload.seed },
     { label: "Size", value: sizeValue },
-    { label: "Model", value: raw.Model ?? raw["Model name"] ?? payload.checkpoint_name },
     { label: "Model Hash", value: raw["Model hash"] },
-    { label: "Schedule Type", value: raw["Schedule type"] ?? payload.scheduler_name },
+    { label: "Model", value: raw.Model ?? raw["Model name"] ?? payload.checkpoint_name },
     { label: "VAE Hash", value: raw["VAE hash"] },
     { label: "VAE", value: raw.VAE ?? payload.vae_name },
     { label: "Denoising Strength", value: raw["Denoising strength"] ?? payload.denoise_strength },

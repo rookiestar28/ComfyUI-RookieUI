@@ -428,7 +428,8 @@ describe("xyz plot shell", () => {
     await flushPromises();
 
     expect(bootstrapState.runXYZPlotRequest).toHaveBeenCalledTimes(1);
-    expect(document.getElementById("img2img-xyz-session-status").textContent).toContain("in_progress");
+    expect(document.getElementById("img2img-xyz-session-status").textContent).toContain("running");
+    expect(document.getElementById("img2img-xyz-session-status").dataset.status).toBe("in_progress");
 
     document.getElementById("img2img-xyz-refresh").click();
     await flushPromises();
@@ -632,12 +633,14 @@ describe("xyz plot shell", () => {
     document.getElementById("prompt-xyz-axis-x-select").value = "prompt_sr";
     document.getElementById("prompt-xyz-axis-x-select").dispatchEvent(new Event("change", { bubbles: true }));
     expect(document.getElementById("prompt-xyz-axis-x-values").placeholder).toBe("cat, dog, fox");
-    expect(document.getElementById("prompt-xyz-axis-x-fill").hidden).toBe(true);
+    expect(document.getElementById("prompt-xyz-axis-x-fill").hidden).toBe(false);
+    expect(document.getElementById("prompt-xyz-axis-x-fill").disabled).toBe(true);
 
     document.getElementById("prompt-xyz-axis-y-select").value = "prompt_order";
     document.getElementById("prompt-xyz-axis-y-select").dispatchEvent(new Event("change", { bubbles: true }));
     expect(document.getElementById("prompt-xyz-axis-y-values").placeholder).toBe("cat, dog, bird");
-    expect(document.getElementById("prompt-xyz-axis-y-fill").hidden).toBe(true);
+    expect(document.getElementById("prompt-xyz-axis-y-fill").hidden).toBe(false);
+    expect(document.getElementById("prompt-xyz-axis-y-fill").disabled).toBe(true);
   });
 
   test("uses A1111 hires examples and user-facing input-mode hints", async () => {
@@ -671,8 +674,10 @@ describe("xyz plot shell", () => {
     document.body.appendChild(parent);
     let fullscreenActive = false;
 
+    const onStatusMessage = vi.fn();
     createXYZPlotShell({
       idPrefix: "xyz-preview",
+      onStatusMessage,
       parent,
       mode: "img2img",
       bootstrapState: createBootstrapState({
@@ -711,12 +716,14 @@ describe("xyz plot shell", () => {
 
     const fullscreenButton = document.getElementById("xyz-preview-preview-fullscreen");
     expect(fullscreenButton).not.toBeNull();
+    const sessionWord = document.getElementById("xyz-preview-session-status").textContent;
     fullscreenButton.click();
     await flushPromises();
 
     const zoomSlider = document.getElementById("xyz-preview-fullscreen-zoom");
     expect(zoomSlider).not.toBeNull();
     expect(zoomSlider.parentElement.hidden).toBe(false);
-    expect(document.getElementById("xyz-preview-session-status").textContent).toContain("entered fullscreen mode");
+    expect(onStatusMessage).toHaveBeenCalledWith(expect.stringContaining("entered fullscreen mode"));
+    expect(document.getElementById("xyz-preview-session-status").textContent).toBe(sessionWord);
   });
 });

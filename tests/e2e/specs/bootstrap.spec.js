@@ -273,14 +273,20 @@ test("loads the RookieUI bootstrap harness", async ({ page }) => {
   const extrasHeroWidth = await page.locator("#rookieui-extras-submit").evaluate((node) => {
     return Math.round(node.getBoundingClientRect().width);
   });
-  expect(Math.abs(extrasHeroWidth - 272)).toBeLessThanOrEqual(1);
+  const extrasCard = await page.locator("#rookieui-pane-extras .rookieui-shell__action-rail").evaluate((rail) => {
+    const style = getComputedStyle(rail);
+    const inside = rail.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    return { width: rail.getBoundingClientRect().width, inside };
+  });
+  expect(Math.abs(extrasCard.width - 420)).toBeLessThanOrEqual(1);
+  expect(Math.abs(extrasHeroWidth - extrasCard.inside)).toBeLessThanOrEqual(1);
   const extrasAlignment = await page.evaluate(() => {
-    const singlePane = document.querySelector("#rookieui-extras-single-pane");
-    const hero = document.querySelector("#rookieui-extras-submit");
-    const singleRect = singlePane?.getBoundingClientRect();
-    const heroRect = hero?.getBoundingClientRect();
+    const sourceCard = document.querySelector("#rookieui-extras-source");
+    const rail = document.querySelector("#rookieui-pane-extras .rookieui-shell__action-rail");
+    const sourceRect = sourceCard?.getBoundingClientRect();
+    const railRect = rail?.getBoundingClientRect();
     return {
-      topDelta: Math.abs((singleRect?.top ?? 0) - (heroRect?.top ?? 0)),
+      topDelta: Math.abs((sourceRect?.top ?? 0) - (railRect?.top ?? 0)),
     };
   });
   expect(extrasAlignment.topDelta).toBeLessThanOrEqual(2);
@@ -519,6 +525,10 @@ test("loads the RookieUI bootstrap harness", async ({ page }) => {
       moduleLeft: moduleRect?.left ?? 0,
       runLeft: runRect?.left ?? 0,
       modelLeft: modelRect?.left ?? 0,
+      moduleMiddle: (moduleRect?.top ?? 0) + (moduleRect?.height ?? 0) / 2,
+      runMiddle: (runRect?.top ?? 0) + (runRect?.height ?? 0) / 2,
+      moduleBottom: moduleRect?.bottom ?? 0,
+      modelTop: modelRect?.top ?? 0,
       moduleHeight: moduleRect?.height ?? 0,
       modelHeight: modelRect?.height ?? 0,
       weightWidth: weightRect?.width ?? 0,
@@ -526,7 +536,8 @@ test("loads the RookieUI bootstrap harness", async ({ page }) => {
     };
   });
   expect(txt2imgControlNetRowLayout.moduleLeft).toBeLessThan(txt2imgControlNetRowLayout.runLeft);
-  expect(txt2imgControlNetRowLayout.runLeft).toBeLessThan(txt2imgControlNetRowLayout.modelLeft);
+  expect(Math.abs(txt2imgControlNetRowLayout.runMiddle - txt2imgControlNetRowLayout.moduleMiddle)).toBeLessThanOrEqual(2);
+  expect(txt2imgControlNetRowLayout.modelTop).toBeGreaterThan(txt2imgControlNetRowLayout.moduleBottom);
   expect(Math.abs(txt2imgControlNetRowLayout.moduleHeight - txt2imgControlNetRowLayout.modelHeight)).toBeLessThanOrEqual(
     2,
   );
@@ -645,7 +656,7 @@ test("loads the RookieUI bootstrap harness", async ({ page }) => {
   });
   const img2imgRunPreprocessorButton = page.locator("#rookieui-img2img-controlnet-run-preprocessor-0");
   await expect(img2imgRunPreprocessorButton).toBeHidden();
-  await expect(page.locator("#rookieui-img2img-controlnet-preview-upload-action-0")).toBeHidden();
+  await expect(page.locator("#rookieui-img2img-controlnet-preview-upload-action-0")).toBeVisible();
   await page.locator("#rookieui-img2img-controlnet-preview-stage-0").hover();
   await expect(page.locator("#rookieui-img2img-controlnet-preview-upload-action-0")).toBeVisible();
   await expect(page.locator("#rookieui-img2img-controlnet-source-0-brush-toggle")).toBeVisible();
@@ -899,8 +910,8 @@ test("loads the RookieUI bootstrap harness", async ({ page }) => {
     return buttons.map((button) => Math.round(button.getBoundingClientRect().height));
   });
   expect(pngApplyHeights).toHaveLength(2);
-  expect(Math.max(...pngApplyHeights)).toBeLessThanOrEqual(42);
-  expect(Math.min(...pngApplyHeights)).toBeGreaterThanOrEqual(38);
+  expect(Math.max(...pngApplyHeights)).toBe(36);
+  expect(Math.min(...pngApplyHeights)).toBe(36);
   await page.setInputFiles("#rookieui-pnginfo-image-file", {
     name: "pnginfo.png",
     mimeType: "image/png",

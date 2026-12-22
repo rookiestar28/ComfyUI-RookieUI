@@ -8,8 +8,9 @@ export function createMossLayoutEditor({ container, elements, onChange = () => {
   root.id = "rookieui-moss-layout";
   const enabled = Object.assign(make("input"), { type: "checkbox", id: "rookieui-moss-layout-enabled" });
   const toggle = make("label", "Layout guidance (experimental) ");
-  toggle.style.cssText = "display:flex;justify-content:space-between;align-items:center;margin:8px 0";
-  enabled.className = "rookieui-shell__checkbox";
+  toggle.className = "rookieui-shell__moss-layout-toggle";
+  enabled.className = "rookieui-shell__switch";
+  enabled.setAttribute("role", "switch");
   toggle.append(enabled);
   const help = make("p", "Author ordered boxes in normalized y0, x0, y1, x1 coordinates (0–1000). Text and box adherence depend on the model.");
   help.className = "rookieui-shell__status";
@@ -22,12 +23,12 @@ export function createMossLayoutEditor({ container, elements, onChange = () => {
   error.id = "rookieui-moss-layout-error";
   error.setAttribute("role", "alert");
   error.className = "rookieui-shell__status";
-  error.style.color = "var(--rookieui-danger, #b42318)";
+  error.style.color = "var(--rookieui-tone-danger)";
   const preview = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   preview.id = "rookieui-moss-layout-preview";
   preview.setAttribute("role", "img");
   preview.setAttribute("aria-label", "Layout box projection at the selected output resolution");
-  preview.style.cssText = "width:100%;max-height:240px;border:1px solid currentColor;margin-top:8px";
+  preview.classList.add("rookieui-shell__moss-layout-preview");
   root.append(toggle, help, rows, add, error, preview);
   container.append(root);
   let state = emptyDraft();
@@ -92,14 +93,16 @@ export function createMossLayoutEditor({ container, elements, onChange = () => {
     state.elements.forEach((row, index) => {
       const group = make("fieldset");
       group.setAttribute("data-layout-row", String(index));
-      group.style.cssText = "min-width:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0;padding:10px;border:1px solid currentColor;border-radius:8px";
+      group.className = "rookieui-shell__moss-layout-box";
       group.append(make("legend", `Element ${index + 1}`));
       const field = (name, node, callback) => {
         const label = make("label", `${name} `);
-        label.style.cssText = `display:grid;gap:4px;grid-column:${["y0", "x0", "y1", "x1"].includes(name) ? "auto" : "1 / -1"}`;
+        label.className = "rookieui-shell__moss-layout-field";
+        if (!["y0", "x0", "y1", "x1"].includes(name)) {
+          label.classList.add("rookieui-shell__moss-layout-field--full");
+        }
         node.setAttribute("aria-label", `Element ${index + 1} ${name}`);
         node.setAttribute("data-layout-field", name.toLowerCase());
-        node.style.cssText = "width:100%;box-sizing:border-box";
         node.className = node.tagName === "SELECT" ? "rookieui-shell__select" : node.tagName === "TEXTAREA" ? "rookieui-shell__textarea" : "rookieui-shell__input";
         node.addEventListener("input", () => { callback(); commit(); });
         label.append(node);
@@ -128,7 +131,7 @@ export function createMossLayoutEditor({ container, elements, onChange = () => {
         if (palette.value.trim()) row.palette = values; else delete row.palette;
       });
       const actions = make("div");
-      actions.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;grid-column:1 / -1";
+      actions.className = "rookieui-shell__moss-layout-actions";
       for (const [name, label, offset] of [["up", "Move up", -1], ["down", "Move down", 1], ["delete", "Delete", 0]]) {
         const button = Object.assign(make("button", label), { type: "button" });
         button.className = "rookieui-shell__button rookieui-shell__button--secondary";

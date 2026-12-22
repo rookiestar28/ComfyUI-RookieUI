@@ -35,6 +35,14 @@ function createContext() {
       button.textContent = label;
       return button;
     },
+    createIconActionButton(id, iconClassName, title) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.id = id;
+      button.title = title;
+      return button;
+    },
+    createPreviewFullscreenViewer: () => ({ destroy: vi.fn() }),
     createList(id) {
       const list = document.createElement("ul");
       list.id = id;

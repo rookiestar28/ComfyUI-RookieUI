@@ -295,67 +295,6 @@
   width: 100%;
 }
 
-.rookieui-shell__controlnet-timestep-field {
-  display: grid;
-  gap: 6px;
-}
-
-.rookieui-shell__controlnet-timestep-values {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 88px));
-  justify-content: end;
-  gap: 6px;
-}
-
-.rookieui-shell__controlnet-timestep-values .rookieui-shell__input {
-  padding-block: 5px;
-}
-
-.rookieui-shell__controlnet-timestep-sliders {
-  display: grid;
-  gap: 4px;
-}
-
-.rookieui-shell__controlnet-slider-scale {
-  display: flex;
-  justify-content: space-between;
-  color: var(--rookieui-text-muted);
-  font-size: 11px;
-}
-
-.rookieui-shell__controlnet-segmented-field {
-  display: grid;
-  gap: 6px;
-}
-
-.rookieui-shell__controlnet-segmented {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.rookieui-shell__controlnet-segmented-option {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 28px;
-  border: 1px solid var(--rookieui-border);
-  border-radius: var(--rookieui-radius-control);
-  padding: 4px 10px;
-  background: var(--rookieui-bg-input);
-  color: var(--rookieui-text-secondary);
-  font: inherit;
-  font-size: 12px;
-  line-height: 1.2;
-  cursor: pointer;
-}
-
-.rookieui-shell__controlnet-segmented-option[data-active="true"] {
-  border-color: var(--rookieui-border-strong);
-  background: color-mix(in srgb, var(--rookieui-accent) 18%, var(--rookieui-bg-input));
-  color: var(--rookieui-text-primary);
-}
-
 .rookieui-shell__controlnet-upload-row {
   display: grid;
   gap: 8px;

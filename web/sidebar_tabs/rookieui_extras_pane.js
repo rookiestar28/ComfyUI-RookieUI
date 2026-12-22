@@ -1,5 +1,24 @@
 import { setIcon } from "../rookieui_icons_deps.js";
 
+import { createStatusView } from "../rookieui_layout_deps.js";
+
+// The status view's table for Extras: the sentence of a run becomes a chip; any other sentence stays as text.
+export function describeExtrasStatus(text) {
+  const sentence = String(text ?? "").trim();
+  const [head, ...notes] = sentence.split(" | ");
+  if (head === "Idle") return { chip: "Idle", tone: "idle", notes };
+  if (head === "Running Extras...") return { chip: "Running", tone: "info", notes };
+  const generated = /^Generated (\d+) extras output\(s\)$/.exec(head);
+  if (generated) {
+    // A face restoration that worked reports "<name>: applied"; every other note is a warning.
+    const tone = notes.every((note) => note.endsWith(": applied")) ? "ok" : "warn";
+    return { chip: "Completed", tone, notes: generated[1] === "1" ? notes : [head, ...notes] };
+  }
+  const failed = /^Request failed: (.*)$/.exec(head);
+  if (failed) return { chip: "Request failed", tone: "danger", notes: [failed[1], ...notes] };
+  return { chip: "", text: sentence };
+}
+
 export function buildExtrasPane(parent, bootstrapState, formRegistry, context) {
   const {
     appendTextElement,
@@ -7,10 +26,10 @@ export function buildExtrasPane(parent, bootstrapState, formRegistry, context) {
     createInput,
     createCheckbox,
     createInlineCheckboxField,
-    createHiresFixSection,
     createField,
     createList,
     createIconActionButton,
+    createPreviewFullscreenViewer,
     syncExtrasMode,
     loadExtrasFiles,
     updateExtrasPreview,
@@ -23,7 +42,7 @@ export function buildExtrasPane(parent, bootstrapState, formRegistry, context) {
   } = context;
   const inventory = bootstrapState.models ?? {};
   const section = document.createElement("section");
-  section.className = "rookieui-shell__section";
+  section.className = "rookieui-shell__section rookieui-shell__card-page";
   parent.appendChild(section);
 
   const workspace = document.createElement("div");
@@ -45,9 +64,15 @@ export function buildExtrasPane(parent, bootstrapState, formRegistry, context) {
     lastResult: null,
   };
 
+  // One card: the mode keys, then the pane of the chosen mode.
+  const sourceCard = document.createElement("section");
+  sourceCard.className = "rookieui-shell__section rookieui-shell__card";
+  sourceCard.id = "rookieui-extras-source";
+  leftColumn.appendChild(sourceCard);
+
   const modeTabs = document.createElement("div");
-  modeTabs.className = "rookieui-shell__subtabs";
-  leftColumn.appendChild(modeTabs);
+  modeTabs.className = "rookieui-shell__subtabs rookieui-shell__subtabs--mode";
+  sourceCard.appendChild(modeTabs);
 
   const singleButton = document.createElement("button");
   singleButton.type = "button";
@@ -66,8 +91,8 @@ export function buildExtrasPane(parent, bootstrapState, formRegistry, context) {
   const singlePane = document.createElement("section");
   singlePane.className = "rookieui-shell__section rookieui-shell__section--soft rookieui-shell__subpane";
   singlePane.id = "rookieui-extras-single-pane";
-  leftColumn.appendChild(singlePane);
-  appendTextElement(singlePane, "h4", "rookieui-shell__section-title", "Single Image");
+  sourceCard.appendChild(singlePane);
+  appendTextElement(singlePane, "h4", "rookieui-shell__section-title rookieui-shell__sr-only", "Single Image");
 
   const singleDropzone = document.createElement("label");
   singleDropzone.className = "rookieui-shell__dropzone";
@@ -82,6 +107,20 @@ export function buildExtrasPane(parent, bootstrapState, formRegistry, context) {
   singleFileInput.accept = "image/png,image/webp,image/jpeg";
   singleDropzone.appendChild(singleFileInput);
 
+  // The chosen image, above the drop zone.
+  const sourceImage = document.createElement("img");
+  sourceImage.className = "rookieui-shell__extras-source-image";
+  sourceImage.id = "rookieui-extras-source-image";
+  sourceImage.alt = "Selected image";
+  sourceImage.hidden = true;
+  singlePane.insertBefore(sourceImage, singleDropzone);
+  const showSourceImage = () => {
+    const url = state.singleImage?.dataUrl ?? "";
+    if (url) sourceImage.src = url;
+    else sourceImage.removeAttribute("src");
+    sourceImage.hidden = !url;
+  };
+
   const singleStatus = appendTextElement(
     singlePane,
     "p",
@@ -93,8 +132,8 @@ export function buildExtrasPane(parent, bootstrapState, formRegistry, context) {
   const batchPane = document.createElement("section");
   batchPane.className = "rookieui-shell__section rookieui-shell__section--soft rookieui-shell__subpane";
   batchPane.id = "rookieui-extras-batch-pane";
-  leftColumn.appendChild(batchPane);
-  appendTextElement(batchPane, "h4", "rookieui-shell__section-title", "Batch Process");
+  sourceCard.appendChild(batchPane);
+  appendTextElement(batchPane, "h4", "rookieui-shell__section-title rookieui-shell__sr-only", "Batch Process");
 
   const batchDropzone = document.createElement("label");
   batchDropzone.className = "rookieui-shell__dropzone";
@@ -121,13 +160,9 @@ export function buildExtrasPane(parent, bootstrapState, formRegistry, context) {
   );
 
   const optionsSection = document.createElement("section");
-  optionsSection.className = "rookieui-shell__section rookieui-shell__section--soft";
+  optionsSection.className = "rookieui-shell__section rookieui-shell__card";
   leftColumn.appendChild(optionsSection);
   appendTextElement(optionsSection, "h4", "rookieui-shell__section-title", "Postprocessing");
-
-  const optionsGrid = document.createElement("div");
-  optionsGrid.className = "rookieui-shell__grid rookieui-shell__grid--two-column";
-  optionsSection.appendChild(optionsGrid);
 
   const elements = {
     hiresEnabled: createCheckbox("rookieui-extras-hires-enabled", true),
@@ -175,15 +210,44 @@ export function buildExtrasPane(parent, bootstrapState, formRegistry, context) {
   };
 
   // IMPORTANT: keep Extras Hires.fix controls wired to existing upscale fields so this section executes real postprocessing behavior.
-  const extrasHiresGrid = createHiresFixSection(optionsSection, "rookieui-extras-hires-controls", elements.hiresEnabled);
-  extrasHiresGrid.parentElement?.classList.add("rookieui-shell__hires--integrated");
+  // On this page it is a switch row with its fields in view, without a fold.
+  [elements.hiresEnabled, elements.colorCorrection].forEach((input) => {
+    input.className = "rookieui-shell__switch";
+    input.setAttribute("role", "switch");
+  });
+  const appendDivider = (parent) => {
+    const rule = document.createElement("div");
+    rule.className = "rookieui-shell__divider";
+    rule.setAttribute("aria-hidden", "true");
+    parent.appendChild(rule);
+  };
+  const appendRows = (parent) => {
+    const rows = document.createElement("div");
+    rows.className = "rookieui-shell__grid rookieui-shell__rows";
+    parent.appendChild(rows);
+    return rows;
+  };
+  const hiresSection = document.createElement("div");
+  hiresSection.className = "rookieui-shell__section rookieui-shell__hires rookieui-shell__hires--integrated";
+  hiresSection.id = "rookieui-extras-hires-controls";
+  optionsSection.appendChild(hiresSection);
+  // The label element names the switch.
+  const hiresToggle = document.createElement("label");
+  hiresToggle.className = "rookieui-shell__hires-toggle";
+  appendTextElement(hiresToggle, "span", "rookieui-shell__field-label", "Hires. fix");
+  hiresToggle.appendChild(elements.hiresEnabled);
+  hiresSection.appendChild(hiresToggle);
+  const extrasHiresGrid = appendRows(hiresSection);
   createField(extrasHiresGrid, "Scale Mode", elements.scaleMode);
   createField(extrasHiresGrid, "Scale By", elements.scaleBy);
   createField(extrasHiresGrid, "Target Width", elements.targetWidth);
   createField(extrasHiresGrid, "Target Height", elements.targetHeight);
+  appendDivider(extrasHiresGrid);
   createField(extrasHiresGrid, "Upscaler 1", elements.upscaler1);
   createField(extrasHiresGrid, "Upscaler 2", elements.upscaler2);
   createField(extrasHiresGrid, "Upscaler 2 visibility", elements.upscaler2Visibility);
+  const optionsGrid = appendRows(optionsSection);
+  appendDivider(optionsGrid);
   createInlineCheckboxField(optionsGrid, "Color Correction", elements.colorCorrection);
   createField(optionsGrid, "Face Restoration", elements.faceRestoration);
   createField(optionsGrid, "CodeFormer Weight", elements.codeformerWeight);
@@ -193,16 +257,15 @@ export function buildExtrasPane(parent, bootstrapState, formRegistry, context) {
   rightColumn.appendChild(actionRail);
 
   let extrasRailAlignRafToken = null;
-  const resolveActiveExtrasPane = () => (state.mode === "batch_process" ? batchPane : singlePane);
   const syncExtrasActionRailAlignment = () => {
     const ownerPane = section.closest(".rookieui-shell__pane");
     if (ownerPane?.hidden) {
       return;
     }
-    const activePaneRect = resolveActiveExtrasPane().getBoundingClientRect();
+    const sourceRect = sourceCard.getBoundingClientRect();
     const actionRailRect = actionRail.getBoundingClientRect();
     const currentMarginTop = Number.parseFloat(globalThis.getComputedStyle?.(actionRail)?.marginTop ?? "0") || 0;
-    const marginTop = Math.max(0, Math.round(currentMarginTop + (activePaneRect.top - actionRailRect.top)));
+    const marginTop = Math.max(0, Math.round(currentMarginTop + (sourceRect.top - actionRailRect.top)));
     // CRITICAL: keep Extras rail alignment dynamic; fixed offsets drift across Linux/Windows font metrics and cause flaky E2E top-delta checks.
     actionRail.style.marginTop = `${marginTop}px`;
   };
@@ -252,16 +315,23 @@ export function buildExtrasPane(parent, bootstrapState, formRegistry, context) {
   });
   generateActionRow.appendChild(generateOpenPngInfo);
 
+  appendDivider(actionRail);
+  const resultRow = document.createElement("div");
+  resultRow.className = "rookieui-shell__extras-result";
+  actionRail.appendChild(resultRow);
   const statusNode = appendTextElement(
-    actionRail,
+    resultRow,
     "p",
     "rookieui-shell__status rookieui-shell__status--inline",
     "Idle",
     "rookieui-extras-status",
   );
+  const statusView = createStatusView(statusNode, describeExtrasStatus);
+  // The size of the saved file, once a request has worked. It stands beside the view, which is drawn anew.
+  const resultSize = appendTextElement(resultRow, "span", "rookieui-shell__extras-result-size", "");
 
   const previewSection = document.createElement("section");
-  previewSection.className = "rookieui-shell__section rookieui-shell__section--soft";
+  previewSection.className = "rookieui-shell__section rookieui-shell__card";
   rightColumn.appendChild(previewSection);
   appendTextElement(previewSection, "h4", "rookieui-shell__section-title", "Preview");
 
@@ -274,6 +344,14 @@ export function buildExtrasPane(parent, bootstrapState, formRegistry, context) {
   const previewToolbar = document.createElement("div");
   previewToolbar.className = "rookieui-shell__preview-toolbar";
   previewSection.appendChild(previewToolbar);
+  // The board's full-screen key on the picture. No status node: its messages would replace the result's.
+  const previewViewer = createPreviewFullscreenViewer({
+    idPrefix: "rookieui-extras",
+    previewBox,
+    previewToolbar,
+    createIconActionButton,
+    labelText: "Preview",
+  });
 
   const sendToImg2Img = createIconActionButton(
     "rookieui-extras-preview-img2img",
@@ -316,6 +394,8 @@ export function buildExtrasPane(parent, bootstrapState, formRegistry, context) {
   const setSingleFiles = async (files) => {
     const [entry] = await loadExtrasFiles(files);
     state.singleImage = entry ?? null;
+    showSourceImage();
+    resultSize.textContent = "";
     singleStatus.textContent = entry ? `Loaded ${entry.name}` : "No image selected.";
     updateExtrasPreview(
       previewBox,
@@ -434,6 +514,8 @@ export function buildExtrasPane(parent, bootstrapState, formRegistry, context) {
         dataUrl: imageData,
       };
       singleStatus.textContent = `Loaded ${state.singleImage.name}`;
+      showSourceImage();
+      resultSize.textContent = "";
       updateExtrasPreview(previewBox, imageData, "Extras preview will appear here after processing.");
       syncExtrasMode([singleButton, batchButton], [singlePane, batchPane], state.mode);
       captureExtrasState();
@@ -448,8 +530,22 @@ export function buildExtrasPane(parent, bootstrapState, formRegistry, context) {
   };
   globalThis.document?.addEventListener?.("rookieui:extras:preview-handoff", handlePreviewHandoff);
 
+  // The size of the saved file, from the picture itself.
+  const showResultSize = () => {
+    const image = previewBox.querySelector("img");
+    const write = () => {
+      resultSize.textContent = image.naturalWidth ? `${image.naturalWidth} × ${image.naturalHeight}` : "";
+    };
+    if (image?.complete) write();
+    else image?.addEventListener("load", write, { once: true });
+  };
+
   submitButton.addEventListener("click", async () => {
+    const previousResult = state.lastResult;
+    resultSize.textContent = "";
     await submitExtras(bootstrapState, state, elements, statusNode, previewBox);
+    // submitExtras keeps a result only for a request that worked.
+    if (state.lastResult !== previousResult) showResultSize();
     captureExtrasState();
   });
 
@@ -466,6 +562,8 @@ export function buildExtrasPane(parent, bootstrapState, formRegistry, context) {
         extrasRailAlignRafToken = null;
       }
       extrasAlignObserver?.disconnect?.();
+      previewViewer.destroy();
+      statusView.destroy();
       globalThis.removeEventListener?.("resize", queueExtrasActionRailAlignment);
       globalThis.document?.removeEventListener?.("rookieui:extras:preview-handoff", handlePreviewHandoff);
     },

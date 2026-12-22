@@ -2,6 +2,7 @@ import { setIcon } from "../../rookieui_icons_deps.js";
 import {
   CANVAS_ACTIONS,
   hasCanvasSourceImage,
+  isCanvasElementFullscreen,
   resolveCanvasInteractionMode,
 } from "../rookieui_canvas_surface_contract.js";
 
@@ -32,7 +33,6 @@ export function createControlNetPreviewStage({ idPrefix, index, appendTextElemen
 
   const toolbar = document.createElement("div");
   toolbar.className = "rookieui-shell__controlnet-preview-toolbar";
-  stage.appendChild(toolbar);
 
   const fullscreenButton = createControlNetPreviewActionButton({
     toolbar,
@@ -139,13 +139,28 @@ export function createControlNetPreviewStage({ idPrefix, index, appendTextElemen
   dualPane.className = "rookieui-shell__controlnet-preview-dual-pane";
   dualPane.id = `${idPrefix}-preview-dual-pane-${index}`;
   dualPane.dataset.generatedVisible = "false";
-  dualPane.appendChild(stage);
-  dualPane.appendChild(generatedLane);
+
+  // Each picture has its name and its keys in a row above it.
+  const createPane = (name, picture) => {
+    const pane = document.createElement("div");
+    pane.className = "rookieui-shell__controlnet-pane";
+    const caption = document.createElement("div");
+    caption.className = "rookieui-shell__controlnet-caption";
+    appendTextElement(caption, "span", "rookieui-shell__field-label", name);
+    pane.append(caption, picture);
+    dualPane.appendChild(pane);
+    return caption;
+  };
+  const sourceCaption = createPane("Source", stage);
+  const generatedCaption = createPane("Preview", generatedLane);
+  sourceCaption.appendChild(toolbar);
 
   return {
     unitIndex: index,
     dualPane,
     stage,
+    sourceCaption,
+    generatedCaption,
     generatedLane,
     generatedImage,
     generatedPlaceholder,
@@ -166,6 +181,25 @@ export function createControlNetPreviewStage({ idPrefix, index, appendTextElemen
       limit: 24,
     },
   };
+}
+
+/**
+ * IMPORTANT: the keys stand above the pictures, but only what is inside the fullscreen element is on screen. A
+ * fullscreen source canvas must hold every key, or brush, undo and exit are out of reach.
+ */
+export function placeControlNetPreviewKeys(previewState, { fullscreen = false } = {}) {
+  const { stage, sourceCaption, generatedCaption, generatedLane, toolbar, fullscreenButton } = previewState;
+  const held = stage.ownerDocument.activeElement;
+  const keepFocus = held === fullscreenButton || toolbar.contains(held);
+  const home = fullscreen ? stage : sourceCaption;
+  if (toolbar.parentElement !== home) home.appendChild(toolbar);
+  // The Preview pane is drawn only with a picture; without one its key stays with the others.
+  if (!fullscreen && !generatedLane.hidden) {
+    if (fullscreenButton.parentElement !== generatedCaption) generatedCaption.appendChild(fullscreenButton);
+  } else if (toolbar.firstElementChild !== fullscreenButton) {
+    toolbar.prepend(fullscreenButton);
+  }
+  if (keepFocus && stage.ownerDocument.activeElement !== held) held.focus();
 }
 
 export function setControlNetPreview(
@@ -213,6 +247,7 @@ export function setControlNetGeneratedPreview(previewState, { imageData = "", vi
     previewState.dualPane.dataset.generatedVisible = shouldShow ? "true" : "false";
   }
   previewState.generatedLane.hidden = !shouldShow;
+  placeControlNetPreviewKeys(previewState, { fullscreen: isCanvasElementFullscreen(previewState.stage) });
   if (shouldShow) {
     previewState.generatedImage.src = normalizedImage;
     previewState.generatedImage.hidden = false;

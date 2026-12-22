@@ -1682,6 +1682,7 @@ describe("registerRookieUIBootstrapExtension", () => {
     expect(document.getElementById("rookieui-styles-panes").href).toContain(ROOKIEUI_ASSET_REVISION);
     expect(document.getElementById("rookieui-styles-controlnet").href).toContain(ROOKIEUI_ASSET_REVISION);
     expect(document.getElementById("rookieui-styles-layout").href).toContain(ROOKIEUI_ASSET_REVISION);
+    expect(document.getElementById("rookieui-styles-feature-panels").href).toContain(ROOKIEUI_ASSET_REVISION);
     expect(document.getElementById("rookieui-txt2img-preview-fullscreen")).not.toBeNull();
     expect(document.getElementById("rookieui-img2img-preview-fullscreen")).not.toBeNull();
     expect(window.__ROOKIEUI_BOOTSTRAP__.models.catalog.primary_model_category_by_family.flux).toBe(
@@ -1939,8 +1940,12 @@ describe("registerRookieUIBootstrapExtension", () => {
         .querySelector("#rookieui-txt2img-controlnet-preview-stage-0 .rookieui-shell__controlnet-preview-placeholder-icon [data-icon]")
         ?.getAttribute("data-icon"),
     ).toBe("upload");
-    expect(document.getElementById("rookieui-txt2img-controlnet-control-mode-segmented-0")).not.toBeNull();
-    expect(document.getElementById("rookieui-txt2img-controlnet-resize-mode-segmented-0")).not.toBeNull();
+    expect(document.getElementById("rookieui-txt2img-controlnet-control-mode-0")?.hidden).toBe(false);
+    expect(document.getElementById("rookieui-txt2img-controlnet-control-mode-0")?.getAttribute("aria-hidden"))
+      .toBeNull();
+    expect(document.getElementById("rookieui-txt2img-controlnet-resize-mode-0")?.hidden).toBe(false);
+    expect(document.getElementById("rookieui-txt2img-controlnet-resize-mode-0")?.getAttribute("aria-hidden"))
+      .toBeNull();
     expect(
       document.getElementById("rookieui-txt2img-controlnet-allow-preview-field-0")?.classList.contains(
         "rookieui-shell__controlnet-toggle-field",
@@ -2224,8 +2229,12 @@ describe("registerRookieUIBootstrapExtension", () => {
     expect(img2imgRunPreprocessorButton).not.toBeNull();
     expect(img2imgRunPreprocessorButton?.hidden).toBe(true);
     expect(img2imgRunPreprocessorButton?.querySelector(".rookieui-shell__mini-action-icon [data-icon]")?.getAttribute("data-icon")).toBe("bolt");
-    expect(document.getElementById("rookieui-img2img-controlnet-control-mode-segmented-0")).not.toBeNull();
-    expect(document.getElementById("rookieui-img2img-controlnet-resize-mode-segmented-0")).not.toBeNull();
+    expect(document.getElementById("rookieui-img2img-controlnet-control-mode-0")?.hidden).toBe(false);
+    expect(document.getElementById("rookieui-img2img-controlnet-control-mode-0")?.getAttribute("aria-hidden"))
+      .toBeNull();
+    expect(document.getElementById("rookieui-img2img-controlnet-resize-mode-0")?.hidden).toBe(false);
+    expect(document.getElementById("rookieui-img2img-controlnet-resize-mode-0")?.getAttribute("aria-hidden"))
+      .toBeNull();
     expect(
       document.getElementById("rookieui-img2img-controlnet-use-mask-field-0")?.classList.contains(
         "rookieui-shell__controlnet-toggle-field",

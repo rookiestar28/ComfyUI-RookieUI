@@ -1,6 +1,8 @@
 // Token rows and summary cards of the Prompt Workbench. Its shell builds them through these.
+import { applyIconButtonLabel } from "./rookieui_prompt_workbench_icons.js";
 import {
   adjustPromptTokenWeight,
+  extractTokenWeight,
   normalizePromptEntry,
   normalizeTokenText,
   serializeTokenPayload,
@@ -20,6 +22,13 @@ export function createSummaryCards({ appendTextElement, idPrefix, summaryGrid, s
     summaryGrid.appendChild(card);
     return value;
   };
+}
+
+function appendWeightValue(parent, text) {
+  const value = document.createElement("span");
+  value.className = "rookieui-shell__prompt-workbench-token-weight-value";
+  value.textContent = text;
+  parent.appendChild(value);
 }
 
 // One per Workbench instance: the dragged token id is that instance's own state.
@@ -86,7 +95,7 @@ export function createTokenRows({
       const selectedCheckbox = document.createElement("input");
       selectedCheckbox.type = "checkbox";
       selectedCheckbox.id = `${idPrefix}-token-select-${index}`;
-      selectedCheckbox.className = "rookieui-shell__prompt-workbench-token-select";
+      selectedCheckbox.className = "rookieui-shell__checkbox rookieui-shell__prompt-workbench-token-select";
       selectedCheckbox.setAttribute("aria-label", `Select prompt token ${index + 1}`);
       selectedCheckbox.checked = Boolean(token.selected);
       selectedCheckbox.addEventListener("change", () => {
@@ -123,48 +132,63 @@ export function createTokenRows({
       controls.setAttribute("aria-label", "Prompt token quick actions");
       row.appendChild(controls);
 
-      const toggleButton = createActionButton(`${idPrefix}-token-toggle-${index}`, token.disabled ? "Enable" : "Disable");
-      toggleButton.addEventListener("click", () => {
-        token.disabled = !token.disabled;
-        rebuildPromptFromEditor(token.disabled ? "Disabled prompt token" : "Enabled prompt token");
-      });
-      controls.appendChild(toggleButton);
+      const weight = document.createElement("span");
+      weight.className = "rookieui-shell__prompt-workbench-token-weight";
+      controls.appendChild(weight);
 
-      const upButton = createActionButton(`${idPrefix}-token-up-${index}`, "Up");
-      upButton.addEventListener("click", () => {
-        if (index <= 0) {
-          return;
+      // The name and title of each icon button are the words the button carried before.
+      const addAction = (parent, action, icon, label) => {
+        const button = createActionButton(`${idPrefix}-token-${action}-${index}`, "");
+        applyIconButtonLabel(button, icon, label);
+        button.dataset.action = action;
+        parent.appendChild(button);
+        return button;
+      };
+
+      // A moved token takes the focus along, so that a key held on it moves that token again.
+      const followFocus = (button, action, nextIndex) => {
+        if (button.ownerDocument.activeElement === button) {
+          button.ownerDocument.getElementById(`${idPrefix}-token-${action}-${nextIndex}`)?.focus();
         }
-        [tokens[index - 1], tokens[index]] = [tokens[index], tokens[index - 1]];
-        rebuildPromptFromEditor("Moved prompt token up");
-      });
-      controls.appendChild(upButton);
+      };
 
-      const downButton = createActionButton(`${idPrefix}-token-down-${index}`, "Down");
-      downButton.addEventListener("click", () => {
-        if (index >= tokens.length - 1) {
-          return;
-        }
-        [tokens[index], tokens[index + 1]] = [tokens[index + 1], tokens[index]];
-        rebuildPromptFromEditor("Moved prompt token down");
-      });
-      controls.appendChild(downButton);
-
-      const weightUpButton = createActionButton(`${idPrefix}-token-weight-up-${index}`, "Weight +");
-      weightUpButton.addEventListener("click", () => {
-        updateTokenText(token, adjustPromptTokenWeight(token.raw_text ?? token.text, 0.1));
-        rebuildPromptFromEditor("Increased prompt token weight");
-      });
-      controls.appendChild(weightUpButton);
-
-      const weightDownButton = createActionButton(`${idPrefix}-token-weight-down-${index}`, "Weight -");
+      const weightDownButton = addAction(weight, "weight-down", "minus", "Weight -");
       weightDownButton.addEventListener("click", () => {
         updateTokenText(token, adjustPromptTokenWeight(token.raw_text ?? token.text, -0.1));
         rebuildPromptFromEditor("Decreased prompt token weight");
       });
-      controls.appendChild(weightDownButton);
 
-      const copyButton = createActionButton(`${idPrefix}-token-copy-${index}`, "Copy");
+      // Read only, from the parser the two keys use; the field keeps the raw token text.
+      const weightNumber = extractTokenWeight(token.raw_text ?? token.text) ?? 1;
+      appendWeightValue(weight, Number.isInteger(weightNumber) ? weightNumber.toFixed(1) : String(weightNumber));
+
+      const weightUpButton = addAction(weight, "weight-up", "plus", "Weight +");
+      weightUpButton.addEventListener("click", () => {
+        updateTokenText(token, adjustPromptTokenWeight(token.raw_text ?? token.text, 0.1));
+        rebuildPromptFromEditor("Increased prompt token weight");
+      });
+
+      const upButton = addAction(controls, "up", "arrow-up", "Up");
+      upButton.addEventListener("click", () => {
+        if (index <= 0) {
+          return;
+        }
+        followFocus(upButton, "up", index - 1);
+        [tokens[index - 1], tokens[index]] = [tokens[index], tokens[index - 1]];
+        rebuildPromptFromEditor("Moved prompt token up");
+      });
+
+      const downButton = addAction(controls, "down", "arrow-down", "Down");
+      downButton.addEventListener("click", () => {
+        if (index >= tokens.length - 1) {
+          return;
+        }
+        followFocus(downButton, "down", index + 1);
+        [tokens[index], tokens[index + 1]] = [tokens[index + 1], tokens[index]];
+        rebuildPromptFromEditor("Moved prompt token down");
+      });
+
+      const copyButton = addAction(controls, "copy", "copy", "Copy");
       copyButton.addEventListener("click", () => {
         const tokenText = normalizeTokenText(token.raw_text ?? token.text);
         if (navigator?.clipboard?.writeText) {
@@ -172,16 +196,8 @@ export function createTokenRows({
         }
         updateStatus("Copied prompt token");
       });
-      controls.appendChild(copyButton);
 
-      const deleteButton = createActionButton(`${idPrefix}-token-delete-${index}`, "Delete");
-      deleteButton.addEventListener("click", () => {
-        tokens.splice(index, 1);
-        rebuildPromptFromEditor("Deleted prompt token");
-      });
-      controls.appendChild(deleteButton);
-
-      const favoriteButton = createActionButton(`${idPrefix}-token-favorite-${index}`, "Favorite");
+      const favoriteButton = addAction(controls, "favorite", "star", "Favorite");
       favoriteButton.addEventListener("click", () => {
         const item = {
           label: token.raw_text ?? token.text,
@@ -200,25 +216,41 @@ export function createTokenRows({
           syncUi();
         });
       });
-      controls.appendChild(favoriteButton);
 
-      const translateButton = createActionButton(`${idPrefix}-token-translate-${index}`, "Translate");
+      const translateButton = addAction(controls, "translate", "globe", "Translate");
       translateButton.addEventListener("click", () => {
         translateTokenBatch([token], String(configState.language ?? "en").trim() || "en");
       });
-      controls.appendChild(translateButton);
 
-      const blacklistButton = createActionButton(`${idPrefix}-token-blacklist-${index}`, "Blacklist");
-      blacklistButton.addEventListener("click", () => {
-        addTokenToBlacklist(token.raw_text ?? token.text);
-      });
-      controls.appendChild(blacklistButton);
-
-      const translationBlacklistButton = createActionButton(`${idPrefix}-token-translation-blacklist-${index}`, "Skip Translate");
+      const translationBlacklistButton = addAction(controls, "translation-blacklist", "skip", "Skip Translate");
       translationBlacklistButton.addEventListener("click", () => {
         addTokensToTranslationBlacklist([token.raw_text ?? token.text]);
       });
-      controls.appendChild(translationBlacklistButton);
+
+      const blacklistButton = addAction(controls, "blacklist", "ban", "Blacklist");
+      blacklistButton.addEventListener("click", () => {
+        addTokenToBlacklist(token.raw_text ?? token.text);
+      });
+
+      const deleteButton = addAction(controls, "delete", "trash", "Delete");
+      deleteButton.addEventListener("click", () => {
+        tokens.splice(index, 1);
+        rebuildPromptFromEditor("Deleted prompt token");
+      });
+
+      const enableSwitch = document.createElement("input");
+      enableSwitch.type = "checkbox";
+      enableSwitch.id = `${idPrefix}-token-toggle-${index}`;
+      enableSwitch.className = "rookieui-shell__switch";
+      enableSwitch.setAttribute("role", "switch");
+      enableSwitch.setAttribute("aria-label", "Enable");
+      enableSwitch.title = "Enable";
+      enableSwitch.checked = !token.disabled;
+      enableSwitch.addEventListener("change", () => {
+        token.disabled = !enableSwitch.checked;
+        rebuildPromptFromEditor(token.disabled ? "Disabled prompt token" : "Enabled prompt token");
+      });
+      controls.appendChild(enableSwitch);
 
       list.appendChild(row);
     });

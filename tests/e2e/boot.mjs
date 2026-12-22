@@ -428,6 +428,33 @@ async function handleE2EFetch(url, options = {}) {
   }
 
   if (route === "/rookieui/pnginfo/inspect") {
+    // The metadata the PngInfo board draws, for the measured comparison with it.
+    if (params.get("pnginfoBoard") === "1") {
+      const prompt = "A red ceramic mug on a white studio table, clean product photograph.";
+      return new Response(
+        JSON.stringify({
+          source_type: "a1111",
+          target_form: "txt2img",
+          payload: {
+            prompt,
+            steps: 28,
+            sampler_name: "DPM++ 2M",
+            scheduler_name: "Karras",
+            cfg_scale: 7,
+            seed: 46,
+            checkpoint_name: "legacy/amanatsuIllustrious_v11.safetensors",
+          },
+          raw_parameters: { "Size-1": 1024, "Size-2": 1024, "Model hash": "[MODEL HASH]" },
+          metadata_items: { parameters: prompt },
+          apply_targets: ["txt2img", "img2img"],
+          unsupported_fields: ["Token merging ratio"],
+          warnings: [
+            "Imported checkpoint was not found in the current host inventory and fell back to the active default.",
+          ],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    }
     if (params.get("mossPng") === "1") {
       return new Response(JSON.stringify({ source_type: "rookieui", target_form: "txt2img",
         payload: { profile: "moss_image_sft", prompt: "synthetic PNG restored 中文", negative_prompt: "synthetic negative",
@@ -496,13 +523,30 @@ async function handleE2EFetch(url, options = {}) {
   if (route === "/rookieui/extras/run") {
     const payload = JSON.parse(options.body ?? "{}");
     window.__ROOKIEUI_E2E_REQUESTS__.extras.push(payload);
+    // The run the Extras board draws, for the measured comparison with it.
+    if (params.get("extrasBoard") === "1") {
+      const canvas = Object.assign(document.createElement("canvas"), { width: 2048, height: 2048 });
+      canvas.getContext("2d").fillRect(0, 0, 2048, 2048);
+      return new Response(
+        JSON.stringify({
+          status: "ok",
+          mode: "single_image",
+          output_assets: ["rookieui_extras_output.png"],
+          preview_asset: "rookieui_extras_output.png",
+          preview_data_url: canvas.toDataURL("image/png"),
+          warnings: [],
+          diagnostics: [],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    }
     return new Response(
       JSON.stringify({
         status: "ok",
         mode: payload.mode ?? "single_image",
         output_assets: ["rookieui_extras_output.png"],
         preview_asset: "rookieui_extras_output.png",
-        preview_data_url: "data:image/png;base64,ZmFrZQ==",
+        preview_data_url: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO7ZrY4AAAAASUVORK5CYII=", // pragma: allowlist secret
         warnings: ["Selected upscaler 'model-a.pth' is unavailable; used PIL Lanczos fallback."],
         diagnostics: [{ face_restoration: "gfpgan", restored_faces: 0, status: "unavailable" }],
       }),
@@ -658,6 +702,35 @@ async function handleE2EFetch(url, options = {}) {
         headers: { "Content-Type": "application/json" },
       },
     );
+  }
+
+  // The estimate and the running session the Xyz board draws, for the measured comparison with it.
+  if (params.get("xyzBoard") === "1" && /^\/rookieui\/xyz-plot\/(estimate|run|sessions\/)/.test(route)) {
+    const canvas = Object.assign(document.createElement("canvas"), { width: 800, height: 800 });
+    canvas.getContext("2d").fillRect(0, 0, 800, 800);
+    const session = {
+      session_id: "xyz-board",
+      status: "in_progress",
+      summary: { total_cells: 9, completed_cells: 4, queued_cells: 5, failed_cells: 0 },
+      cells: [],
+      results: {
+        status: "running",
+        main_grid: { preview_data_url: canvas.toDataURL("image/png") },
+        sub_grids: [],
+        lone_images: [],
+        warnings: [],
+      },
+    };
+    const estimate = {
+      cell_count: 9,
+      generated_image_count: 9,
+      total_step_estimate: 252,
+      projected_grid_megapixels: 9.44,
+    };
+    const body = route.endsWith("/estimate")
+      ? { estimate, can_run: true, warnings: [], warning_codes: [] }
+      : { session };
+    return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
   }
 
   if (route === "/rookieui/xyz-plot/estimate") {
@@ -1022,6 +1095,24 @@ async function handleE2EFetch(url, options = {}) {
   }
 
   if (route.startsWith("/rookieui/queue")) {
+    // The five jobs the Queue board draws, for the measured comparison with it.
+    if (params.get("queueBoard") === "1") {
+      const jobs = [
+        ["5f2f0c1e-7a44-4b0e-9d0b-1c6b8a2f9e10", "in_progress"],
+        ["9ad1c7b2-0e53-4f6f-8b1d-73f0e2c4a581", "pending"],
+        ["b0c23f91-db1b-44b4-99e6-b62e7c3c0e53", "completed"],
+        ["27e6d0a8-3c9f-4a12-b5c7-e81f4d6b9032", "completed"],
+        ["c41b8e75-62d0-47fa-a9e3-05d7f1b2c86a", "failed"],
+      ].map(([id, status]) => ({
+        id,
+        status,
+        reusable_outputs: status === "completed" ? ["history-image.png"] : [],
+      }));
+      return new Response(JSON.stringify({ source: "host", queue_remaining: 2, jobs }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
     return new Response(
       JSON.stringify({
         source: "host",
@@ -1198,7 +1289,16 @@ async function handleE2EFetch(url, options = {}) {
         prompt_library: { source: "e2e", sections: [] },
         extra_networks: { embeddings: [], loras: [] },
         catalog_highlights: {
-          token_families: { plain: { highlight: "plain" } },
+          token_families: {
+            plain: { highlight: "plain" },
+            weighted: { highlight: "quality" },
+            schedule: { highlight: "composition" },
+            embedding: { highlight: "embedding" },
+            lora: { highlight: "lora" },
+            lycoris: { highlight: "lora" },
+            break: { highlight: "composition" },
+            and: { highlight: "composition" },
+          },
           catalog_categories: {},
         },
       }),

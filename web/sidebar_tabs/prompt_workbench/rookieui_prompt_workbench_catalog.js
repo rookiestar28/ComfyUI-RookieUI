@@ -111,7 +111,8 @@ export function renderPromptWorkbenchCatalogPane({
 }) {
   clearChildren(catalogPane);
   const heading = document.createElement("div");
-  heading.className = "rookieui-shell__prompt-workbench-pane-header";
+  heading.className =
+    "rookieui-shell__prompt-workbench-pane-header rookieui-shell__prompt-workbench-pane-header--repeats-tab";
   catalogPane.appendChild(heading);
   appendTextElement(heading, "h6", "rookieui-shell__prompt-workbench-pane-title", "Catalog and Quick Insert");
 

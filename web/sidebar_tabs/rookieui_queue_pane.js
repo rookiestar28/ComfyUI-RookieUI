@@ -1,4 +1,6 @@
-﻿export function buildQueuePane(parent, bootstrapState, formRegistry, context) {
+﻿import { createIcon } from "../rookieui_icons_deps.js";
+
+export function buildQueuePane(parent, bootstrapState, formRegistry, context) {
   const {
     appendTextElement,
     createList,
@@ -8,25 +10,29 @@
   section.className = "rookieui-shell__section";
   parent.appendChild(section);
 
-  appendTextElement(section, "h3", "rookieui-shell__section-title", "Queue and History");
+  // The title, and at its right end how many jobs remain.
+  const head = document.createElement("div");
+  head.className = "rookieui-shell__queue-head";
+  section.appendChild(head);
+  appendTextElement(head, "h3", "rookieui-shell__section-title", "Queue and History");
   appendTextElement(
-    section,
+    head,
     "p",
     "rookieui-shell__status",
     `Queue remaining: ${bootstrapState.queue?.queue_remaining ?? 0}`,
     "rookieui-queue-remaining",
   );
 
+  const list = createList("rookieui-queue-list");
+  section.appendChild(list);
+
   const statusNode = appendTextElement(
     section,
     "p",
     "rookieui-shell__status",
-    "Idle",
+    "",
     "rookieui-queue-status",
   );
-
-  const list = createList("rookieui-queue-list");
-  section.appendChild(list);
 
   const jobs = bootstrapState.queue?.jobs ?? [];
   if (!jobs.length) {
@@ -40,8 +46,13 @@
   jobs.forEach((job, index) => {
     const item = document.createElement("li");
     item.className = "rookieui-shell__list-item";
-    item.textContent = `${job.id} (${job.status})`;
     list.appendChild(item);
+    // The status chip in its column, then the id. The space keeps them apart when read or copied.
+    const stateCell = document.createElement("span");
+    stateCell.className = "rookieui-shell__queue-state";
+    appendTextElement(stateCell, "span", "rookieui-shell__chip", job.status).dataset.status = job.status;
+    item.append(stateCell, " ");
+    appendTextElement(item, "span", "rookieui-shell__queue-id", job.id);
 
     if (!job.reusable_outputs?.length) {
       return;
@@ -52,6 +63,7 @@
     item.appendChild(actions);
 
     const img2imgButton = createActionButton(`rookieui-reuse-img2img-${index}`, "Use as Img2Img");
+    img2imgButton.prepend(createIcon("image"));
     img2imgButton.addEventListener("click", () => {
       const applied = applyCrossPanePayload(
         formRegistry,
@@ -70,6 +82,7 @@
     actions.appendChild(img2imgButton);
 
     const inpaintButton = createActionButton(`rookieui-reuse-inpaint-${index}`, "Use as Inpaint");
+    inpaintButton.prepend(createIcon("brush"));
     inpaintButton.addEventListener("click", () => {
       const applied = applyCrossPanePayload(
         formRegistry,

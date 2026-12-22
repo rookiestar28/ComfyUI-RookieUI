@@ -11,6 +11,7 @@ import {
   FULLSCREEN_ENTER_ICON,
   FULLSCREEN_EXIT_ICON,
   createControlNetPreviewStage,
+  placeControlNetPreviewKeys,
   setControlNetGeneratedPreview,
   setControlNetPreview,
 } from "./controlnet/rookieui_controlnet_preview_surface.js";
@@ -199,25 +200,6 @@ function toOptionEntries(values, fallbackLabels = {}) {
     .map((value) => ({ value, label: fallbackLabels[value] ?? value }));
 }
 
-function createCustomField(parent, labelText, control, extraClass = "") {
-  const field = document.createElement("label");
-  field.className = "rookieui-shell__field";
-  if (extraClass) {
-    String(extraClass)
-      .split(/\s+/)
-      .map((value) => value.trim())
-      .filter(Boolean)
-      .forEach((className) => field.classList.add(className));
-  }
-  const label = document.createElement("span");
-  label.className = "rookieui-shell__field-label";
-  label.textContent = labelText;
-  field.appendChild(label);
-  field.appendChild(control);
-  parent.appendChild(field);
-  return field;
-}
-
 /**
  * IMPORTANT: not a label element. A label hands every click inside it to its first control, so a click between two
  * keys chose "All". The row text stays the group's name through aria-labelledby.
@@ -258,58 +240,6 @@ function createCompactCheckboxField(parent, labelText, input, fieldId = "") {
   field.appendChild(label);
   parent.appendChild(field);
   return field;
-}
-
-function createSegmentedSelectBridge({ idPrefix, index, name, select, options }) {
-  const group = document.createElement("div");
-  group.className = "rookieui-shell__controlnet-segmented";
-  group.id = `${idPrefix}-${name}-segmented-${index}`;
-  const buttons = [];
-
-  const updateActiveStyles = () => {
-    buttons.forEach((button) => {
-      const isActive = button.dataset.value === select.value;
-      button.dataset.active = isActive ? "true" : "false";
-      button.setAttribute("aria-pressed", isActive ? "true" : "false");
-    });
-  };
-
-  options.forEach((entry) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "rookieui-shell__controlnet-segmented-option";
-    button.id = `${idPrefix}-${name}-option-${entry.value}-${index}`;
-    button.dataset.value = String(entry.value ?? "");
-    button.textContent = String(entry.label ?? entry.value ?? "");
-    button.addEventListener("click", () => {
-      const nextValue = String(entry.value ?? "");
-      if (select.value === nextValue) {
-        return;
-      }
-      select.value = nextValue;
-      updateActiveStyles();
-      select.dispatchEvent(new Event("input", { bubbles: true }));
-      select.dispatchEvent(new Event("change", { bubbles: true }));
-    });
-    group.appendChild(button);
-    buttons.push(button);
-  });
-
-  select.addEventListener("change", updateActiveStyles);
-  updateActiveStyles();
-
-  return {
-    group,
-    setValue(nextValue) {
-      const normalized = String(nextValue ?? "");
-      if (options.some((entry) => String(entry.value ?? "") === normalized)) {
-        select.value = normalized;
-      } else if (options.length > 0) {
-        select.value = String(options[0].value ?? "");
-      }
-      updateActiveStyles();
-    },
-  };
 }
 
 function bindSliderNumberPair(numberInput, sliderInput) {
@@ -917,6 +847,9 @@ export function createControlNetUnitEditor({
       const label = field?.querySelector?.(".rookieui-shell__field-label");
       if (label) {
         label.textContent = String(labels[key] ?? fallback);
+        if (field.classList.contains("rookieui-shell__slider-field")) {
+          field.querySelectorAll("input").forEach((input) => input.setAttribute("aria-label", label.textContent));
+        }
       }
     };
 
@@ -1268,10 +1201,14 @@ export function createControlNetUnitEditor({
         syncHiddenField();
       },
     });
+    const controlTypeRule = document.createElement("div");
+    controlTypeRule.className = "rookieui-shell__divider";
+    controlTypeRule.setAttribute("aria-hidden", "true");
+    panel.appendChild(controlTypeRule);
     createRadioGroupField(panel, "Control Type", controlType.group, `${idPrefix}-control-type-label-${index}`);
 
     const settingsGrid = document.createElement("div");
-    settingsGrid.className = "rookieui-shell__grid rookieui-shell__grid--two-column";
+    settingsGrid.className = "rookieui-shell__grid rookieui-shell__grid--two-column rookieui-shell__rows";
     panel.appendChild(settingsGrid);
 
     const selectorRow = document.createElement("div");
@@ -1324,6 +1261,8 @@ export function createControlNetUnitEditor({
     );
     weightField?.classList.add("rookieui-shell__field--full", "rookieui-shell__controlnet-weight-field");
     bindSliderNumberPair(weightInput, weightSlider);
+    // In a row the number follows its slider, so that Tab goes the way the eye does.
+    weightField?.append(weightInput);
 
     const guidanceStartInput = createInput("number", `${idPrefix}-guidance-start-${index}`, "0", {
       min: 0,
@@ -1347,6 +1286,8 @@ export function createControlNetUnitEditor({
       max: 1,
       step: 0.01,
     });
+    [guidanceStartInput, guidanceStartSlider].forEach((input) => input.setAttribute("aria-label", "Timestep start"));
+    [guidanceEndInput, guidanceEndSlider].forEach((input) => input.setAttribute("aria-label", "Timestep end"));
     bindSliderNumberPair(guidanceStartInput, guidanceStartSlider);
     bindSliderNumberPair(guidanceEndInput, guidanceEndSlider);
 
@@ -1361,18 +1302,17 @@ export function createControlNetUnitEditor({
     timestepValues.className = "rookieui-shell__controlnet-timestep-values";
     timestepValues.appendChild(guidanceStartInput);
     timestepValues.appendChild(guidanceEndInput);
-    timestepField.appendChild(timestepValues);
     const timestepSliders = document.createElement("div");
     timestepSliders.className = "rookieui-shell__controlnet-timestep-sliders";
     timestepSliders.appendChild(guidanceStartSlider);
     timestepSliders.appendChild(guidanceEndSlider);
-    timestepField.appendChild(timestepSliders);
-    const timestepScale = document.createElement("div");
-    timestepScale.className = "rookieui-shell__controlnet-slider-scale";
-    appendTextElement(timestepScale, "span", "rookieui-shell__controlnet-slider-scale-label", "0");
-    appendTextElement(timestepScale, "span", "rookieui-shell__controlnet-slider-scale-label", "1");
-    timestepField.appendChild(timestepScale);
+    timestepField.append(timestepSliders, timestepValues);
     settingsGrid.appendChild(timestepField);
+
+    // Two decimals, as the range reads, unless the box is being typed in; a finer value keeps all its digits.
+    const boundText = (input, value) => (input.ownerDocument.activeElement !== input && Number(value.toFixed(2)) === value
+      ? value.toFixed(2)
+      : String(value));
 
     const ensureGuidanceBounds = (source) => {
       let start = normalizeNumber(guidanceStartInput.value, 0);
@@ -1385,13 +1325,17 @@ export function createControlNetUnitEditor({
           start = end;
         }
       }
-      guidanceStartInput.value = String(start);
-      guidanceEndInput.value = String(end);
+      guidanceStartInput.value = boundText(guidanceStartInput, start);
+      guidanceEndInput.value = boundText(guidanceEndInput, end);
       guidanceStartSlider.value = String(start);
       guidanceEndSlider.value = String(end);
-      guidanceStartSlider.__syncSliderVisual?.();
-      guidanceEndSlider.__syncSliderVisual?.();
+      timestepSliders.style.setProperty("--from", String(Math.min(1, Math.max(0, start))));
+      timestepSliders.style.setProperty("--to", String(Math.min(1, Math.max(0, end))));
+      // IMPORTANT: where the thumbs meet, the upper one takes the pointer. In the upper half that is the start
+      // thumb: at 1 the end thumb could only drag both along, and they could not be parted again.
+      timestepSliders.dataset.top = start === end && start > 0.5 ? "start" : "end";
     };
+    [guidanceStartInput, guidanceEndInput].forEach((input) => input.addEventListener("blur", () => ensureGuidanceBounds()));
     guidanceStartInput.addEventListener("input", () => ensureGuidanceBounds("start"));
     guidanceEndInput.addEventListener("input", () => ensureGuidanceBounds("end"));
     guidanceStartSlider.addEventListener("input", () => ensureGuidanceBounds("start"));
@@ -1404,8 +1348,20 @@ export function createControlNetUnitEditor({
       step: 8,
       inputMode: "numeric",
     });
-    const processorResField = createField(settingsGrid, "Processor Res", processorResInput);
-    processorResField.id = `${idPrefix}-processor-res-field-${index}`;
+    const processorResSlider = buildRangeInput(`${idPrefix}-processor-res-slider-${index}`, "512", {
+      min: 64,
+      max: 2048,
+      step: 8,
+    });
+    const processorResField = appendSliderField(
+      settingsGrid,
+      "Processor Res",
+      processorResInput,
+      processorResSlider,
+      `${idPrefix}-processor-res-field-${index}`,
+    );
+    bindSliderNumberPair(processorResInput, processorResSlider);
+    processorResField.append(processorResInput);
 
     const thresholdAInput = createInput("number", `${idPrefix}-threshold-a-${index}`, "64", {
       min: 0,
@@ -1426,42 +1382,10 @@ export function createControlNetUnitEditor({
     thresholdBField.id = `${idPrefix}-threshold-b-field-${index}`;
 
     const controlModeInput = createSelect(`${idPrefix}-control-mode-${index}`, CONTROL_MODE_OPTIONS, "balanced");
-    controlModeInput.hidden = true;
-    controlModeInput.tabIndex = -1;
-    controlModeInput.setAttribute("aria-hidden", "true");
-    const controlModeBridge = createSegmentedSelectBridge({
-      idPrefix,
-      index,
-      name: "control-mode",
-      select: controlModeInput,
-      options: CONTROL_MODE_OPTIONS,
-    });
-    const controlModeField = createCustomField(
-      settingsGrid,
-      "Control Mode",
-      controlModeBridge.group,
-      "rookieui-shell__field--full rookieui-shell__controlnet-segmented-field",
-    );
-    controlModeField.appendChild(controlModeInput);
+    createField(settingsGrid, "Control Mode", controlModeInput);
 
     const resizeModeInput = createSelect(`${idPrefix}-resize-mode-${index}`, RESIZE_MODE_OPTIONS, "crop_and_resize");
-    resizeModeInput.hidden = true;
-    resizeModeInput.tabIndex = -1;
-    resizeModeInput.setAttribute("aria-hidden", "true");
-    const resizeModeBridge = createSegmentedSelectBridge({
-      idPrefix,
-      index,
-      name: "resize-mode",
-      select: resizeModeInput,
-      options: RESIZE_MODE_OPTIONS,
-    });
-    const resizeModeField = createCustomField(
-      settingsGrid,
-      "Resize Mode",
-      resizeModeBridge.group,
-      "rookieui-shell__field--full rookieui-shell__controlnet-segmented-field",
-    );
-    resizeModeField.appendChild(resizeModeInput);
+    createField(settingsGrid, "Resize Mode", resizeModeInput);
 
     const hrOption = createSelect(`${idPrefix}-hr-option-${index}`, HR_OPTION_OPTIONS, "both");
     createField(settingsGrid, "Hires Option", hrOption);
@@ -1524,10 +1448,9 @@ export function createControlNetUnitEditor({
       guidanceEnd: guidanceEndInput,
       guidanceEndSlider,
       resizeMode: resizeModeInput,
-      resizeModeBridge,
       controlMode: controlModeInput,
-      controlModeBridge,
       processorRes: processorResInput,
+      processorResSlider,
       processorResField,
       thresholdA: thresholdAInput,
       thresholdAField,
@@ -1766,6 +1689,7 @@ export function createControlNetUnitEditor({
 
     const syncPreviewFullscreenButton = () => {
       const fullscreenActive = isCanvasElementFullscreen(preview.stage);
+      placeControlNetPreviewKeys(preview, { fullscreen: fullscreenActive });
       // CRITICAL: keep icon/title state derived from real fullscreen element so toolbar stays correct after Esc-based exits.
       const iconNode = preview.fullscreenButton.querySelector(".rookieui-shell__mini-action-icon");
       if (iconNode) {
@@ -1932,16 +1856,20 @@ export function createControlNetUnitEditor({
       syncPreprocessedControlMapState(row);
       row.weight.value = String(unit.weight);
       row.weightSlider.value = String(unit.weight);
+      row.weightSlider.__syncSliderVisual?.();
       row.guidanceStart.value = String(unit.guidance_start);
       row.guidanceStartSlider.value = String(unit.guidance_start);
       row.guidanceEnd.value = String(unit.guidance_end);
       row.guidanceEndSlider.value = String(unit.guidance_end);
       row.ensureGuidanceBounds("start");
       row.resizeMode.value = unit.resize_mode;
-      row.resizeModeBridge.setValue(unit.resize_mode);
+      // An unknown value in a stored unit falls back to the first option.
+      if (row.resizeMode.selectedIndex < 0) row.resizeMode.selectedIndex = 0;
       row.controlMode.value = unit.control_mode;
-      row.controlModeBridge.setValue(unit.control_mode);
+      if (row.controlMode.selectedIndex < 0) row.controlMode.selectedIndex = 0;
       row.processorRes.value = String(unit.processor_res);
+      row.processorResSlider.value = String(unit.processor_res);
+      row.processorResSlider.__syncSliderVisual?.();
       row.thresholdA.value = String(unit.threshold_a);
       row.thresholdB.value = String(unit.threshold_b);
       row.hrOption.value = unit.hr_option;

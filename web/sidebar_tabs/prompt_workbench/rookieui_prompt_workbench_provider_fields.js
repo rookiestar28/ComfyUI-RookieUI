@@ -9,7 +9,10 @@ export function createProviderConfigInput({
   const isBoolean = String(fieldSpec?.value_type ?? "string") === "boolean";
   input.type = isBoolean ? "checkbox" : fieldSpec?.secret ? "password" : "text";
   input.id = `${idPrefix}-assist-config-${fieldKey}`;
-  input.className = "rookieui-shell__input";
+  input.className = isBoolean ? "rookieui-shell__switch" : "rookieui-shell__input";
+  if (isBoolean) {
+    input.setAttribute("role", "switch");
+  }
   input.placeholder = String(fieldSpec?.placeholder ?? "");
   if (isBoolean) {
     input.checked = providerConfig[fieldKey] === true || (
