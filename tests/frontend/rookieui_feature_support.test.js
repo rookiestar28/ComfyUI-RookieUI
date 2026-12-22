@@ -11,7 +11,7 @@ import {
 // Hand-written, so it guards the data as well as the code.
 const SD = ["sd15", "sdxl", "pony", "illustrious", "noob"];
 const HIRES_AND_ADETAILER = ["anima", "z_image", "hidream_i1_fast", "hidream_i1_full", "hidream_i1_dev_fp8"];
-const PRESETS = ["sd15", "flux", "z_image", "z_image_turbo", "qwen_image_edit"];
+const PRESETS = ["sd15", "flux", "z_image", "z_image_turbo", "qwen_image_edit", "flux_krea_dev", "qwen_image_21"];
 const MODEL = "synthetic_canny.safetensors";
 const HISTORY_JOB = { id: "job-1", status: "completed", reusable_outputs: ["history-image.png"] };
 
@@ -432,5 +432,41 @@ describe("greyed sections", () => {
     expect(element("rookieui-preset").value).toBe("z_image");
     expect(element("rookieui-shift").value).toBe(shift);
     expect(element("rookieui-prompt").value).toBe("from the edit tab");
+  });
+
+  // Two cases on purpose: the section left enabled and the Hires request are different faults.
+  test("flux_krea_dev greys a Hires section that was switched on", () => {
+    mount();
+    setChecked("rookieui-hires-enabled", true);
+
+    setValue("rookieui-preset", "flux_krea_dev");
+
+    expect(greyed("rookieui-hires-enabled")).toBe(true);
+  });
+
+  test("flux_krea_dev is not asked for Hires that was switched on", async () => {
+    mount();
+    setChecked("rookieui-hires-enabled", true);
+    expect((await generate()).hires_enabled).toBe(true);
+
+    setValue("rookieui-preset", "flux_krea_dev");
+
+    const request = await generate();
+    expect(request.profile).toBe("flux_krea_dev");
+    expect(request.hires_enabled).toBe(false);
+  });
+
+  test("qwen_image_21 is not sent a ControlNet unit that was set up on an SD model", async () => {
+    mount();
+    setChecked("rookieui-txt2img-controlnet-enabled-0", true);
+    setValue("rookieui-txt2img-controlnet-model-0", MODEL);
+    // The unit really is in the request before the model changes, so the case cannot pass on an empty setup.
+    expect(features(await generate()).controlnet).toBe(1);
+
+    setValue("rookieui-preset", "qwen_image_21");
+
+    const request = await generate();
+    expect(request.profile).toBe("qwen_image_21");
+    expect(features(request).controlnet).toBe(0);
   });
 });
