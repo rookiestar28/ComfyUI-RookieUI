@@ -279,17 +279,32 @@ test("Workbench: translation stands under the tokens, and there is no second row
   const section = page.locator(`${WB}-section`);
   await expect(section.locator("[data-pw-ui='secondary-entrypoints']")).toBeHidden();
   await expect(section.locator("[data-pw-ui='selection-batch-toolbar']")).toBeHidden();
-  const list = await page.locator(`${WB}-token-list`).boundingBox();
-  const provider = await page.locator(`${WB}-translation-provider`).boundingBox();
-  expect(provider.y).toBeGreaterThan(list.y + list.height);
+  // The Workbench redraws these nodes late (the automatic history capture), so each comparison reads both sides in one
+  // pass in the page: a second round trip can find that its node has just been replaced.
+  const readLayout = () => page.evaluate(([listSelector, providerSelector, toolbarSelector]) => {
+    const rect = (selector) => document.querySelector(selector)?.getBoundingClientRect();
+    const toolbarNode = document.querySelector(toolbarSelector);
+    return {
+      listBottom: rect(listSelector)?.bottom,
+      providerTop: rect(providerSelector)?.y,
+      toolbarTop: toolbarNode?.getBoundingClientRect().y,
+      toolbarPosition: toolbarNode ? getComputedStyle(toolbarNode).position : null,
+    };
+  }, [`${WB}-token-list`, `${WB}-translation-provider`, `${WB}-section [data-pw-ui='selection-batch-toolbar']`]);
+  await expect(async () => {
+    const layout = await readLayout();
+    expect(layout.providerTop).toBeGreaterThan(layout.listBottom);
+  }).toPass();
 
   await page.locator(`${WB}-token-select-0`).check();
   const toolbar = section.locator("[data-pw-ui='selection-batch-toolbar']");
   await expect(toolbar).toBeVisible();
   // Stuck to the top it would lie over the rows below while the page scrolls.
-  expect(await toolbar.evaluate((node) => getComputedStyle(node).position)).not.toBe("sticky");
-  const rows = await page.locator(`${WB}-token-list`).boundingBox();
-  expect((await toolbar.boundingBox()).y).toBeGreaterThan(rows.y + rows.height - 1);
+  await expect(async () => {
+    const layout = await readLayout();
+    expect(layout.toolbarPosition).not.toBe("sticky");
+    expect(layout.toolbarTop).toBeGreaterThan(layout.listBottom - 1);
+  }).toPass();
 });
 
 test("Workbench: a weight is shown by its number, not by a tint", async ({ page }) => {
