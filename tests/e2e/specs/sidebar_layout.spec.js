@@ -151,6 +151,14 @@ test("layout: the source brush sliders show only while the brush is on, and keep
   await expect(sliders).toBeVisible();
   const picture = await box(page, "#rookieui-img2img-source-canvas-stage");
   expect((await sliders.boundingBox()).y).toBeGreaterThanOrEqual(picture.y + picture.height - 1);
+  // With the mouse: the file input of the surface must not lie over the sliders.
+  let choosers = 0;
+  page.on("filechooser", () => { choosers += 1; });
+  await width.scrollIntoViewIfNeeded();
+  const track = await width.boundingBox();
+  await page.mouse.click(track.x + track.width * 0.8, track.y + track.height / 2);
+  await expect(width).not.toHaveValue("25");
+  expect(choosers).toBe(0);
   await width.fill("40");
   await key.click();
   await expect(sliders).toBeHidden();

@@ -133,6 +133,15 @@ test("preview keys stand above the pictures and go with the canvas into fullscre
   await expect(sliders).toBeVisible();
   const wells = await page.locator(`${UNIT}-preview-dual-pane-0`).boundingBox();
   expect((await sliders.boundingBox()).y).toBeGreaterThanOrEqual(wells.y + wells.height - 1);
+  // With the mouse: nothing of the unit may lie over the row under the wells.
+  let choosers = 0;
+  page.on("filechooser", () => { choosers += 1; });
+  const width = page.locator(`${UNIT}-source-0-brush-width`);
+  await width.scrollIntoViewIfNeeded();
+  const track = await width.boundingBox();
+  await page.mouse.click(track.x + track.width * 0.8, track.y + track.height / 2);
+  await expect(width).not.toHaveValue("25");
+  expect(choosers).toBe(0);
   await brush.click();
   await expect(sliders).toBeHidden();
 

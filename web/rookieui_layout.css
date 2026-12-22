@@ -612,8 +612,13 @@
 
 #rookieui-img2img-source-remove { color: var(--rookieui-tone-danger); }
 
-/* The brush sliders stand under the source picture while the brush is on. */
+/*
+ * The brush sliders stand under the source picture while the brush is on.
+ * IMPORTANT: the file input of the surface is laid over the whole surface. Without this z-index (a flex item
+ * takes it without position) a click on a slider opens the file dialog.
+ */
 #rookieui-img2img-source-canvas-stage + .rookieui-shell__canvas-brush-controls {
+  z-index: 3;
   flex: none;
   width: 100%;
   max-width: none;
