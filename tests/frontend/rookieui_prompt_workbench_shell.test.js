@@ -1364,6 +1364,105 @@ describe("prompt workbench shell", () => {
     expect(prompt.value).toBe(String.raw`(city\, skyline:0.9), <lora:detail_tweaker:0.8>, (soft light:1.3)`);
   });
 
+  async function openSwitchWorkbench(promptText) {
+    const { prompt, negative, parent } = createBaseDom();
+    prompt.value = promptText;
+    const bootstrapState = createBootstrapState();
+    const shellApi = createPromptWorkbenchShell({
+      idPrefix: "switch-workbench",
+      parent,
+      bootstrapState,
+      promptInput: prompt,
+      negativePromptInput: negative,
+      namespaces: { prompt: "txt2img_prompt", negative: "txt2img_negative" },
+      appendTextElement,
+      createActionButton,
+    });
+    await flushPromises();
+    await shellApi.openWorkbench();
+    await flushPromises();
+
+    const byId = (name) => document.getElementById(`switch-workbench-${name}`);
+    const rows = () => [...byId("token-list").querySelectorAll("[data-pw-ui='token-chip']")];
+    // Every row as "text" when it is on and "text (off)" when it is switched off.
+    const list = () => rows().map((row) => {
+      const text = row.querySelector("input[type='text']").value;
+      return row.dataset.disabled === "true" ? `${text} (off)` : text;
+    });
+    return { prompt, bootstrapState, byId, rows, list };
+  }
+
+  test("keeps a switched-off token in its place and switches it on again", async () => {
+    const { prompt, byId, rows, list } = await openSwitchWorkbench("masterpiece, city skyline, cinematic lighting");
+
+    byId("token-toggle-1").focus();
+    byId("token-toggle-1").click();
+    expect(prompt.value).toBe("masterpiece, cinematic lighting");
+    expect(list()).toEqual(["masterpiece", "city skyline (off)", "cinematic lighting"]);
+    expect(byId("token-toggle-1").checked).toBe(false);
+    expect(document.activeElement).toBe(byId("token-toggle-1"));
+
+    byId("token-up-2").click();
+    expect(list()).toEqual(["masterpiece", "cinematic lighting", "city skyline (off)"]);
+    expect(prompt.value).toBe("masterpiece, cinematic lighting");
+
+    const field = rows()[0].querySelector("input[type='text']");
+    field.value = "best quality, masterpiece";
+    field.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(prompt.value).toBe("best quality, masterpiece, cinematic lighting");
+    expect(list()).toEqual(["best quality", "masterpiece", "cinematic lighting", "city skyline (off)"]);
+
+    byId("token-toggle-3").click();
+    expect(prompt.value).toBe("best quality, masterpiece, cinematic lighting, city skyline");
+
+    byId("token-toggle-0").click();
+    prompt.value = "night, rain";
+    prompt.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(list()).toEqual(["night", "rain"]);
+  });
+
+  test("keeps switched-off tokens through batch actions, stores, the blacklist and group tags", async () => {
+    const { prompt, bootstrapState, byId, list } = await openSwitchWorkbench("masterpiece, city skyline");
+
+    byId("token-select-1").click();
+    byId("token-batch-disable").click();
+    expect(list()).toEqual(["masterpiece", "city skyline (off)"]);
+    expect(byId("token-select-1").checked).toBe(true);
+    byId("token-batch-enable").click();
+    expect(prompt.value).toBe("masterpiece, city skyline");
+    byId("token-batch-disable").click();
+
+    byId("panel-favorites").click();
+    await flushPromises();
+    byId("favorites-save-current").click();
+    await flushPromises();
+    const saved = bootstrapState.updatePromptWorkbenchFavoritesRequest.mock.calls.at(-1)[2].item;
+    expect(saved.tag_tokens).toEqual(["masterpiece"]);
+    expect(saved.token_payloads.map((token) => token.raw_text)).toEqual(["masterpiece"]);
+
+    byId("panel-format").click();
+    await flushPromises();
+    byId("apply-blacklist").click();
+    expect(prompt.value).toBe("masterpiece");
+
+    byId("panel-editor").click();
+    await flushPromises();
+    // The first group tag is "masterpiece": it is taken out and put back, and the token that is off stays.
+    byId("editor-group-tag-0-0").click();
+    await flushPromises();
+    expect(list()).toEqual(["city skyline (off)"]);
+    byId("editor-group-tag-0-0").click();
+    await flushPromises();
+    expect(list()).toEqual(["city skyline (off)", "masterpiece"]);
+
+    // A tag whose token is off switches that token on again and adds no second one.
+    byId("token-toggle-1").click();
+    byId("editor-group-tag-0-0").click();
+    await flushPromises();
+    expect(list()).toEqual(["city skyline (off)", "masterpiece"]);
+    expect(prompt.value).toBe("masterpiece");
+  });
+
   test("supports editor token actions and collection saves", async () => {
     const { prompt, negative, parent } = createBaseDom();
     prompt.value = "masterpiece, city skyline";
@@ -1392,6 +1491,9 @@ describe("prompt workbench shell", () => {
     expect(prompt.value).toBe("masterpiece, city skyline, cinematic lighting");
 
     document.getElementById("editor-workbench-token-toggle-1").click();
+    expect(prompt.value).toBe("masterpiece, cinematic lighting");
+
+    document.getElementById("editor-workbench-token-up-2").click();
     expect(prompt.value).toBe("masterpiece, cinematic lighting");
 
     document.getElementById("editor-workbench-token-up-1").click();

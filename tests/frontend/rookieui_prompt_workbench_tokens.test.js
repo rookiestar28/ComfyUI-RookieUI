@@ -2,11 +2,15 @@ import { describe, expect, test } from "vitest";
 
 import {
   adjustPromptTokenWeight,
+  buildCollectionItem,
   buildPromptTextFromTokens,
+  createToken,
   normalizePromptEntry,
   parsePromptTokens,
   serializeTokenPayload,
+  settlePromptTokens,
   splitPromptTokenText,
+  updateTokenText,
 } from "../../web/sidebar_tabs/prompt_workbench/rookieui_prompt_workbench_tokens.js";
 
 describe("Prompt Workbench token module", () => {
@@ -47,6 +51,26 @@ describe("Prompt Workbench token module", () => {
     });
     expect(adjustPromptTokenWeight("cinematic lighting", 0.1)).toBe("(cinematic lighting:1.1)");
     expect(adjustPromptTokenWeight("(cinematic lighting:1.2)", -0.1)).toBe("(cinematic lighting:1.1)");
+  });
+
+  test("settles a list after a change made in it, and stores only the tokens that are on", () => {
+    const edited = createToken("a");
+    const off = createToken("city skyline", { disabled: true });
+    const emptied = createToken("x");
+    updateTokenText(edited, "a, b");
+    updateTokenText(emptied, "");
+
+    const list = settlePromptTokens([edited, off, emptied]);
+    expect(list.map((token) => [token.raw_text, token.disabled, token.order_index])).toEqual([
+      ["a", false, 0],
+      ["b", false, 1],
+      ["city skyline", true, 2],
+    ]);
+    expect(list[2].id).toBe(off.id);
+
+    const item = buildCollectionItem("prompt", "a, b", [off, ...list]);
+    expect(item.tag_tokens).toEqual(["a", "b"]);
+    expect(item.token_payloads.map((token) => token.order_index)).toEqual([0, 1]);
   });
 
   test("normalizes saved prompt entries with valid persisted token payloads only", () => {
