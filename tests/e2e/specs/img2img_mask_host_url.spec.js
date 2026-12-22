@@ -23,6 +23,7 @@ test("the mask editor loads an asset name through the host API prefix", async ({
   await page.locator("#rookieui-tab-img2img").click();
   await page.locator("#rookieui-img2img-generation-mode-inpaint").click();
   await page.locator("#rookieui-image-asset").fill("host-prefix-source.png");
+  await page.locator("#rookieui-img2img-image-dropzone").hover();
   await page.locator("#rookieui-img2img-source-reset").click();
 
   await expect(page.locator("#rookieui-img2img-mask-editor-status")).toHaveText(

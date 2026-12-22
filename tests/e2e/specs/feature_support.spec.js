@@ -36,7 +36,7 @@ async function dropImage(page) {
 }
 
 const storedImage = (page) => page.locator("#rookieui-controlnet-units").evaluate(
-  (node) => JSON.parse(node.value)[0].image_data,
+  (node) => JSON.parse(node.value || "[]")[0]?.image_data ?? "",
 );
 
 test("a supporting model takes a dropped image, so the next test can tell", async ({ page }) => {
