@@ -163,6 +163,21 @@ describe("createControlNetUnitEditor layout and rollback contract", () => {
     expect(blurRadio?.parentElement?.dataset.active).toBe("false");
   });
 
+  test("a click between two Control Type keys changes nothing, and the group keeps its name", () => {
+    const { host } = buildEditor("rookieui-img2img-controlnet");
+    document.body.appendChild(host);
+
+    const canny = host.querySelector("#rookieui-img2img-controlnet-control-type-0-canny");
+    canny.click();
+    canny.closest(".rookieui-shell__controlnet-radio-grid").click();
+    expect(canny.checked).toBe(true);
+
+    const field = canny.closest(".rookieui-shell__field");
+    expect(field.tagName).not.toBe("LABEL");
+    expect(field.getAttribute("role")).toBe("radiogroup");
+    expect(document.getElementById(field.getAttribute("aria-labelledby"))?.textContent).toBe("Control Type");
+  });
+
   test("filters preprocessor options by control type using variant catalog entries", () => {
     const { host, editor } = buildEditor("rookieui-img2img-controlnet");
     document.body.appendChild(host);

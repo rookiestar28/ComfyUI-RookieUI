@@ -218,6 +218,25 @@ function createCustomField(parent, labelText, control, extraClass = "") {
   return field;
 }
 
+/**
+ * IMPORTANT: not a label element. A label hands every click inside it to its first control, so a click between two
+ * keys chose "All". The row text stays the group's name through aria-labelledby.
+ */
+function createRadioGroupField(parent, labelText, control, labelId) {
+  const field = document.createElement("div");
+  field.className = "rookieui-shell__field rookieui-shell__field--full";
+  field.setAttribute("role", "radiogroup");
+  field.setAttribute("aria-labelledby", labelId);
+  const label = document.createElement("span");
+  label.className = "rookieui-shell__field-label";
+  label.id = labelId;
+  label.textContent = labelText;
+  field.appendChild(label);
+  field.appendChild(control);
+  parent.appendChild(field);
+  return field;
+}
+
 function createCompactCheckboxField(parent, labelText, input, fieldId = "") {
   const field = document.createElement("label");
   field.className = "rookieui-shell__inline-checkbox-field rookieui-shell__controlnet-toggle-field";
@@ -1249,7 +1268,7 @@ export function createControlNetUnitEditor({
         syncHiddenField();
       },
     });
-    createCustomField(panel, "Control Type", controlType.group, "rookieui-shell__field--full");
+    createRadioGroupField(panel, "Control Type", controlType.group, `${idPrefix}-control-type-label-${index}`);
 
     const settingsGrid = document.createElement("div");
     settingsGrid.className = "rookieui-shell__grid rookieui-shell__grid--two-column";
