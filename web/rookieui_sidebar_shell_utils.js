@@ -47,6 +47,8 @@ export function buildProfileLookup(capabilities) {
       template_lora_trigger_visible: Boolean(entry.template_lora_trigger_visible),
       primary_model_category: entry.primary_model_category || "",
       support_tier: entry.support_tier || "",
+      supported_adjuncts: Array.isArray(entry.supported_adjuncts) ? entry.supported_adjuncts : undefined,
+      exclusive_adjuncts: Array.isArray(entry.exclusive_adjuncts) ? entry.exclusive_adjuncts : [],
       experimental: Boolean(entry.experimental),
       compatibility_summary: entry.compatibility_summary || "",
       image_edit_profile: Boolean(entry.image_edit_profile),

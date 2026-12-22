@@ -781,6 +781,17 @@ If your host or Manager install path does not automatically install custom-node 
 - Model inventory includes current ComfyUI postprocessing-related catalog categories such as upscale models, latent upscalers, and background-removal models; some categories are diagnostic-only until a shipped RookieUI surface uses them directly
 - Clip Skip remains editable in UI; some profiles may ignore it at execution time
 
+Hires, ControlNet and ADetailer depend on the selected model:
+
+| Model | Hires | ControlNet | ADetailer |
+| --- | --- | --- | --- |
+| SD 1.5, SDXL, Pony, Illustrious, NoobAI | yes | yes | yes |
+| Anima, Z-Image, HiDream I1 (Fast, Full, Dev) | yes | no | yes |
+| Z-Image Turbo | yes | one unit, not with Hires or ADetailer | yes |
+| All other models | no | no | no |
+
+The sidebar greys what the selected model does not support and keeps what you entered.
+
 ### Official Non-SD Template Presets
 
 The `MOSS-Image Base` and `MOSS-Image SFT` text-to-image presets use native ComfyUI loaders and

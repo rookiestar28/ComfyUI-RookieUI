@@ -514,3 +514,42 @@
   margin: 0;
   min-height: 18px;
 }
+
+/* The feature wrapper only disables its section; it takes no part in the layout. */
+fieldset.rookieui-shell__feature {
+  display: contents;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+
+.rookieui-shell__feature > .is-unsupported > summary .rookieui-shell__section-title,
+.rookieui-shell__feature > .is-unsupported > summary .rookieui-shell__hires-caret {
+  color: var(--rookieui-text-muted);
+}
+
+/* The themes colour disabled controls like enabled ones, so greying has to be drawn. */
+.rookieui-shell__feature > .is-unsupported > :not(summary),
+.rookieui-shell__feature > .is-unsupported > summary .rookieui-shell__hires-toggle,
+.rookieui-shell__controlnet-toggle-field.is-greyed {
+  opacity: 0.5;
+}
+
+.rookieui-shell__feature > .is-unsupported > :not(summary),
+.rookieui-shell__feature > .is-unsupported > :not(summary) *,
+.rookieui-shell__feature > .is-unsupported > summary .rookieui-shell__hires-toggle,
+.rookieui-shell__feature > .is-unsupported > summary .rookieui-shell__hires-toggle *,
+.rookieui-shell__controlnet-toggle-field.is-greyed,
+.rookieui-shell__controlnet-toggle-field.is-greyed * {
+  cursor: not-allowed;
+}
+
+/* A greyed block inside a greyed section must not be faded twice. */
+.rookieui-shell__feature > .is-unsupported .is-unsupported > :not(summary) {
+  opacity: 1;
+}
+
+.rookieui-shell__feature:disabled canvas {
+  pointer-events: none;
+}

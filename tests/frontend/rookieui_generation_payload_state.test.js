@@ -106,12 +106,12 @@ describe("generation payload state helpers", () => {
   });
 
   test("builds txt2img payloads from DOM-like element snapshots", () => {
-    const payload = buildTxt2ImgPayloadFromElements(createTxt2ImgElements());
+    const payload = buildTxt2ImgPayloadFromElements(createTxt2ImgElements({ profileState: input("sdxl") }));
 
     expect(payload).toMatchObject({
       prompt: "a cinematic mountain",
       negative_prompt: "low quality",
-      profile: "flux2_dev",
+      profile: "sdxl",
       dtype_profile: "fp8",
       width: 832,
       height: 1216,
@@ -131,6 +131,13 @@ describe("generation payload state helpers", () => {
       adetailer: { enabled: true },
       controlnet_units: [{ enabled: true, module: "canny" }],
     });
+  });
+
+  test("sends no unsupported feature for a non-SD profile", () => {
+    const payload = buildTxt2ImgPayloadFromElements(createTxt2ImgElements());
+
+    expect(payload.profile).toBe("flux2_dev");
+    expect([payload.hires_enabled, payload.adetailer, payload.controlnet_units]).toEqual([false, {}, []]);
   });
 
   test("omits controls disabled by the effective workflow policy", () => {

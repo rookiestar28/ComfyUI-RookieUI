@@ -847,6 +847,18 @@ export function createXYZPlotShell({
   return {
     element: shell,
     stopPolling,
+    // Axes the selected model cannot use are disabled; a row that holds one goes back to "Disabled".
+    setUnavailableAxes(axisIds) {
+      axisRows.forEach(({ select }) => {
+        Array.from(select.options).forEach((option) => {
+          option.disabled = axisIds.includes(option.value);
+        });
+        if (axisIds.includes(select.value)) {
+          select.value = "";
+          select.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+      });
+    },
     destroy() {
       if (state.disposed) {
         return;

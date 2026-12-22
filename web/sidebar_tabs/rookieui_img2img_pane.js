@@ -15,6 +15,7 @@ import {
 } from "./rookieui_canvas_surface_contract.js";
 import { createSourceCanvasBrushController } from "./rookieui_canvas_brush_deps.js";
 import { buildImg2ImgPayloadFromElements } from "./rookieui_generation_payload_state.js";
+import { createFeatureSupport, prepareIncomingPayload } from "./rookieui_feature_support.js";
 import {
   buildImageEditReferencePayloadFromElements,
   resolveActiveImg2ImgProfile,
@@ -957,6 +958,8 @@ export function buildImg2ImgPane(parent, bootstrapState, formRegistry, context) 
     }
     return nextPresetId;
   };
+  const features = createFeatureSupport({ elements, root: form, prefix: "rookieui-img2img",
+    hiresSectionId: "rookieui-img2img-hires-controls", profileLookup });
   const syncImg2ImgModeSurface = () => {
     const resolvedPresetId = syncVisiblePresetOptions(elements.mode.value);
     if (resolvedPresetId) {
@@ -1005,6 +1008,7 @@ export function buildImg2ImgPane(parent, bootstrapState, formRegistry, context) 
       button.setAttribute("aria-selected", String(active));
       button.tabIndex = active ? 0 : -1;
     });
+    features.sync();
   };
   img2imgModeRouter = createImg2ImgModeRouter({
     modeInput: elements.mode,
@@ -2182,7 +2186,7 @@ export function buildImg2ImgPane(parent, bootstrapState, formRegistry, context) 
     },
   ]);
 
-  own(createXYZPlotShell({
+  features.xyz = own(createXYZPlotShell({
     idPrefix: "rookieui-img2img-xyz-plot",
     parent: form,
     mode: "img2img",
@@ -2233,6 +2237,7 @@ export function buildImg2ImgPane(parent, bootstrapState, formRegistry, context) 
     syncImg2ImgModeSurface();
   }, img2imgLifecycle);
   img2imgLifecycle.own(img2imgStateLock);
+  features.start();
 
   formRegistry.img2img = {
     applyPayload(payload) {
@@ -2244,6 +2249,8 @@ export function buildImg2ImgPane(parent, bootstrapState, formRegistry, context) 
           return false;
         }
       }
+      payload = prepareIncomingPayload(payload);
+      features.forget(payload);
       img2imgController.applyPayload(payload);
       const generationPayloadMap = {
         prompt: "prompt",
@@ -2390,6 +2397,7 @@ export function buildImg2ImgPane(parent, bootstrapState, formRegistry, context) 
       syncControllerReferenceState(
         Number(elements.maxDirectReferences.value ?? 0) || 0,
       );
+      features.sync();
       img2imgStateLock.capture();
     },
     maskCanvas: {

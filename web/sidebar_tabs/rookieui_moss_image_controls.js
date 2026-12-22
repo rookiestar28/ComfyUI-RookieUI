@@ -36,11 +36,10 @@ export function createMossImageController({ elements, form, submitButton, profil
   const disabledBefore = new Map();
   let previousProfile = "";
   let available = true;
+  // Hires, ControlNet and ADetailer are greyed by the feature-support module, for every model.
   const unsupportedKeys = ["lowBits", "clipSkip", "clipSkipSlider", "shift", "fluxGuidance",
     "promptEnhancementEnabled", "templateLoraName", "templateLoraEnabled", "templateLoraStrength",
-    "templateLoraTriggerWord", "loraName", "loraStrengthModel", "loraStrengthClip", "hiresEnabled",
-    "hiresScale", "hiresScaleSlider", "hiresSteps", "hiresStepsSlider", "hiresDenoise", "hiresDenoiseSlider",
-    "hiresUpscaleMethod", "adetailer", "controlnetUnits"];
+    "templateLoraTriggerWord", "loraName", "loraStrengthModel", "loraStrengthClip"];
   // IMPORTANT: the panes recompute these after every profile change, before this runs. Writing the saved
   // state back on leaving MOSS would undo that and leave them disabled. Clip Skip is not listed: its owner
   // always enables it, so restoring it gives the same value.
@@ -78,10 +77,6 @@ export function createMossImageController({ elements, form, submitButton, profil
         replaceOptions(elements[key], valuesFor(role), elements[key].value));
     }
     const unsupported = new Set(unsupportedKeys.map(key => elements[key]).filter(Boolean));
-    form.querySelectorAll('[id^="rookieui-txt2img-adetailer"], [id^="rookieui-txt2img-controlnet"]').forEach(node => {
-      if (node.matches("input,select,textarea,button")) unsupported.add(node);
-      node.querySelectorAll("input,select,textarea,button").forEach(child => unsupported.add(child));
-    });
     unsupported.forEach(input => {
       if (active) {
         if (!disabledBefore.has(input) && !ownedByPane.includes(input)) disabledBefore.set(input, input.disabled);

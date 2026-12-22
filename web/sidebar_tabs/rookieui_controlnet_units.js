@@ -1763,6 +1763,11 @@ export function createControlNetUnitEditor({
     }
 
     preview.stage.addEventListener("dragover", (event) => {
+      if (preview.stage.closest("fieldset:disabled")) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
       event.preventDefault();
       preview.stage.dataset.dragging = "true";
     });
@@ -1770,6 +1775,11 @@ export function createControlNetUnitEditor({
       preview.stage.dataset.dragging = "false";
     });
     preview.stage.addEventListener("drop", async (event) => {
+      if (preview.stage.closest("fieldset:disabled")) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
       event.preventDefault();
       preview.stage.dataset.dragging = "false";
       const [file] = Array.from(event.dataTransfer?.files ?? []);

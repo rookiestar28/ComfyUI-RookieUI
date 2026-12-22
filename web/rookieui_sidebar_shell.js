@@ -1,5 +1,6 @@
 import { isMossImageProfile } from "./rookieui_moss_image_profiles.js";
 import { buildTxt2ImgSubmissionPayloadFromElements as readTxt2ImgPayload } from "./sidebar_tabs/rookieui_generation_payload_state.js";
+import { stripUnsupportedFeatures } from "./sidebar_tabs/rookieui_feature_support.js";
 import {
   appendTextElement,
   bindSliderPair,
@@ -678,7 +679,7 @@ function readImg2ImgPayload(elements, referencePayload = null) {
     _ui_image_edit_profile: imageEditProfile,
     _ui_selected_main_reference_slot: selectedMainSlot,
   };
-  return applyQwen21EditSubmitControls(payload, elements);
+  return stripUnsupportedFeatures(applyQwen21EditSubmitControls(payload, elements));
 }
 
 // IMPORTANT: keep A1111-facing mode labels separate from execution mode; sketch/inpaint-upload/batch still route through normalized backend graph lanes.

@@ -1,5 +1,6 @@
 import { isMossImageProfile } from "../rookieui_moss_image_profiles.js";
 import { readMossLayoutState } from "./rookieui_moss_layout.js";
+import { stripUnsupportedFeatures } from "./rookieui_feature_support.js";
 
 export function parseJsonObjectField(rawValue, fallback = {}) {
   if (typeof rawValue !== "string" || !rawValue.trim()) {
@@ -93,12 +94,12 @@ export function buildTxt2ImgPayloadFromElements(elements) {
     const layout = readMossLayoutState(elements);
     if (layout !== null) payload.moss_options.layout = layout;
   }
-  return payload;
+  return stripUnsupportedFeatures(payload);
 }
 
 export function buildImg2ImgPayloadFromElements(elements, imageEditReferencePayload = {}) {
   const qwen21Edit = elements.profileState.value === "qwen_image_21_edit";
-  return {
+  return stripUnsupportedFeatures({
     prompt: elements.prompt.value,
     negative_prompt: elements.negativePrompt.disabled ? "" : elements.negativePrompt.value,
     profile: elements.profileState.value,
@@ -157,14 +158,14 @@ export function buildImg2ImgPayloadFromElements(elements, imageEditReferencePayl
     lora_strength_clip: Number(elements.loraStrengthClip.value),
     adetailer: qwen21Edit ? {} : parseJsonObjectField(elements.adetailer?.value ?? "{}", {}),
     controlnet_units: qwen21Edit ? [] : parseJsonObjectArrayField(elements.controlnetUnits?.value ?? "[]"),
-  };
+  });
 }
 
 export function buildTxt2ImgSubmissionPayloadFromElements(elements) {
   if (isMossImageProfile(elements.profileState.value)) {
     return buildTxt2ImgPayloadFromElements(elements);
   }
-  return {
+  return stripUnsupportedFeatures({
     prompt: elements.prompt.value,
     negative_prompt: elements.negativePrompt.value,
     profile: elements.profileState.value,
@@ -198,7 +199,7 @@ export function buildTxt2ImgSubmissionPayloadFromElements(elements) {
     lora_strength_clip: Number(elements.loraStrengthClip.value),
     adetailer: parseJsonObjectField(elements.adetailer?.value ?? "{}"),
     controlnet_units: parseJsonObjectArrayField(elements.controlnetUnits?.value ?? "[]"),
-  };
+  });
 }
 
 export const TXT2IMG_PAYLOAD_FIELD_MAP = Object.freeze({

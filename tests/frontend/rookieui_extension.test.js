@@ -2106,6 +2106,14 @@ describe("registerRookieUIBootstrapExtension", () => {
     expect(document.getElementById("rookieui-txt2img-status").textContent).toContain("<lora:model_name:1>");
     const txt2imgRequest = fetchCalls.find(([url]) => url === "/rookieui/generate/txt2img");
     expect(JSON.parse(txt2imgRequest[1].body).template_lora_name).toBe("detail_tweaker.safetensors");
+    // Qwen-Image takes none of the three features; an SD model brings the remembered Hires switch back.
+    document.getElementById("rookieui-preset").value = "sd15";
+    document.getElementById("rookieui-preset").dispatchEvent(new Event("change", { bubbles: true }));
+    document.getElementById("rookieui-txt2img-form").dispatchEvent(
+      new Event("submit", { bubbles: true, cancelable: true }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const sdRequest = fetchCalls.filter(([url]) => url === "/rookieui/generate/txt2img").at(-1);
     document.getElementById("rookieui-tab-img2img").click();
     expect(document.getElementById("rookieui-pane-txt2img").classList.contains("is-active")).toBe(false);
     expect(document.getElementById("rookieui-pane-img2img").classList.contains("is-active")).toBe(true);
@@ -2594,7 +2602,8 @@ describe("registerRookieUIBootstrapExtension", () => {
     expect(bootstrapFetchCalls.some(([url]) => url === "/rookieui/controlnet/control_types")).toBe(true);
     expect(bootstrapFetchCalls.some(([url]) => url === "/rookieui/adetailer/catalog")).toBe(true);
     const txt2imgCall = fetchCalls.find(([url]) => url === "/rookieui/generate/txt2img");
-    expect(JSON.parse(txt2imgCall[1].body).hires_enabled).toBe(true);
+    expect(JSON.parse(txt2imgCall[1].body).hires_enabled).toBe(false);
+    expect(JSON.parse(sdRequest[1].body).hires_enabled).toBe(true);
     expect(JSON.parse(txt2imgCall[1].body).hires_scale).toBe(1.8);
     expect(JSON.parse(txt2imgCall[1].body).batch_count).toBe(2);
     expect(JSON.parse(txt2imgCall[1].body).seed_extra).toBe(true);
@@ -2603,9 +2612,11 @@ describe("registerRookieUIBootstrapExtension", () => {
     expect(JSON.parse(txt2imgCall[1].body).lora_strength_model).toBe(0.9);
     expect(JSON.parse(txt2imgCall[1].body).lora_strength_clip).toBe(0.7);
     expect(JSON.parse(txt2imgCall[1].body).client_id).toBe("socket-client-2");
-    expect(JSON.parse(txt2imgCall[1].body).adetailer.enabled).toBe(true);
-    expect(JSON.parse(txt2imgCall[1].body).adetailer.units[0].detector).toBe("face_yolov8n.pt");
-    expect(JSON.parse(txt2imgCall[1].body).controlnet_units[0].image_asset).toBe("txt2img-control-asset");
+    expect(JSON.parse(txt2imgCall[1].body).adetailer).toEqual({});
+    expect(JSON.parse(txt2imgCall[1].body).controlnet_units).toEqual([]);
+    expect(JSON.parse(sdRequest[1].body).adetailer.enabled).toBe(true);
+    expect(JSON.parse(sdRequest[1].body).adetailer.units[0].detector).toBe("face_yolov8n.pt");
+    expect(JSON.parse(sdRequest[1].body).controlnet_units[0].image_asset).toBe("txt2img-control-asset");
     const img2imgCall = fetchCalls.find(([url]) => url === "/rookieui/generate/img2img");
     expect(JSON.parse(img2imgCall[1].body).hires_enabled).toBe(true);
     expect(JSON.parse(img2imgCall[1].body).hires_scale).toBe(1.7);

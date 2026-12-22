@@ -5,6 +5,7 @@ import {
   createXYZPlotShell,
 } from "./rookieui_pane_deps.js";
 import { buildTxt2ImgPayloadFromElements, TXT2IMG_PAYLOAD_FIELD_MAP } from "./rookieui_generation_payload_state.js";
+import { createFeatureSupport, prepareIncomingPayload } from "./rookieui_feature_support.js";
 import * as ideogramControls from "./rookieui_ideogram_mode_controls.js";
 import { createTemplateLoraController } from "./rookieui_template_lora_controls.js";
 import { createMossImagePaneControls } from "./rookieui_moss_image_controls.js";
@@ -545,6 +546,8 @@ export function buildTxt2ImgPane(parent, bootstrapState, formRegistry, context) 
 
   mossController = createMossImagePaneControls({ elements, form, submitButton, profileLookup,
     bootstrapState, isBusy: () => txt2imgSubmitInFlight, createInlineCheckboxField });
+  const features = createFeatureSupport({ elements, root: form, prefix: "rookieui-txt2img",
+    hiresSectionId: "rookieui-advanced-controls", profileLookup });
   updateFormFromPreset(presetLookup, initialPreset, elements, profileLookup, bootstrapState.models);
   syncFamilyAwareModuleQuicksetting(
     profileLookup,
@@ -570,6 +573,7 @@ export function buildTxt2ImgPane(parent, bootstrapState, formRegistry, context) 
     ideogramModeController.sync();
     templateLoraController.sync({ resetDefaults: true });
     mossController.sync({ resetDefaults: true });
+    features.sync();
   });
 
   const subtabHost = document.createElement("div");
@@ -938,7 +942,7 @@ export function buildTxt2ImgPane(parent, bootstrapState, formRegistry, context) 
     },
   ]);
 
-  own(createXYZPlotShell({
+  features.xyz = own(createXYZPlotShell({
     idPrefix: "rookieui-txt2img-xyz-plot",
     parent: form,
     mode: "txt2img",
@@ -978,10 +982,14 @@ export function buildTxt2ImgPane(parent, bootstrapState, formRegistry, context) 
     ideogramModeController.sync();
     templateLoraController.sync();
     mossController.sync();
+    features.sync();
   });
+  features.start();
 
   formRegistry.txt2img = {
     applyPayload(payload) {
+      payload = prepareIncomingPayload(payload, { keepModel: true });
+      features.forget(payload);
       applyPayloadToElements(elements, payload, TXT2IMG_PAYLOAD_FIELD_MAP);
       if (Array.isArray(payload.controlnet_units)) {
         elements.controlnetUnits.value = JSON.stringify(payload.controlnet_units);
@@ -1008,6 +1016,7 @@ export function buildTxt2ImgPane(parent, bootstrapState, formRegistry, context) 
       ideogramModeController.sync();
       templateLoraController.sync();
       mossController.sync({ payload });
+      features.sync();
       syncBoundControls(Object.values(elements));
       txt2imgStateLock.capture();
     },
