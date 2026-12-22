@@ -857,7 +857,7 @@ def _append_text_generate_node(
     thinking: bool = False,
 ) -> str:
     node_id = allocator.next()
-    workflow[node_id] = {
+    node: dict[str, object] = {
         "class_type": "TextGenerate",
         "inputs": {
             "prompt": _to_node_ref(prompt_id),
@@ -875,6 +875,11 @@ def _append_text_generate_node(
             "clip": clip_source,
         },
     }
+    # CRITICAL: "TextGenerate" stays the literal above and the fallback; the class is switched only
+    # here. Hosts before Core 0.44 have no TextGenerateV2, and the Core 0.34 graph contract scans
+    # class_type literals, so replacing the literal breaks both.
+    node["class_type"] = _resolve_text_generate_class()
+    workflow[node_id] = node
     return node_id
 
 
@@ -883,42 +888,47 @@ def _normalize_host_input_type(raw_type: object) -> str:
     return str(value).strip().upper()
 
 
-def _validate_krea2_text_generate_contract() -> None:
-    # CRITICAL: inspect an already-loaded host module only; importing nodes here breaks standalone/CI translation.
-    host_nodes = sys.modules.get("nodes")
-    if host_nodes is None:
-        return
-    mappings = getattr(host_nodes, "NODE_CLASS_MAPPINGS", None)
-    node_class = mappings.get("TextGenerate") if isinstance(mappings, Mapping) else None
+def _has_compatible_text_generate_inputs(node_class: object) -> bool:
     input_types = getattr(node_class, "INPUT_TYPES", None)
     if not callable(input_types):
-        raise ValueError(
-            "Krea-2 prompt enhancement requires compatible host TextGenerate inputs: "
-            "clip, prompt, max_length, sampling_mode, thinking, use_default_template."
-        )
+        return False
     try:
         schema = input_types()
     except Exception:
-        # IMPORTANT: do not expose host implementation details or local paths through generation errors.
-        raise ValueError(
-            "Krea-2 prompt enhancement requires compatible host TextGenerate inputs: "
-            "clip, prompt, max_length, sampling_mode, thinking, use_default_template."
-        ) from None
+        # IMPORTANT: a raising host schema is incompatible; do not expose host implementation
+        # details or local paths through generation errors.
+        return False
     available: dict[str, object] = {}
     if isinstance(schema, Mapping):
         for group_name in ("required", "optional"):
             group = schema.get(group_name)
             if isinstance(group, Mapping):
                 available.update(group)
-    incompatible: list[str] = []
     for input_name, expected_types in _KREA2_TEXT_GENERATE_INPUT_TYPES.items():
         descriptor = available.get(input_name)
         if not isinstance(descriptor, (list, tuple)) or not descriptor:
-            incompatible.append(input_name)
-            continue
+            return False
         if _normalize_host_input_type(descriptor[0]) not in expected_types:
-            incompatible.append(input_name)
-    if incompatible:
+            return False
+    return True
+
+
+def _resolve_text_generate_class() -> str:
+    # CRITICAL: inspect an already-loaded host module only; importing nodes here breaks standalone/CI translation.
+    mappings = getattr(sys.modules.get("nodes"), "NODE_CLASS_MAPPINGS", None)
+    if isinstance(mappings, Mapping) and _has_compatible_text_generate_inputs(mappings.get("TextGenerateV2")):
+        return "TextGenerateV2"
+    return "TextGenerate"
+
+
+def _validate_krea2_text_generate_contract() -> None:
+    # CRITICAL: inspect an already-loaded host module only; importing nodes here breaks standalone/CI translation.
+    host_nodes = sys.modules.get("nodes")
+    if host_nodes is None:
+        return
+    mappings = getattr(host_nodes, "NODE_CLASS_MAPPINGS", None)
+    node_class = mappings.get(_resolve_text_generate_class()) if isinstance(mappings, Mapping) else None
+    if not _has_compatible_text_generate_inputs(node_class):
         raise ValueError(
             "Krea-2 prompt enhancement requires compatible host TextGenerate inputs: "
             "clip, prompt, max_length, sampling_mode, thinking, use_default_template."

@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import sys
 import unittest
+from collections.abc import Iterator
 from pathlib import Path
 from unittest import mock
 
@@ -10,6 +12,71 @@ from rookieui.api import routes
 from rookieui.contracts.models import ModelInventorySnapshot
 from rookieui.services.txt2img import normalize_txt2img_request
 from rookieui.services.workflow_translation import translate_txt2img_request
+
+_ENHANCED_PROFILES = ("krea2_turbo", "ernie_image", "ernie_image_turbo")
+
+
+def _text_generate_schema(*, v2: bool) -> dict[str, object]:
+    """Static mirror of the legacy INPUT_TYPES view of Core 0.49 TextGenerate or TextGenerateV2."""
+    media: dict[str, object] = (
+        {name: ("COMFY_AUTOGROW_V3", {}) for name in ("images", "videos", "audios")}
+        if v2
+        else {"image": ("IMAGE", {}), "video": ("IMAGE", {}), "audio": ("AUDIO", {})}
+    )
+    return {
+        "required": {
+            "clip": ("CLIP", {}),
+            "prompt": ("STRING", {"multiline": True, "dynamicPrompts": True, "default": ""}),
+            "max_length": ("INT", {"default": 512, "min": 1, "max": 32768}),
+            "sampling_mode": ("COMFY_DYNAMICCOMBO_V3", {}),
+        },
+        "optional": {
+            **media,
+            "thinking": ("BOOLEAN", {"default": False}),
+            "use_default_template": ("BOOLEAN", {"default": True}),
+            "mtp": ("COMBO", {"default": "auto"}),
+            "system_prompt": ("STRING", {"forceInput": True}),
+            "model_state": ("MODEL_STATE", {}),
+        },
+    }
+
+
+def _host_node_class(schema: dict[str, object]) -> type:
+    class HostNode:
+        @classmethod
+        def INPUT_TYPES(cls) -> dict[str, object]:
+            return schema
+
+    return HostNode
+
+
+def _incompatible_text_generate_v2_classes() -> dict[str, type]:
+    missing_input = _text_generate_schema(v2=True)
+    del missing_input["optional"]["thinking"]
+    wrong_type = _text_generate_schema(v2=True)
+    wrong_type["required"]["max_length"] = ("STRING", {})
+
+    class RaisingSchema:
+        @classmethod
+        def INPUT_TYPES(cls) -> dict[str, object]:
+            raise RuntimeError("host schema failure")
+
+    return {
+        "missing input": _host_node_class(missing_input),
+        "wrong type": _host_node_class(wrong_type),
+        "raising schema": RaisingSchema,
+    }
+
+
+@contextlib.contextmanager
+def _host_nodes(mappings: dict[str, object] | None) -> Iterator[None]:
+    """Run with a fake loaded host `nodes` module, or with none when mappings is None."""
+    with mock.patch.dict(sys.modules):
+        if mappings is None:
+            sys.modules.pop("nodes", None)
+        else:
+            sys.modules["nodes"] = mock.Mock(NODE_CLASS_MAPPINGS=mappings)
+        yield
 
 
 class _FakeJsonRequest:
@@ -2000,7 +2067,148 @@ class Txt2ImgTranslationTests(unittest.TestCase):
             )
             return translate_txt2img_request(normalized).to_payload()
 
-    def test_translate_krea2_accepts_core_046_deprecated_text_generate_schema(self) -> None:
+    def _translate_enhanced_workflow(self, profile: str, mappings: dict[str, object] | None) -> dict[str, object]:
+        """Translate an enhancement-enabled request against a fake host, or against none."""
+        if profile == "krea2_turbo":
+            inventory = self._krea2_turbo_inventory()
+            selectors = {"checkpoint_name": "", "vae_name": "", "text_encoder_name": ""}
+        else:
+            variant = "ernie-image-turbo" if profile == "ernie_image_turbo" else "ernie-image"
+            inventory = ModelInventorySnapshot(
+                source="host",
+                checkpoints=["SDXL\\realvisxl.safetensors"],
+                diffusion_models=[f"ernie\\{variant}.safetensors"],
+                vae=["flux2-vae.safetensors"],
+                text_encoders=["Ministral3_3B_fp16.safetensors", "ernie-image-prompt-enhancer.safetensors"],
+                default_checkpoint="SDXL\\realvisxl.safetensors",
+                default_vae="flux2-vae.safetensors",
+                default_text_encoder="Ministral3_3B_fp16.safetensors",
+                controlnet=[],
+            )
+            selectors = {
+                "checkpoint_name": f"ernie/{variant}.safetensors",
+                "vae_name": "flux2-vae.safetensors",
+                "text_encoder_name": "Ministral3_3B_fp16.safetensors",
+            }
+        with mock.patch(
+            "rookieui.services.txt2img.discover_model_inventory", return_value=inventory
+        ), _host_nodes(mappings):
+            normalized = normalize_txt2img_request(
+                {
+                    "prompt": "ENHANCER_PROMPT_SENTINEL",
+                    "profile": profile,
+                    "prompt_enhancement_enabled": True,
+                    "seed": 123,
+                    **selectors,
+                }
+            )
+            return translate_txt2img_request(normalized).to_payload()["workflow"]
+
+    @staticmethod
+    def _enhancer_nodes(workflow: dict[str, object]) -> list[dict[str, object]]:
+        return [node for node in workflow.values() if node["class_type"].startswith("TextGenerate")]
+
+    def _assert_only_enhancer_class_differs(
+        self, v1_workflow: dict[str, object], v2_workflow: dict[str, object]
+    ) -> None:
+        self.assertEqual(v1_workflow.keys(), v2_workflow.keys())
+        changed = [node_id for node_id in v1_workflow if v1_workflow[node_id] != v2_workflow[node_id]]
+        self.assertEqual(len(changed), 1)
+        before, after = v1_workflow[changed[0]], v2_workflow[changed[0]]
+        self.assertEqual(before["class_type"], "TextGenerate")
+        self.assertEqual(after, {**before, "class_type": "TextGenerateV2"})
+
+    def test_krea2_enhancement_emits_text_generate_v2_on_a_compatible_host(self) -> None:
+        v1 = _host_node_class(_text_generate_schema(v2=False))
+        v2 = _host_node_class(_text_generate_schema(v2=True))
+
+        workflow = self._translate_enhanced_workflow("krea2_turbo", {"TextGenerate": v1, "TextGenerateV2": v2})
+
+        enhancers = self._enhancer_nodes(workflow)
+        self.assertEqual([node["class_type"] for node in enhancers], ["TextGenerateV2"])
+        template_id = next(k for k, node in workflow.items() if node["class_type"] == "StringReplace")
+        clip_loader_id = next(k for k, node in workflow.items() if node["class_type"] == "CLIPLoader")
+        self.assertEqual(
+            enhancers[0]["inputs"],
+            {
+                "prompt": [template_id, 0],
+                "max_length": 512,
+                "sampling_mode": "on",
+                "sampling_mode.temperature": 0.7,
+                "sampling_mode.top_k": 64,
+                "sampling_mode.top_p": 0.95,
+                "sampling_mode.min_p": 0.05,
+                "sampling_mode.repetition_penalty": 1.05,
+                "sampling_mode.seed": 0,
+                "sampling_mode.presence_penalty": 0,
+                "thinking": False,
+                "use_default_template": True,
+                "clip": [clip_loader_id, 0],
+            },
+        )
+        self._assert_only_enhancer_class_differs(
+            self._translate_enhanced_workflow("krea2_turbo", {"TextGenerate": v1}), workflow
+        )
+
+    def test_krea2_enhancement_works_on_a_host_with_only_text_generate_v2(self) -> None:
+        v2 = _host_node_class(_text_generate_schema(v2=True))
+
+        workflow = self._translate_enhanced_workflow("krea2_turbo", {"TextGenerateV2": v2})
+
+        self.assertEqual([node["class_type"] for node in self._enhancer_nodes(workflow)], ["TextGenerateV2"])
+
+    def test_ernie_enhancement_emits_text_generate_v2_on_a_compatible_host(self) -> None:
+        v1 = _host_node_class(_text_generate_schema(v2=False))
+        v2 = _host_node_class(_text_generate_schema(v2=True))
+        for profile in ("ernie_image", "ernie_image_turbo"):
+            with self.subTest(profile=profile):
+                workflow = self._translate_enhanced_workflow(profile, {"TextGenerate": v1, "TextGenerateV2": v2})
+
+                self.assertEqual(
+                    [node["class_type"] for node in self._enhancer_nodes(workflow)], ["TextGenerateV2"]
+                )
+                self._assert_only_enhancer_class_differs(
+                    self._translate_enhanced_workflow(profile, {"TextGenerate": v1}), workflow
+                )
+
+    def test_prompt_enhancement_keeps_text_generate_on_a_v1_only_host(self) -> None:
+        v1 = _host_node_class(_text_generate_schema(v2=False))
+        for profile in _ENHANCED_PROFILES:
+            with self.subTest(profile=profile):
+                workflow = self._translate_enhanced_workflow(profile, {"TextGenerate": v1})
+
+                self.assertEqual([node["class_type"] for node in self._enhancer_nodes(workflow)], ["TextGenerate"])
+
+    def test_prompt_enhancement_keeps_text_generate_when_v2_is_incompatible(self) -> None:
+        v1 = _host_node_class(_text_generate_schema(v2=False))
+        for reason, v2 in _incompatible_text_generate_v2_classes().items():
+            for profile in _ENHANCED_PROFILES:
+                with self.subTest(reason=reason, profile=profile):
+                    workflow = self._translate_enhanced_workflow(
+                        profile, {"TextGenerate": v1, "TextGenerateV2": v2}
+                    )
+
+                    self.assertEqual(
+                        [node["class_type"] for node in self._enhancer_nodes(workflow)], ["TextGenerate"]
+                    )
+
+    def test_ernie_graph_is_unchanged_when_only_an_incomplete_text_generate_v2_exists(self) -> None:
+        v1 = _host_node_class(_text_generate_schema(v2=False))
+        incomplete_v2 = _incompatible_text_generate_v2_classes()["missing input"]
+        for profile in ("ernie_image", "ernie_image_turbo"):
+            with self.subTest(profile=profile):
+                workflow = self._translate_enhanced_workflow(profile, {"TextGenerateV2": incomplete_v2})
+
+                self.assertEqual(workflow, self._translate_enhanced_workflow(profile, {"TextGenerate": v1}))
+
+    def test_prompt_enhancement_emits_text_generate_without_a_host_module(self) -> None:
+        for profile in _ENHANCED_PROFILES:
+            with self.subTest(profile=profile):
+                workflow = self._translate_enhanced_workflow(profile, None)
+
+                self.assertEqual([node["class_type"] for node in self._enhancer_nodes(workflow)], ["TextGenerate"])
+
+    def test_translate_krea2_keeps_text_generate_when_v2_is_incomplete(self) -> None:
         class DeprecatedTextGenerate046:
             """Static mirror of Core 0.46 TextGenerate (a deprecated TextGenerateV2 subclass)."""
 
@@ -2040,8 +2248,8 @@ class Txt2ImgTranslationTests(unittest.TestCase):
         self.assertEqual(text_generate["inputs"]["sampling_mode.presence_penalty"], 0)
         self.assertNotIn("mtp", text_generate["inputs"])
 
-    def test_translate_krea2_fails_closed_when_host_only_registers_text_generate_v2(self) -> None:
-        # Tripwire: if Core removes TextGenerate, RookieUI refuses before host node replacement runs.
+    def test_translate_krea2_fails_closed_when_only_an_incomplete_text_generate_v2_exists(self) -> None:
+        # An incomplete V2 with no V1 is unusable: RookieUI refuses before host node replacement runs.
         class TextGenerateV2Only:
             @classmethod
             def INPUT_TYPES(cls) -> dict[str, object]:
