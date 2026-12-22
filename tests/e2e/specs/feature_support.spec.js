@@ -96,5 +96,7 @@ test("another unit switch on Z-Image Turbo looks and behaves greyed", async ({ p
 
   await expect(page.locator("#rookieui-txt2img-controlnet-enabled-1")).toBeDisabled();
   await expect(page.locator("#rookieui-txt2img-controlnet-enabled-field-1")).toHaveCSS("opacity", "0.5");
-  await expect(page.locator(SWITCHES[0])).toBeDisabled();
+  // Z-Image Turbo takes Hires and ADetailer beside its one ControlNet unit.
+  await expect(page.locator(SWITCHES[0])).toBeEnabled();
+  await expect(page.locator(SWITCHES[1])).toBeEnabled();
 });

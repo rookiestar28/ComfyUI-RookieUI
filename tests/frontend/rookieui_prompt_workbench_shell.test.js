@@ -822,7 +822,7 @@ describe("prompt workbench shell", () => {
     document.getElementById("language-pack-workbench-inline-language").click();
     document.getElementById("language-pack-workbench-language-option-zh-HK").click();
     await flushPromises();
-    expect(document.getElementById("language-pack-workbench-inline-language")?.textContent).toBe("zh-HK / 正向");
+    expect(document.getElementById("language-pack-workbench-inline-language")?.textContent).toBe("ZH-HK / 正向");
     expect(parent.querySelector(".rookieui-shell__prompt-workbench-title")?.textContent).toBe("提示詞工作台");
     expect(document.getElementById("language-pack-workbench-inline-keyword-input")?.getAttribute("placeholder")).toBe(
       "請輸入新關鍵詞",
