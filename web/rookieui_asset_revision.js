@@ -1,5 +1,5 @@
 // IMPORTANT: bump this token whenever shipped frontend module wiring changes; otherwise Comfy-host browser caches can mask live UI fixes.
-export const ROOKIEUI_ASSET_REVISION = "20261223-reference-previews-heee47c1d4f"; // pragma: allowlist secret
+export const ROOKIEUI_ASSET_REVISION = "20261223-sidebar-glass-title-bar-hf4830344b4"; // pragma: allowlist secret
 
 export function buildRevisionedModuleUrl(specifier, metaUrl = import.meta.url) {
   const moduleUrl = new URL(specifier, metaUrl);

@@ -119,6 +119,8 @@
 
   /* Shadows, copied from the boards. */
   --rookieui-shadow-card: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 1px 2px -1px rgba(0, 0, 0, 0.06), 0 2px 4px rgba(0, 0, 0, 0.04);
+  --rookieui-glass-fill: rgba(250, 250, 252, 0.8);
+  --rookieui-glass-solid: #fafafc;
   --rookieui-shadow-raised: inset 0 1px 0 #ffffff, 0 0 0 1px rgba(0, 0, 0, 0.14), 0 1px 2px rgba(0, 0, 0, 0.16), 0 2px 4px rgba(0, 0, 0, 0.06);
   --rookieui-shadow-pressed: inset 0 1px 3px rgba(0, 0, 0, 0.18), 0 0 0 1px rgba(0, 0, 0, 0.14);
   --rookieui-shadow-select: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 0 0 1px rgba(0, 0, 0, 0.14), 0 1px 2px rgba(0, 0, 0, 0.08);
@@ -206,6 +208,8 @@
   --rookieui-switch-knob-bottom: #a9adb8;
 
   --rookieui-shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --rookieui-glass-fill: rgba(34, 35, 40, 0.8);
+  --rookieui-glass-solid: #222328;
   --rookieui-shadow-raised: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(0, 0, 0, 0.5), 0 2px 4px rgba(0, 0, 0, 0.4);
   --rookieui-shadow-pressed: inset 0 2px 4px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(0, 0, 0, 0.5);
   --rookieui-shadow-select: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 -1px 0 rgba(0, 0, 0, 0.14), 0 0 0 1px rgba(0, 0, 0, 0.5), 0 1px 2px rgba(0, 0, 0, 0.2);

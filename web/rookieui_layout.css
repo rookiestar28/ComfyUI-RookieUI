@@ -902,3 +902,69 @@
     border-color: Highlight;
   }
 }
+
+/*
+ * The title bar floats over the scrolling page as a glass capsule: the one blurred element of the sidebar (D9).
+ * IMPORTANT: an element with backdrop-filter is the containing block of its fixed descendants, so no popup may
+ * live inside the header. z-index 6 stands above the page's own layers (up to 5) and below its popups (8 and up).
+ */
+.rookieui-shell__header {
+  position: relative;
+  z-index: 6;
+  border: 0;
+  background: var(--rookieui-glass-fill);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: var(--rookieui-shadow-glass);
+}
+
+/*
+ * The page starts at the top of the sidebar and passes under the bar (8px inset, 48px high). At rest its first card
+ * stands 16px below the bar, as drawn; scrolling to a control keeps it 8px below.
+ */
+.rookieui-shell__content {
+  margin-top: -56px;
+  padding-top: 72px;
+  scroll-padding-top: 64px;
+}
+
+/*
+ * IMPORTANT: a focus ring on the bar needs an opaque ground. On the glass over black page content the light ring is
+ * 2.25:1, and on the light key track of the pages 2.7:1. Each control keeps its own shadow above the ground; the
+ * page keys pull the ring in by 1px so that it stays inside their track.
+ */
+.rookieui-shell__header .rookieui-shell__repo-link:focus-visible {
+  box-shadow: var(--rookieui-shadow-raised), 0 0 0 6px var(--rookieui-glass-solid);
+}
+
+.rookieui-shell__header .rookieui-shell__tab:focus-visible {
+  outline-offset: 1px;
+  box-shadow: var(--rookieui-shadow-key), 0 0 0 4px var(--rookieui-glass-solid);
+}
+
+.rookieui-shell__header .rookieui-shell__tab.is-active:focus-visible {
+  box-shadow: var(--rookieui-shadow-key-selected), 0 0 0 4px var(--rookieui-glass-solid);
+}
+
+/* A row that stays in view stays below the bar, not under it. */
+.rookieui-shell__content .rookieui-shell__prompt-workbench--inline
+  .rookieui-shell__prompt-workbench-selection-toolbar[data-batch-layout="inline-overlay"] {
+  top: 64px;
+}
+
+/* Solid where glass would hurt: asked for less transparency or more contrast, forced colours, or no blur. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .rookieui-shell__header {
+    background: var(--rookieui-glass-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .rookieui-shell__header { border: 1px solid CanvasText; }
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .rookieui-shell__header { background: var(--rookieui-glass-solid); }
+}
