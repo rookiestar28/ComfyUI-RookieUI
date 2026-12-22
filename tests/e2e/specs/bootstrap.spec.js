@@ -98,8 +98,8 @@ test("loads the RookieUI bootstrap harness", async ({ page }) => {
     options.map((option) => option.value),
   );
   expect(txt2imgVaeOptions).toEqual(E2E_VAE_OPTIONS);
-  await expect(page.locator("#rookieui-preset")).toHaveCSS("min-height", "28px");
-  await expect(page.locator("#rookieui-checkpoint")).toHaveCSS("min-height", "28px");
+  await expect(page.locator("#rookieui-preset")).toHaveCSS("min-height", "32px");
+  await expect(page.locator("#rookieui-checkpoint")).toHaveCSS("min-height", "32px");
   await expect(page.locator("#rookieui-preset-quicksetting .rookieui-shell__quicksetting-label")).toHaveCSS(
     "font-size",
     "12px",
@@ -119,7 +119,7 @@ test("loads the RookieUI bootstrap harness", async ({ page }) => {
       fontWeight: styles.fontWeight,
     };
   });
-  expect(promptPlaceholderStyles).toEqual({ fontSize: "12px", fontWeight: "400" });
+  expect(promptPlaceholderStyles).toEqual({ fontSize: "13px", fontWeight: "400" });
   const sizeFieldLabel = page.locator("#rookieui-steps-field .rookieui-shell__field-label");
   await expect(sizeFieldLabel).toHaveCSS("font-size", "12px");
   await expect(sizeFieldLabel).toHaveCSS("font-weight", "500");
@@ -204,7 +204,7 @@ test("loads the RookieUI bootstrap harness", async ({ page }) => {
     return getComputedStyle(node).backgroundImage;
   });
   expect(sliderBackground).toContain("rgb(78, 134, 235)");
-  expect(sliderBackground).toContain("rgb(255, 255, 255)");
+  expect(sliderBackground).toContain("rgb(217, 219, 225)");
   await expect(page.locator("#rookieui-tab-txt2img")).toHaveClass(/is-active/);
   await expect(page.locator("#rookieui-tab-txt2img")).toHaveCSS("font-size", "14px");
   await expect(page.locator("#rookieui-tab-txt2img")).toHaveCSS("font-weight", "400");

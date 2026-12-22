@@ -222,6 +222,8 @@ export function createInlineCheckboxField(parent, labelText, input) {
   label.textContent = labelText;
   const toggle = document.createElement("span");
   toggle.className = "rookieui-shell__checkbox-toggle";
+  input.setAttribute("role", "switch");
+  input.classList.add("rookieui-shell__switch");
   toggle.appendChild(input);
   field.appendChild(label);
   field.appendChild(toggle);
@@ -259,6 +261,8 @@ export function createHiresFixSection(parent, sectionId, hiresEnabledInput, titl
   toggle.className = "rookieui-shell__hires-toggle";
   hiresEnabledInput.setAttribute("aria-label", "Enable Hires fix");
   hiresEnabledInput.title = "Enable Hires fix";
+  hiresEnabledInput.setAttribute("role", "switch");
+  hiresEnabledInput.classList.add("rookieui-shell__switch");
   toggle.appendChild(hiresEnabledInput);
   header.appendChild(toggle);
   preventSummaryToggleOnCheckbox(hiresEnabledInput);

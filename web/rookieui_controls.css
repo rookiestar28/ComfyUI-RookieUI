@@ -1,0 +1,355 @@
+/*
+ * Base controls of the sidebar. Loads after the shell foundation and before the pane styles, so pane rules
+ * still win. Colours, shadows and radii come from rookieui_tokens.css only.
+ * IMPORTANT: the face rules below override the foundation's modifiers at equal weight, so every modifier that
+ * has its own face or type is declared again after its base rule. Removing one turns Generate grey.
+ */
+
+/* Cards and plates. A transparent border keeps an edge in forced-colours mode under a shadow-only design. */
+.rookieui-shell__section {
+  border-color: transparent;
+  border-radius: var(--rookieui-radius-card);
+  box-shadow: var(--rookieui-shadow-card);
+}
+
+/*
+ * A block inside a card is a flat plate: you read what it groups, it does not float.
+ * IMPORTANT: match cards of the --soft kind only. The Extras, PNG Info and Queue panes wrap all their cards in
+ * one plain section, and a rule for any section inside a section would flatten every card there.
+ */
+.rookieui-shell__section--soft .rookieui-shell__section,
+.rookieui-shell__plate {
+  border-radius: var(--rookieui-radius-plate);
+  background: var(--rookieui-bg-panel-soft);
+  box-shadow: inset 0 0 0 1px var(--rookieui-border);
+  /* With the 1px border this is the 10px by 12px of a plate. */
+  padding: 9px 11px;
+}
+
+.rookieui-shell__plate {
+  border: 1px solid transparent;
+}
+
+/* No box means explanation: a hint sits under its control. */
+.rookieui-shell__hint {
+  margin: 6px 0 0;
+  color: var(--rookieui-hint-ink);
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.rookieui-shell__mask-editor > .rookieui-shell__section-title {
+  margin-bottom: 8px;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.rookieui-shell :is(img, video) {
+  outline: 1px solid var(--rookieui-media-edge);
+  outline-offset: -1px;
+}
+
+/* Status chip: a dot and text on a 14% tint of its tone. */
+.rookieui-shell__chip {
+  --rookieui-chip-ink: var(--rookieui-tone-idle);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: var(--rookieui-radius-pill);
+  background: color-mix(in srgb, var(--rookieui-chip-ink) 14%, transparent);
+  color: var(--rookieui-chip-ink);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.rookieui-shell__chip::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.rookieui-shell__chip[data-status="in_progress"] { --rookieui-chip-ink: var(--rookieui-tone-info); }
+.rookieui-shell__chip[data-status="completed"] { --rookieui-chip-ink: var(--rookieui-tone-ok); }
+.rookieui-shell__chip[data-status="warning"] { --rookieui-chip-ink: var(--rookieui-tone-warn); }
+.rookieui-shell__chip:is([data-status="failed"], [data-status="cancelled"]) { --rookieui-chip-ink: var(--rookieui-tone-bad); }
+.rookieui-shell__chip[data-status="pending"] { --rookieui-chip-ink: var(--rookieui-tone-neutral); }
+
+/* On a plate the tint mixes over the well colour; over the plate colour a failed chip is only 4.2:1. */
+.rookieui-shell__plate .rookieui-shell__chip {
+  background: color-mix(in srgb, var(--rookieui-chip-ink) 14%, var(--rookieui-bg-input));
+}
+
+/* Raised: you press or choose. */
+.rookieui-shell__button,
+.rookieui-shell__mini-action {
+  border: 1px solid transparent;
+  border-radius: var(--rookieui-radius-control);
+  background: var(--rookieui-face-button);
+  box-shadow: var(--rookieui-shadow-raised);
+  color: var(--rookieui-text-primary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+/* Zero weight, so that the hero's height guard and every smaller pane button still win. */
+:where(.rookieui-shell__button) {
+  min-height: 32px;
+}
+
+.rookieui-shell__mini-action--icon {
+  border-radius: var(--rookieui-radius-tile);
+  background: var(--rookieui-face-tile);
+}
+
+.rookieui-shell__mini-action--tone-queue { color: var(--rookieui-tone-queue); }
+.rookieui-shell__mini-action--tone-danger { color: var(--rookieui-tone-danger); }
+.rookieui-shell__mini-action--tone-metadata { color: var(--rookieui-tone-metadata); }
+.rookieui-shell__mini-action--tone-transfer { color: var(--rookieui-tone-transfer); }
+.rookieui-shell__mini-action--tone-extras { color: var(--rookieui-tone-extras); }
+.rookieui-shell__mini-action--tone-neutral { color: var(--rookieui-tone-neutral); }
+
+.rookieui-shell__button--accent,
+.rookieui-shell__button--hero {
+  background: var(--rookieui-face-primary);
+  box-shadow: var(--rookieui-shadow-primary);
+  color: var(--rookieui-text-inverse);
+}
+
+.rookieui-shell__button--hero {
+  /* IMPORTANT: keep the hero label at 14px and not bold (foundation guard). */
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.rookieui-shell__button--danger {
+  background: var(--rookieui-face-danger);
+  box-shadow: var(--rookieui-shadow-danger);
+  color: var(--rookieui-danger-ink);
+}
+
+.rookieui-shell__mini-action:focus-visible {
+  border-color: transparent;
+  background: var(--rookieui-face-button);
+}
+
+.rookieui-shell__mini-action--icon:focus-visible {
+  background: var(--rookieui-face-tile);
+}
+
+@media (hover: hover) {
+  .rookieui-shell__button:hover,
+  .rookieui-shell__mini-action:hover {
+    border-color: transparent;
+    background: var(--rookieui-face-button-hover);
+  }
+
+  .rookieui-shell__button--accent:hover,
+  .rookieui-shell__button--hero:hover {
+    background: var(--rookieui-face-primary-hover);
+  }
+
+  .rookieui-shell__button--danger:hover {
+    background: var(--rookieui-face-danger-hover);
+  }
+
+  .rookieui-shell__select:hover:not(:disabled) {
+    background: var(--rookieui-face-select-hover);
+  }
+}
+
+.rookieui-shell__button:active,
+.rookieui-shell__mini-action:active {
+  background: var(--rookieui-face-button-pressed);
+  box-shadow: var(--rookieui-shadow-pressed);
+  transform: translateY(1px);
+}
+
+.rookieui-shell__button--accent:active,
+.rookieui-shell__button--hero:active {
+  background: var(--rookieui-face-primary-pressed);
+}
+
+/* A pressed danger button stays a danger button: its darker face, not the neutral pressed one. */
+.rookieui-shell__button--danger:active {
+  background: var(--rookieui-face-danger-pressed);
+}
+
+.rookieui-shell__button:disabled,
+.rookieui-shell__mini-action:disabled {
+  background: var(--rookieui-face-button-disabled);
+  box-shadow: 0 0 0 1px var(--rookieui-border);
+  color: var(--rookieui-text-disabled);
+  cursor: not-allowed;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rookieui-shell__button:active,
+  .rookieui-shell__mini-action:active {
+    transform: none;
+  }
+}
+
+/* Recessed: you type. */
+.rookieui-shell__input,
+.rookieui-shell__textarea {
+  border: 1px solid transparent;
+  border-radius: var(--rookieui-radius-control);
+  background: var(--rookieui-bg-input);
+  box-shadow: var(--rookieui-shadow-well);
+}
+
+.rookieui-shell__select {
+  border: 1px solid transparent;
+  border-radius: var(--rookieui-radius-control);
+  background: var(--rookieui-face-select);
+  box-shadow: var(--rookieui-shadow-select);
+}
+
+.rookieui-shell__action-target {
+  border-radius: var(--rookieui-radius-control);
+}
+
+.rookieui-shell__quicksetting .rookieui-shell__select,
+.rookieui-shell__quicksetting .rookieui-shell__input {
+  min-height: 32px;
+  border-radius: var(--rookieui-radius-control);
+}
+
+/* Numbers: tabular figures and no spinner; the arrow keys still step. A number box beside a slider aligns right. */
+.rookieui-shell__input[type="number"] {
+  appearance: textfield;
+  font-variant-numeric: tabular-nums;
+}
+
+.rookieui-shell__input[type="number"]::-webkit-inner-spin-button,
+.rookieui-shell__input[type="number"]::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+:is(.rookieui-shell__slider-field, .rookieui-shell__mask-editor-control) .rookieui-shell__input[type="number"] {
+  text-align: right;
+}
+
+/* Checkboxes and radios. The size stays on one class, so that narrower pane rules can still shrink it. */
+.rookieui-shell__checkbox {
+  width: 18px;
+  height: 18px;
+}
+
+.rookieui-shell__checkbox[type="checkbox"]:not(.rookieui-shell__switch),
+.rookieui-shell__checkbox[type="radio"] {
+  appearance: none;
+  position: relative;
+  border: 1.5px solid var(--rookieui-text-muted);
+  background: var(--rookieui-bg-input);
+  cursor: pointer;
+}
+
+.rookieui-shell__checkbox[type="checkbox"]:not(.rookieui-shell__switch) {
+  border-radius: var(--rookieui-radius-check);
+}
+
+.rookieui-shell__checkbox[type="radio"] {
+  border-radius: 50%;
+}
+
+.rookieui-shell__checkbox[type="checkbox"]:not(.rookieui-shell__switch):checked {
+  border-color: var(--rookieui-accent);
+  background: var(--rookieui-accent);
+}
+
+.rookieui-shell__checkbox[type="checkbox"]:not(.rookieui-shell__switch):checked::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 5px;
+  width: 4px;
+  height: 8px;
+  border: solid var(--rookieui-check-ink);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.rookieui-shell__checkbox[type="radio"]:checked {
+  border-color: var(--rookieui-accent);
+  background: radial-gradient(circle, var(--rookieui-check-ink) 0 3.5px, var(--rookieui-accent) 4px);
+}
+
+/* Switches: the same checkbox input with role="switch". Blue means on. */
+.rookieui-shell__switch {
+  appearance: none;
+  position: relative;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 22px;
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--rookieui-switch-off);
+  box-shadow: var(--rookieui-shadow-track);
+  cursor: pointer;
+}
+
+.rookieui-shell__switch::before {
+  content: "";
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, var(--rookieui-switch-knob-top), var(--rookieui-switch-knob-bottom));
+  box-shadow: var(--rookieui-shadow-knob);
+}
+
+.rookieui-shell__switch:checked {
+  background: linear-gradient(180deg, var(--rookieui-switch-on-top), var(--rookieui-switch-on));
+  box-shadow: inset 0 0 0 1px var(--rookieui-switch-on-edge);
+}
+
+.rookieui-shell__switch:checked::before {
+  left: 15px;
+  background: linear-gradient(180deg, var(--rookieui-switch-thumb-top), var(--rookieui-switch-thumb-bottom));
+}
+
+.rookieui-shell__switch:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* A greyed section or field is already drawn at half opacity; fading its switch again leaves a quarter. */
+:is(.is-unsupported, .is-greyed) .rookieui-shell__switch:disabled {
+  opacity: 1;
+}
+
+/*
+ * IMPORTANT: forced colours drop gradients and shadows, so the drawn thumb, dot and mark would vanish and on
+ * would look like off. Give the inputs back to the browser there.
+ */
+@media (forced-colors: active) {
+  .rookieui-shell__checkbox[type="checkbox"]:not(.rookieui-shell__switch),
+  .rookieui-shell__checkbox[type="radio"],
+  .rookieui-shell__switch {
+    appearance: auto;
+  }
+
+  .rookieui-shell__checkbox[type="checkbox"]:not(.rookieui-shell__switch):checked::after,
+  .rookieui-shell__switch::before {
+    content: none;
+  }
+}
+
+/* One focus ring for everything that takes focus. */
+.rookieui-shell :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--rookieui-accent-ring);
+  outline-offset: 2px;
+}

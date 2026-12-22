@@ -6,7 +6,9 @@
   padding: 0;
   background: var(--rookieui-bg-root);
   color: var(--rookieui-text-primary);
-  font-family: "Segoe UI", "Helvetica Neue", sans-serif;
+  font-family: var(--rookieui-font-ui);
+  font-size: 13px;
+  line-height: 18px;
   display: flex;
   flex-direction: column;
 }
@@ -40,15 +42,15 @@
   height: 10px;
   flex: 0 0 auto;
   border-radius: 999px;
-  background: #2a2;
-  box-shadow: 0 0 10px color-mix(in srgb, #2a2 35%, transparent);
+  background: var(--rookieui-tone-ok);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--rookieui-tone-ok) 35%, transparent);
 }
 
 .rookieui-shell__title {
   margin: 0;
-  font-size: 15px;
-  line-height: 1;
-  font-weight: 700;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
   color: var(--rookieui-text-primary);
 }
 
@@ -79,7 +81,7 @@
   justify-content: center;
   min-width: 0;
   border: 1px solid var(--rookieui-border);
-  border-radius: 7px;
+  border-radius: var(--rookieui-radius-control);
   padding: 7px 14px;
   min-height: 34px;
   background: var(--rookieui-bg-panel-soft);
@@ -128,8 +130,9 @@
 
 .rookieui-shell__section {
   border: 1px solid var(--rookieui-border);
-  border-radius: 6px;
-  padding: 12px;
+  border-radius: var(--rookieui-radius-card);
+  /* IMPORTANT: 15px plus the 1px border is the 16px a card keeps around its content. */
+  padding: 15px;
   background: var(--rookieui-bg-panel);
 }
 
@@ -144,16 +147,17 @@
 .rookieui-shell__section-title {
   margin: 0 0 12px;
   font-size: 14px;
-  font-weight: 700;
+  line-height: 20px;
+  font-weight: 600;
   color: var(--rookieui-text-primary);
 }
 
 .rookieui-shell__subsection-title {
   margin: 0 0 8px;
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: color-mix(in srgb, var(--rookieui-accent) 72%, var(--rookieui-text-secondary));
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--rookieui-text-primary);
 }
 
 .rookieui-shell__form {
@@ -193,8 +197,11 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 42px;
+  min-height: 32px;
+  color: var(--rookieui-text-secondary);
   font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
   min-width: 0;
 }
 
@@ -202,7 +209,7 @@
   color: var(--rookieui-text-secondary);
   font-size: 12px;
   font-weight: 500;
-  line-height: 1.25;
+  line-height: 16px;
 }
 
 .rookieui-shell__checkbox-toggle {
@@ -219,15 +226,26 @@
   min-width: 0;
   box-sizing: border-box;
   border: 1px solid var(--rookieui-border);
-  border-radius: 8px;
+  border-radius: var(--rookieui-radius-plate);
   padding: 7px 9px;
   background: var(--rookieui-bg-input);
   color: var(--rookieui-text-primary);
   font: inherit;
+  font-weight: 400;
   font-size: 12px;
+  line-height: 16px;
+}
+
+.rookieui-shell__input,
+.rookieui-shell__select {
+  height: 32px;
+  padding: 0 9px;
 }
 
 .rookieui-shell__textarea {
+  padding: 7px 9px;
+  font-size: 13px;
+  line-height: 18px;
   resize: vertical;
 }
 
@@ -252,14 +270,6 @@
   accent-color: var(--rookieui-accent);
 }
 
-.rookieui-shell__input:focus,
-.rookieui-shell__textarea:focus,
-.rookieui-shell__select:focus,
-.rookieui-shell__checkbox:focus {
-  outline: 1px solid color-mix(in srgb, var(--rookieui-accent) 75%, transparent);
-  border-color: color-mix(in srgb, var(--rookieui-accent) 72%, transparent);
-}
-
 .rookieui-shell__actions {
   display: flex;
   justify-content: flex-start;
@@ -277,8 +287,8 @@
   align-items: center;
   justify-content: center;
   border: 1px solid color-mix(in srgb, var(--rookieui-accent) 72%, transparent);
-  border-radius: 6px;
-  padding: 6px 12px;
+  border-radius: var(--rookieui-radius-control);
+  padding: 5px 11px;
   background: var(--rookieui-accent-soft);
   color: var(--rookieui-text-primary);
   font-weight: 600;
@@ -296,23 +306,20 @@
 
 .rookieui-shell__button--accent {
   border-color: color-mix(in srgb, var(--rookieui-accent-strong) 92%, transparent);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--rookieui-accent) 92%, white 6%), var(--rookieui-accent-strong));
+  background: var(--rookieui-face-primary);
   color: var(--rookieui-text-inverse);
 }
 
 .rookieui-shell__button--danger {
   border-color: color-mix(in srgb, var(--rookieui-tone-danger) 88%, transparent);
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--rookieui-tone-danger) 90%, white 10%),
-    color-mix(in srgb, var(--rookieui-tone-danger) 82%, black 18%)
-  );
-  color: var(--rookieui-text-inverse);
+  background: var(--rookieui-face-danger);
+  color: var(--rookieui-danger-ink);
 }
 
 .rookieui-shell__status {
   margin: 12px 0 0;
-  font-size: 13px;
+  font-size: 11px;
+  line-height: 14px;
   color: var(--rookieui-text-secondary);
 }
 
@@ -361,7 +368,7 @@
   color: var(--rookieui-text-secondary);
   font-size: 12px;
   font-weight: 500;
-  line-height: 1.2;
+  line-height: 16px;
 }
 
 .rookieui-shell__quicksetting-body {
@@ -373,9 +380,9 @@
 .rookieui-shell__quicksetting .rookieui-shell__select,
 .rookieui-shell__quicksetting .rookieui-shell__input {
   /* IMPORTANT: quicksetting labels and control boxes use separate tokens; do not shrink the label font when reducing the selector chrome. */
-  min-height: 28px;
-  padding: 3px 7px;
-  border-radius: 7px;
+  min-height: 32px;
+  padding: 0 9px;
+  border-radius: var(--rookieui-radius-control);
   font-size: 12px;
 }
 
@@ -406,7 +413,7 @@
   min-height: calc(var(--rookieui-prompt-primary-height) * var(--rookieui-generate-height-scale));
   max-height: calc(var(--rookieui-prompt-primary-height) * var(--rookieui-generate-height-scale));
   border-color: color-mix(in srgb, var(--rookieui-accent-strong) 92%, transparent);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--rookieui-accent) 92%, white 6%), var(--rookieui-accent-strong));
+  background: var(--rookieui-face-primary);
   color: var(--rookieui-text-inverse);
   /* IMPORTANT: keep hero label soft and non-bold to match A1111 visual density; do not restore oversized bold typography. */
   font-size: 14px;
@@ -432,9 +439,9 @@
 .rookieui-shell__action-target {
   width: 100%;
   min-width: 0;
-  min-height: 34px;
-  padding: 5px 9px;
-  border-radius: 8px;
+  min-height: 32px;
+  padding: 0 9px;
+  border-radius: var(--rookieui-radius-plate);
   font-size: 12px;
 }
 
@@ -444,7 +451,7 @@
   justify-content: center;
   min-width: 0;
   border: 1px solid var(--rookieui-border);
-  border-radius: 6px;
+  border-radius: var(--rookieui-radius-control);
   padding: 5px 9px;
   background: var(--rookieui-bg-panel-soft);
   color: var(--rookieui-text-primary);
@@ -458,7 +465,7 @@
   width: 38px;
   height: 34px;
   padding: 0;
-  border-radius: 8px;
+  border-radius: var(--rookieui-radius-plate);
 }
 
 .rookieui-shell__mini-action--tone-queue {

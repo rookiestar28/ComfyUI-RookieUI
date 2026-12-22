@@ -271,6 +271,8 @@ export function createADetailerEditor(options) {
   topEnabledField.className = "rookieui-shell__hires-toggle";
   topEnabled.setAttribute("aria-label", "Enable ADetailer");
   topEnabled.title = "Enable ADetailer";
+  topEnabled.setAttribute("role", "switch");
+  topEnabled.classList.add("rookieui-shell__switch");
   topEnabledField.appendChild(topEnabled);
   header.appendChild(topEnabledField);
   topEnabled.addEventListener("click", (event) => event.stopPropagation());

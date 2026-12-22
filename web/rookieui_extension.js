@@ -72,6 +72,7 @@ const ROOKIEUI_STYLESHEETS = [
   ["rookieui-styles-tokens", "./rookieui_tokens.css"],
   ["rookieui-styles", "./rookieui.css"],
   ["rookieui-styles-foundation", "./rookieui_shell_foundation.css"],
+  ["rookieui-styles-controls", "./rookieui_controls.css"],
   ["rookieui-styles-panes", "./rookieui_panes.css"],
   ["rookieui-styles-controlnet", "./rookieui_controlnet.css"],
 ];

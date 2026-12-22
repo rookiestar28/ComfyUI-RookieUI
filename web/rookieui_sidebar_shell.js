@@ -123,6 +123,8 @@ function createSeedControlField(parent, labelText, seedInput, seedExtraInput, id
 
   const extraToggle = document.createElement("label");
   extraToggle.className = "rookieui-shell__seed-extra";
+  seedExtraInput.setAttribute("role", "switch");
+  seedExtraInput.classList.add("rookieui-shell__switch");
   extraToggle.appendChild(seedExtraInput);
   appendTextElement(extraToggle, "span", "rookieui-shell__field-label", "Extra");
   row.appendChild(extraToggle);

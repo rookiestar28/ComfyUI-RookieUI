@@ -1,53 +1,216 @@
 .rookieui-shell {
   --rookieui-prompt-primary-height: 108px;
   --rookieui-generate-height-scale: 0.7225;
-  --rookieui-bg-root: #eff2f7;
-  --rookieui-bg-panel: #f8fafc;
-  --rookieui-bg-panel-soft: #eef3f9;
-  --rookieui-bg-input: #f4f7fb;
-  --rookieui-bg-elevated: #ffffff;
+  --rookieui-sidebar-min-width: 980px;
+  --rookieui-generate-button-width: 272px;
+
+  /* Surfaces and ink: spec section 3, light theme. */
+  --rookieui-bg-root: #f5f5f7;
+  --rookieui-bg-panel: #ffffff;
+  --rookieui-bg-panel-soft: #f5f5f7;
+  --rookieui-bg-elevated: #e6e7ec;
+  --rookieui-bg-input: #ffffff;
   --rookieui-bg-preview-top: rgba(224, 232, 243, 0.95);
   --rookieui-bg-preview-bottom: rgba(210, 221, 235, 0.95);
-  --rookieui-border: rgba(42, 57, 82, 0.18);
+  --rookieui-border: rgba(0, 0, 0, 0.1);
   --rookieui-border-strong: rgba(232, 120, 21, 0.55);
-  --rookieui-text-primary: #17202e;
-  --rookieui-text-secondary: #4f6077;
-  --rookieui-text-muted: #697a92;
+  --rookieui-text-primary: #1d1d1f;
+  --rookieui-text-secondary: #4a4d55;
+  --rookieui-text-muted: #555962;
+  --rookieui-text-disabled: #a0a3ab;
   --rookieui-text-inverse: #fff8f1;
+
+  /* Accent: D1 keeps the shipped orange; small orange text has its own ink. */
   --rookieui-accent: #ff8a1c;
   --rookieui-accent-soft: rgba(255, 138, 28, 0.12);
   --rookieui-accent-strong: #ff6a00;
-  --rookieui-tone-queue: #3a78d4;
-  --rookieui-tone-danger: #c15a47;
-  --rookieui-tone-metadata: #b17f2f;
-  --rookieui-tone-transfer: #2a8a6f;
-  --rookieui-tone-extras: #3b8d43;
-  --rookieui-tone-neutral: #6a7890;
-  --rookieui-sidebar-min-width: 980px;
-  --rookieui-generate-button-width: 272px;
+  --rookieui-accent-ink: #a34400;
+  --rookieui-accent-ink-raised: #a34400;
+  --rookieui-accent-ring: #d95f00;
+  --rookieui-hint-ink: #1a56c4;
+  --rookieui-value: #4e86eb;
+  --rookieui-danger-ink: #b3211f;
+
+  /* Tones. */
+  --rookieui-tone-ok: #1b6e47;
+  --rookieui-tone-info: #17629a;
+  --rookieui-tone-warn: #7d5713;
+  --rookieui-tone-bad: #a32307;
+  --rookieui-tone-idle: #454e5b;
+  --rookieui-tone-metadata: #7d5713;
+  --rookieui-tone-inpaint: #5b21b6;
+  --rookieui-tone-extras: #a12a55;
+  --rookieui-tone-queue: var(--rookieui-tone-info);
+  --rookieui-tone-transfer: var(--rookieui-tone-ok);
+  --rookieui-tone-danger: var(--rookieui-danger-ink);
+  --rookieui-tone-neutral: var(--rookieui-text-secondary);
+
+  /* Names the shipped styles already used without a definition. */
+  --rookieui-text-strong: var(--rookieui-text-primary);
+  --rookieui-bg-shell: var(--rookieui-bg-root);
+  --rookieui-bg-muted: var(--rookieui-bg-panel-soft);
+  --rookieui-border-muted: var(--rookieui-border);
+  --rookieui-muted: var(--rookieui-text-muted);
+  --rookieui-danger: var(--rookieui-danger-ink);
+
+  /* Sliders (D2): the fill stays the shipped blue; track and knob are those of the boards. */
+  --rookieui-slider-accent: #4e86eb;
+  --rookieui-slider-knob-top: #ffffff;
+  --rookieui-slider-knob-bottom: #d9dce3;
+
+  /* Type: the system stack, no web font. */
+  --rookieui-font-ui: system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI", "PingFang TC", "Microsoft JhengHei UI", sans-serif;
+  --rookieui-font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  /* Inset outline of images and video. */
+  --rookieui-media-edge: rgba(0, 0, 0, 0.1);
+
+  /* Fixed partners of color-mix, the same in both themes. */
+  --rookieui-mix-light: #ffffff;
+  --rookieui-mix-dark: #000000;
+  --rookieui-checker: rgba(150, 166, 190, 0.22);
+  --rookieui-bg-overlay: rgba(10, 14, 20, 0.97);
+
+  /* Prompt Workbench: highlight hues and board styles, values as shipped. */
+  --rookieui-hue-amber: #f9d36a;
+  --rookieui-hue-green: #90d26d;
+  --rookieui-hue-orange: #ffad66;
+  --rookieui-hue-blue: #8ea7ff;
+  --rookieui-hue-red: #ff7c7c;
+  --rookieui-hue-purple: #c792ea;
+  --rookieui-hue-cyan: #66d9ef;
+  --rookieui-paper-fill: #fff8ea;
+  --rookieui-paper-edge: #d7ba88;
+  --rookieui-tagboard-base: #102a43;
+
+  /* Faces, top to bottom. The primary face is the shipped expression, so that it stays identical (D1). */
+  --rookieui-face-primary: linear-gradient(180deg, color-mix(in srgb, var(--rookieui-accent) 92%, white 6%), var(--rookieui-accent-strong));
+  --rookieui-face-primary-hover: linear-gradient(180deg, #ff9d42, #ff7714);
+  --rookieui-face-primary-pressed: linear-gradient(180deg, #ee6200, #ff8420);
+  --rookieui-face-button: linear-gradient(180deg, #ffffff, #eceef2);
+  --rookieui-face-button-hover: linear-gradient(180deg, #ffffff, #e4e6eb);
+  --rookieui-face-button-pressed: linear-gradient(180deg, #e1e3e9, #eceef2);
+  --rookieui-face-button-disabled: #ececf0;
+  --rookieui-face-danger: linear-gradient(180deg, #fff6f5, #fbe3e1);
+  --rookieui-face-danger-hover: linear-gradient(180deg, #ffffff, #f8d8d5);
+  /* The boards draw the pressed danger face in dark only; this is its light counterpart. */
+  --rookieui-face-danger-pressed: linear-gradient(180deg, #f8d8d5, #fbe3e1);
+  --rookieui-face-select: linear-gradient(180deg, #fbfbfc, #f1f2f5);
+  --rookieui-face-select-hover: linear-gradient(180deg, #ffffff, #e9ebef);
+  --rookieui-face-tile: linear-gradient(180deg, #ffffff, #eceef2);
+  --rookieui-face-key-track: #d9dbe1;
+  --rookieui-face-key: linear-gradient(180deg, #eceef2, #e1e3e9);
+  --rookieui-face-key-hover: linear-gradient(180deg, #f5f6f8, #eceef2);
+  --rookieui-face-key-selected: linear-gradient(180deg, #ffffff, #f1f2f5);
+
+  /* Switch: blue when on, a token of its own and never the accent (D2). */
+  --rookieui-switch-on-top: #3a72d8;
+  --rookieui-switch-on: #4e86eb;
+  --rookieui-switch-off: #d9dbe1;
+  --rookieui-switch-thumb-top: #ffffff;
+  --rookieui-switch-thumb-bottom: #eceef2;
+  --rookieui-switch-knob-top: #ffffff;
+  --rookieui-switch-knob-bottom: #e6e8ed;
+  --rookieui-switch-on-edge: rgba(8, 30, 80, 0.35);
+  --rookieui-check-ink: #1d1206;
+
+  /* Shadows, copied from the boards. */
+  --rookieui-shadow-card: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 1px 2px -1px rgba(0, 0, 0, 0.06), 0 2px 4px rgba(0, 0, 0, 0.04);
+  --rookieui-shadow-raised: inset 0 1px 0 #ffffff, 0 0 0 1px rgba(0, 0, 0, 0.14), 0 1px 2px rgba(0, 0, 0, 0.16), 0 2px 4px rgba(0, 0, 0, 0.06);
+  --rookieui-shadow-pressed: inset 0 1px 3px rgba(0, 0, 0, 0.18), 0 0 0 1px rgba(0, 0, 0, 0.14);
+  --rookieui-shadow-select: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 0 0 1px rgba(0, 0, 0, 0.14), 0 1px 2px rgba(0, 0, 0, 0.08);
+  --rookieui-shadow-primary: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 0 1px #d95f00, 0 2px 4px rgba(200, 90, 0, 0.3);
+  --rookieui-shadow-danger: inset 0 1px 0 #ffffff, 0 0 0 1px rgba(179, 33, 31, 0.28), 0 1px 2px rgba(120, 20, 20, 0.16);
+  --rookieui-shadow-track: inset 0 1px 2px rgba(0, 0, 0, 0.2), 0 1px 0 #ffffff;
+  --rookieui-shadow-key: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 0 0 1px rgba(0, 0, 0, 0.08);
+  --rookieui-shadow-key-selected: inset 0 0 0 1.5px var(--rookieui-accent-ring), 0 0 0 1px rgba(0, 0, 0, 0.14), 0 2px 4px rgba(0, 0, 0, 0.18);
+  --rookieui-shadow-glass: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 1px rgba(0, 0, 0, 0.06), 0 10px 24px rgba(0, 0, 0, 0.12);
+  --rookieui-shadow-well: inset 0 0 0 1px rgba(0, 0, 0, 0.16);
+  --rookieui-shadow-knob: 0 1px 3px rgba(0, 0, 0, 0.45);
+  --rookieui-shadow-slider-knob: 0 0 0 1px rgba(0, 0, 0, 0.25), 0 1px 3px rgba(0, 0, 0, 0.45);
+  --rookieui-shadow-popover: 0 14px 30px rgba(0, 0, 0, 0.18);
+  --rookieui-shadow-lift: 0 8px 20px rgba(20, 28, 40, 0.12);
+
+  /* Shape scale. --rookieui-radius-check is for the checkbox rule alone. */
+  --rookieui-radius-check: 5px;
+  --rookieui-radius-control: 7px;
+  --rookieui-radius-plate: 8px;
+  --rookieui-radius-tile: 9px;
+  --rookieui-radius-pill: 10px;
+  --rookieui-radius-card: 12px;
+  --rookieui-radius-group: 14px;
+  --rookieui-radius-title: 16px;
 }
 
 .rookieui-shell[data-theme="dark"] {
-  --rookieui-bg-root: #0f141d;
-  --rookieui-bg-panel: #11161f;
-  --rookieui-bg-panel-soft: #171d28;
-  --rookieui-bg-input: #1c2431;
-  --rookieui-bg-elevated: #0f1622;
+  --rookieui-bg-root: #17181b;
+  --rookieui-bg-panel: #1f2024;
+  --rookieui-bg-panel-soft: #25262a;
+  --rookieui-bg-elevated: #2b2c31;
+  --rookieui-bg-input: #101114;
   --rookieui-bg-preview-top: rgba(34, 42, 54, 0.95);
   --rookieui-bg-preview-bottom: rgba(24, 30, 38, 0.95);
-  --rookieui-border: rgba(255, 255, 255, 0.12);
+  --rookieui-border: rgba(255, 255, 255, 0.08);
   --rookieui-border-strong: rgba(255, 148, 45, 0.58);
-  --rookieui-text-primary: #eef2f6;
-  --rookieui-text-secondary: #c5cfdd;
-  --rookieui-text-muted: #9aa8ba;
+  --rookieui-text-primary: #f5f5f7;
+  --rookieui-text-secondary: #c3c6cf;
+  --rookieui-text-muted: #9a9ea9;
+  --rookieui-text-disabled: #6f737d;
   --rookieui-text-inverse: #fffaf2;
+
   --rookieui-accent: #ff9a32;
   --rookieui-accent-soft: rgba(255, 154, 50, 0.14);
   --rookieui-accent-strong: #ff6d00;
-  --rookieui-tone-queue: #76a8ff;
-  --rookieui-tone-danger: #ff9f8e;
-  --rookieui-tone-metadata: #e2b266;
-  --rookieui-tone-transfer: #64ceaf;
-  --rookieui-tone-extras: #7cd487;
-  --rookieui-tone-neutral: #b8c3d4;
+  --rookieui-accent-ink: #ff9a32;
+  --rookieui-accent-ink-raised: #ffb066;
+  --rookieui-accent-ring: #ff9a32;
+  --rookieui-hint-ink: #6ea8ff;
+  --rookieui-value: #5f97ff;
+  --rookieui-danger-ink: #ffa39e;
+
+  --rookieui-tone-ok: #3ecf8e;
+  --rookieui-tone-info: #58b0f0;
+  --rookieui-tone-warn: #e8b13a;
+  --rookieui-tone-bad: #ff5f5f;
+  --rookieui-tone-idle: #afb6c1;
+  --rookieui-tone-metadata: #f1c75b;
+  --rookieui-tone-inpaint: #b49aff;
+  --rookieui-tone-extras: #ef8da9;
+
+  --rookieui-media-edge: rgba(255, 255, 255, 0.1);
+
+  --rookieui-face-primary-hover: linear-gradient(180deg, #ffab55, #ff7a14);
+  --rookieui-face-primary-pressed: linear-gradient(180deg, #f06400, #ff8a26);
+  --rookieui-face-button: linear-gradient(180deg, #3c3e45, #2c2d32);
+  --rookieui-face-button-hover: linear-gradient(180deg, #474950, #35373d);
+  --rookieui-face-button-pressed: linear-gradient(180deg, #25262a, #2c2d32);
+  --rookieui-face-button-disabled: #232428;
+  --rookieui-face-danger: linear-gradient(180deg, #5c2f31, #45262a);
+  --rookieui-face-danger-hover: linear-gradient(180deg, #6a3538, #4f2b2f);
+  --rookieui-face-danger-pressed: linear-gradient(180deg, #3b2023, #45262a);
+  --rookieui-face-select: linear-gradient(180deg, #34363c, #2c2d32);
+  --rookieui-face-select-hover: linear-gradient(180deg, #3d3f46, #34363c);
+  --rookieui-face-tile: linear-gradient(180deg, #393b42, #2a2b30);
+  --rookieui-face-key-track: #0c0d0f;
+  --rookieui-face-key: linear-gradient(180deg, #26272b, #1e1f22);
+  --rookieui-face-key-hover: linear-gradient(180deg, #303136, #26272b);
+  --rookieui-face-key-selected: linear-gradient(180deg, #52545d, #3c3e45);
+
+  --rookieui-switch-off: #131417;
+  --rookieui-switch-knob-top: #d4d7de;
+  --rookieui-switch-knob-bottom: #a9adb8;
+
+  --rookieui-shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --rookieui-shadow-raised: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(0, 0, 0, 0.5), 0 2px 4px rgba(0, 0, 0, 0.4);
+  --rookieui-shadow-pressed: inset 0 2px 4px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(0, 0, 0, 0.5);
+  --rookieui-shadow-select: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 -1px 0 rgba(0, 0, 0, 0.14), 0 0 0 1px rgba(0, 0, 0, 0.5), 0 1px 2px rgba(0, 0, 0, 0.2);
+  --rookieui-shadow-primary: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 -1px 0 rgba(0, 0, 0, 0.18), 0 0 0 1px #b84c00, 0 2px 5px rgba(150, 64, 0, 0.45);
+  --rookieui-shadow-danger: inset 0 1px 0 rgba(255, 160, 150, 0.2), inset 0 -1px 0 rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(0, 0, 0, 0.5), 0 2px 4px rgba(0, 0, 0, 0.4);
+  --rookieui-shadow-track: inset 0 1px 3px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.06);
+  --rookieui-shadow-key: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 0 0 1px rgba(0, 0, 0, 0.4);
+  --rookieui-shadow-key-selected: inset 0 0 0 1.5px var(--rookieui-accent-ring), 0 0 0 1px rgba(0, 0, 0, 0.5), 0 2px 4px rgba(0, 0, 0, 0.5);
+  --rookieui-shadow-glass: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 0 0 1px rgba(255, 255, 255, 0.07), 0 10px 24px rgba(0, 0, 0, 0.35);
+  --rookieui-shadow-well: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  --rookieui-shadow-popover: 0 14px 30px rgba(0, 0, 0, 0.34);
+  --rookieui-shadow-lift: 0 8px 20px rgba(0, 0, 0, 0.24);
 }

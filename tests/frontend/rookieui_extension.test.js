@@ -1678,6 +1678,7 @@ describe("registerRookieUIBootstrapExtension", () => {
     expect(document.getElementById("rookieui-styles-tokens").href).toContain(ROOKIEUI_ASSET_REVISION);
     expect(document.getElementById("rookieui-styles").href).toContain(ROOKIEUI_ASSET_REVISION);
     expect(document.getElementById("rookieui-styles-foundation").href).toContain(ROOKIEUI_ASSET_REVISION);
+    expect(document.getElementById("rookieui-styles-controls").href).toContain(ROOKIEUI_ASSET_REVISION);
     expect(document.getElementById("rookieui-styles-panes").href).toContain(ROOKIEUI_ASSET_REVISION);
     expect(document.getElementById("rookieui-styles-controlnet").href).toContain(ROOKIEUI_ASSET_REVISION);
     expect(document.getElementById("rookieui-txt2img-preview-fullscreen")).not.toBeNull();

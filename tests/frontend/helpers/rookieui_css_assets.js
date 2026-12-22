@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 export const ROOKIEUI_SHIPPED_CSS_ASSETS = Object.freeze([
   "rookieui_tokens.css",
   "rookieui_shell_foundation.css",
+  "rookieui_controls.css",
   "rookieui_panes.css",
   "rookieui_controlnet.css",
 ]);

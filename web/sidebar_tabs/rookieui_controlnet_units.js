@@ -226,6 +226,8 @@ function createCompactCheckboxField(parent, labelText, input, fieldId = "") {
 
   const toggle = document.createElement("span");
   toggle.className = "rookieui-shell__checkbox-toggle";
+  input.setAttribute("role", "switch");
+  input.classList.add("rookieui-shell__switch");
   toggle.appendChild(input);
 
   const label = document.createElement("span");
