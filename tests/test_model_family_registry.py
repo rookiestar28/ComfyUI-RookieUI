@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import re
 import unittest
 from pathlib import Path
 
 from rookieui.contracts import core_graph_contract, workflow_template_supported_graph_contract
 from rookieui.contracts.family_template_manifest import (
+    _ALL_MANIFEST_ENTRIES,
     OFFICIAL_TEMPLATE_CORE_BLUEPRINT_DEFERRED_SURFACE_MARKERS,
     OFFICIAL_TEMPLATE_DEFERRED_SURFACE_MARKERS,
     OFFICIAL_TEMPLATE_GALLERY_JSON_DEFERRED_SURFACE_MARKERS,
@@ -23,7 +25,50 @@ from rookieui.services.compatibility import build_compatibility_payload
 from rookieui.services.presets import build_preset_payload
 
 
+TESTED_PROFILE_TEXT = {
+    "moss_image_base": (
+        "Native MOSS-Image text-to-image with its own generation encoder.",
+        "Tested on ComfyUI 0.42 and 0.46 with moss_image_base_int8_convrot, qwen3.5_9b_int8_convrot and flux2-vae. Other accepted files are untested.",
+    ),
+    "moss_image_sft": (
+        "Native MOSS-Image text-to-image with its own generation encoder.",
+        "Tested on ComfyUI 0.42 with moss_image_sft_int8_convrot, qwen3.5_9b_int8_convrot and flux2-vae. Other accepted files are untested.",
+    ),
+    "qwen_image_21": (
+        "Native Qwen-Image 2.1 text-to-image with its own encoder and VAE.",
+        "Tested on ComfyUI 0.37 with qwen_image_2.1_int8_convrot, qwen3vl_8b_int8_convrot and qwen_image_2.1_vae_bf16. Other accepted files are untested.",
+    ),
+    "qwen_image_21_edit": (
+        "Native Qwen-Image 2.1 editing with one to ten ordered references.",
+        "Tested on ComfyUI 0.37 with qwen_image_2.1_int8_convrot, qwen3vl_8b_int8_convrot and qwen_image_2.1_vae_bf16: one, two and ten references, a custom size and background removal. Other accepted files are untested.",
+    ),
+}
+
+
 class ModelFamilyRegistryTests(unittest.TestCase):
+    def test_no_profile_text_announces_a_test_still_to_come(self) -> None:
+        pending = re.compile(r"qualification|live-qualified|candidate|pending|\byet\b", re.IGNORECASE)
+        flagged = sorted(
+            entry.id
+            for entry in _ALL_MANIFEST_ENTRIES
+            if pending.search(" ".join((entry.compatibility_summary, *entry.notes)))
+        )
+        self.assertEqual(flagged, [])
+
+    def test_tested_profiles_name_the_version_and_files_that_ran(self) -> None:
+        inventory = (
+            Path(__file__).resolve().parents[1] / "web" / "api" / "rookieui_inventory_api.js"
+        ).read_text(encoding="utf-8")
+        for profile, (summary, tested) in TESTED_PROFILE_TEXT.items():
+            with self.subTest(profile=profile):
+                entry = get_model_family_registry_entry(profile)
+                self.assertEqual(entry.compatibility_summary, summary)
+                self.assertIn(tested, entry.notes)
+                if profile.startswith("qwen"):
+                    # MOSS offline entries are compared whole by test_moss_image.py.
+                    self.assertIn(f'"{summary}"', inventory)
+                    self.assertIn(f'"{tested}"', inventory)
+
     def test_candidate_supported_sources_cover_every_non_sd_registry_entry(self) -> None:
         contract = workflow_template_supported_graph_contract.load_supported_graph_contract()
         candidate = core_graph_contract.load_profile_graph_contract(

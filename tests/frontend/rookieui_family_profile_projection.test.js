@@ -44,6 +44,29 @@ const EXPECTED_SHIPPED_PROFILE_IDS = [
   "z_image_turbo",
 ];
 
+const TESTED_PROFILE_TEXT = [
+  [
+    "moss_image_base",
+    "Native MOSS-Image text-to-image with its own generation encoder.",
+    "Tested on ComfyUI 0.42 and 0.46 with moss_image_base_int8_convrot, qwen3.5_9b_int8_convrot and flux2-vae. Other accepted files are untested.",
+  ],
+  [
+    "moss_image_sft",
+    "Native MOSS-Image text-to-image with its own generation encoder.",
+    "Tested on ComfyUI 0.42 with moss_image_sft_int8_convrot, qwen3.5_9b_int8_convrot and flux2-vae. Other accepted files are untested.",
+  ],
+  [
+    "qwen_image_21",
+    "Native Qwen-Image 2.1 text-to-image with its own encoder and VAE.",
+    "Tested on ComfyUI 0.37 with qwen_image_2.1_int8_convrot, qwen3vl_8b_int8_convrot and qwen_image_2.1_vae_bf16. Other accepted files are untested.",
+  ],
+  [
+    "qwen_image_21_edit",
+    "Native Qwen-Image 2.1 editing with one to ten ordered references.",
+    "Tested on ComfyUI 0.37 with qwen_image_2.1_int8_convrot, qwen3vl_8b_int8_convrot and qwen_image_2.1_vae_bf16: one, two and ten references, a custom size and background removal. Other accepted files are untested.",
+  ],
+];
+
 describe("family/profile offline fallback projection", () => {
   test("freezes the shipped order and explicit fallback provenance", () => {
     expect(DEFAULT_MODEL_FAMILY_REGISTRY_ENTRIES.map((entry) => entry.id)).toEqual(EXPECTED_SHIPPED_PROFILE_IDS);
@@ -82,5 +105,19 @@ describe("family/profile offline fallback projection", () => {
       encoder_family: "qwen_image_edit_2511",
       available_surface_flows: ["img2img"],
     });
+  });
+
+  test("ships no offline profile text about a test still to come", () => {
+    const pending = /qualification|live-qualified|candidate|pending|\byet\b/i;
+    const flagged = DEFAULT_MODEL_FAMILY_REGISTRY_ENTRIES.filter((entry) =>
+      pending.test([entry.compatibility_summary, ...(entry.notes ?? [])].join(" ")),
+    ).map((entry) => entry.id);
+    expect(flagged).toEqual([]);
+  });
+
+  test.each(TESTED_PROFILE_TEXT)("states what ran for %s", (id, summary, tested) => {
+    const entry = DEFAULT_MODEL_FAMILY_REGISTRY_ENTRIES.find((candidate) => candidate.id === id);
+    expect(entry.compatibility_summary).toBe(summary);
+    expect(entry.notes).toContain(tested);
   });
 });

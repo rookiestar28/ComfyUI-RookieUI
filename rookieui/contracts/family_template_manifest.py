@@ -444,18 +444,20 @@ def _template_entry(
     )
 
 
-def _moss_entry(variant: str, *, slg_enabled: bool) -> FamilyTemplateManifestEntry:
+def _moss_entry(variant: str, *, slg_enabled: bool, tested_on: str) -> FamilyTemplateManifestEntry:
     profile = f"moss_image_{variant}"
     return replace(_template_entry(
         id=profile, title=f"MOSS-Image {variant.upper() if variant == 'sft' else 'Base'}",
         public_base_family="moss_image", default_width=1024, default_height=1024,
         default_steps=25, default_cfg_scale=2.5, default_sampler="er_sde", default_scheduler="simple",
-        compatibility_summary="Native MOSS-Image text-to-image; real inference requires host qualification.",
+        compatibility_summary="Native MOSS-Image text-to-image with its own generation encoder.",
         notes=(
             "Requires matching Base/SFT diffusion, Qwen3.5 9B generation encoder and FLUX.2 VAE.",
             "Prompt enhancement is off; authored text is sent directly to the native encoder.",
             "Apache-2.0: https://github.com/OpenMOSS/MOSS-Image/blob/main/LICENSE",
             "Img2Img, Hires, ControlNet, ADetailer and LoRA controls are unavailable in this profile.",
+            f"Tested on ComfyUI {tested_on} with {profile}_int8_convrot, qwen3.5_9b_int8_convrot and flux2-vae. "
+            "Other accepted files are untested.",
         ),
         runtime_adapter_id="moss_image",
         official_template_path=f"comfyui-workflow-templates-json==0.1.122:image_{profile}_t2i.json",
@@ -1076,8 +1078,8 @@ _ALL_MANIFEST_ENTRIES: tuple[FamilyTemplateManifestEntry, ...] = (
         vae_priority_hints=(("ae",), ("longcat",)),
         vae_deny_hints=("qwen",),
     ),
-    _moss_entry("base", slg_enabled=True),
-    _moss_entry("sft", slg_enabled=False),
+    _moss_entry("base", slg_enabled=True, tested_on="0.42 and 0.46"),
+    _moss_entry("sft", slg_enabled=False, tested_on="0.42"),
     _template_entry(
         id="qwen_image_21",
         title="Qwen-Image 2.1",
@@ -1088,12 +1090,14 @@ _ALL_MANIFEST_ENTRIES: tuple[FamilyTemplateManifestEntry, ...] = (
         default_cfg_scale=1.0,
         default_sampler="euler",
         default_scheduler="simple",
-        compatibility_summary="Qwen-Image 2.1 candidate graph; real model execution requires host qualification.",
+        compatibility_summary="Native Qwen-Image 2.1 text-to-image with its own encoder and VAE.",
         aliases=("qwen-image 2.1", "qwen image 2.1"),
         notes=(
             "Requires the Qwen Image 2.1 diffusion model, Qwen3-VL 8B encoder and 2.1 VAE from the official Comfy-Org model card.",
             "Uses the Qwen Research License; review the license before use: https://github.com/QwenLM/Qwen-Image-2.1/blob/fb7ae1d1f9611cd91524d03c53c5246b36ac8577/LICENSE",
-            "The new profile is not live-qualified on the accepted host yet.",
+            # Notes state what ran, with its version and files. Never write what is still to be tested:
+            # nobody comes back to remove it.
+            "Tested on ComfyUI 0.37 with qwen_image_2.1_int8_convrot, qwen3vl_8b_int8_convrot and qwen_image_2.1_vae_bf16. Other accepted files are untested.",
             "At default CFG 1 the negative text is encoded but does not affect sampling; raise CFG to use it.",
         ),
         runtime_adapter_id="qwen_image_21",
@@ -1158,13 +1162,13 @@ _ALL_MANIFEST_ENTRIES: tuple[FamilyTemplateManifestEntry, ...] = (
         default_cfg_scale=1.0,
         default_sampler="euler",
         default_scheduler="simple",
-        compatibility_summary="Qwen-Image 2.1 candidate edit graph; live reference and alpha outcomes require host qualification.",
+        compatibility_summary="Native Qwen-Image 2.1 editing with one to ten ordered references.",
         aliases=("qwen-image 2.1 edit", "qwen image 2.1 edit"),
         notes=(
             "Accepts one to ten ordered references; image 1 is the edit target and determines reference-size output.",
             "Background removal is an editable instruction preset using the same model and graph.",
             "Uses the Qwen Research License: https://github.com/QwenLM/Qwen-Image-2.1/blob/fb7ae1d1f9611cd91524d03c53c5246b36ac8577/LICENSE",
-            "The new edit profile is not live-qualified on the accepted host yet.",
+            "Tested on ComfyUI 0.37 with qwen_image_2.1_int8_convrot, qwen3vl_8b_int8_convrot and qwen_image_2.1_vae_bf16: one, two and ten references, a custom size and background removal. Other accepted files are untested.",
         ),
         image_edit_profile=True,
         request_contract_surface="img2img",

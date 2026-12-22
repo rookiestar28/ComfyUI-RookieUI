@@ -32,14 +32,15 @@ export const MOSS_IMAGE_FALLBACK_ENTRIES = Object.freeze([
     "default_template_lora_trigger_word": "",
     "template_lora_trigger_visible": false,
     "support_tier": "family-adapted",
-    "compatibility_summary": "Native MOSS-Image text-to-image; real inference requires host qualification.",
+    "compatibility_summary": "Native MOSS-Image text-to-image with its own generation encoder.",
     "experimental": true,
     "aliases": [],
     "notes": [
       "Requires matching Base/SFT diffusion, Qwen3.5 9B generation encoder and FLUX.2 VAE.",
       "Prompt enhancement is off; authored text is sent directly to the native encoder.",
       "Apache-2.0: https://github.com/OpenMOSS/MOSS-Image/blob/main/LICENSE",
-      "Img2Img, Hires, ControlNet, ADetailer and LoRA controls are unavailable in this profile."
+      "Img2Img, Hires, ControlNet, ADetailer and LoRA controls are unavailable in this profile.",
+      "Tested on ComfyUI 0.42 and 0.46 with moss_image_base_int8_convrot, qwen3.5_9b_int8_convrot and flux2-vae. Other accepted files are untested."
     ],
     "image_edit_profile": false,
     "request_contract_surface": "",
@@ -90,14 +91,15 @@ export const MOSS_IMAGE_FALLBACK_ENTRIES = Object.freeze([
     "default_template_lora_trigger_word": "",
     "template_lora_trigger_visible": false,
     "support_tier": "family-adapted",
-    "compatibility_summary": "Native MOSS-Image text-to-image; real inference requires host qualification.",
+    "compatibility_summary": "Native MOSS-Image text-to-image with its own generation encoder.",
     "experimental": true,
     "aliases": [],
     "notes": [
       "Requires matching Base/SFT diffusion, Qwen3.5 9B generation encoder and FLUX.2 VAE.",
       "Prompt enhancement is off; authored text is sent directly to the native encoder.",
       "Apache-2.0: https://github.com/OpenMOSS/MOSS-Image/blob/main/LICENSE",
-      "Img2Img, Hires, ControlNet, ADetailer and LoRA controls are unavailable in this profile."
+      "Img2Img, Hires, ControlNet, ADetailer and LoRA controls are unavailable in this profile.",
+      "Tested on ComfyUI 0.42 with moss_image_sft_int8_convrot, qwen3.5_9b_int8_convrot and flux2-vae. Other accepted files are untested."
     ],
     "image_edit_profile": false,
     "request_contract_surface": "",
