@@ -214,7 +214,7 @@
   position: relative;
   justify-content: center;
   min-height: 28px;
-  padding: 0 10px;
+  padding: 0 9px; /* 10px on the boards, which draw no border */
   border: 1px solid transparent;
   border-radius: var(--rookieui-radius-control);
   background: var(--rookieui-face-key);
@@ -230,7 +230,7 @@
   color: var(--rookieui-text-primary);
 }
 
-.rookieui-shell__controlnet-radio-option > .rookieui-shell__field-label { color: inherit; }
+.rookieui-shell__controlnet-radio-option > .rookieui-shell__field-label { color: inherit; font-weight: 500; line-height: 16px; }
 .rookieui-shell__controlnet-radio-option[data-active="true"] > .rookieui-shell__field-label { font-weight: 600; }
 
 /* The radio covers its key and is not painted: clicks, arrow keys and ids stay its own. */
@@ -570,8 +570,8 @@
   line-height: 16px;
 }
 
-.rookieui-shell__xyz-plot-axis-host { gap: 8px; }
-.rookieui-shell__xyz-plot-axis-row { grid-template-columns: 24px 148px minmax(0, 1fr) auto; }
+.rookieui-shell__xyz-plot-axis-host { gap: 12px; padding-bottom: 4px; }
+.rookieui-shell__xyz-plot-axis-row { grid-template-columns: 24px 148px minmax(0, 1fr) auto; row-gap: 6px; }
 
 .rookieui-shell__xyz-plot-axis-slot {
   width: 24px;
@@ -659,7 +659,7 @@
 .rookieui-shell__xyz-plot-session-status[data-status="queued"] { --rookieui-chip-ink: var(--rookieui-tone-neutral); }
 .rookieui-shell__xyz-plot-session-status[data-status="running"] { --rookieui-chip-ink: var(--rookieui-tone-info); }
 
-.rookieui-shell__xyz-plot-metric-label { text-transform: none; letter-spacing: normal; }
+.rookieui-shell__xyz-plot-metric-label { line-height: 14px; text-transform: none; letter-spacing: normal; }
 
 .rookieui-shell__xyz-plot-metric-value {
   font-family: var(--rookieui-font-mono);
@@ -698,17 +698,21 @@
 }
 
 /*
- * The full-screen key is drawn in the title row of Results, 36px above the preview.
+ * The full-screen key is drawn in the 28px title row of Results, 40px above the preview.
  * IMPORTANT: it stays inside the preview surface. Moved into the title row in the DOM, it would not be part of the
  * fullscreen element and there would be no key to leave fullscreen with.
  */
 .rookieui-shell__preview-surface[data-fullscreen="false"]:has(> .rookieui-shell__xyz-plot-preview)
   > .rookieui-shell__preview-overlay-toolbar {
-  top: -36px;
+  top: -40px;
   right: 0;
   padding: 0;
   border: 0;
   background: none;
+}
+
+.rookieui-shell__xyz-plot-card:has(.rookieui-shell__xyz-plot-preview) > .rookieui-shell__xyz-plot-card-title {
+  line-height: 28px;
 }
 
 .rookieui-shell__preview-surface[data-fullscreen="false"]:has(> .rookieui-shell__xyz-plot-preview)::before {
@@ -1042,8 +1046,8 @@
   background: color-mix(in srgb, var(--rookieui-tone-warn) 12%, var(--rookieui-bg-panel));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rookieui-tone-warn) 28%, transparent);
   color: var(--rookieui-text-primary);
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 13px;
+  line-height: 18px;
   overflow-wrap: anywhere;
 }
 
@@ -1097,9 +1101,11 @@
   color: var(--rookieui-text-secondary);
   font-family: var(--rookieui-font-mono);
   font-size: 12px;
-  line-height: 16px;
+  line-height: 18px;
   overflow-wrap: anywhere;
 }
+
+#rookieui-queue-remaining { font-weight: 500; }
 
 /* The two keys keep their own widths, 12px apart, as drawn: this pair is the exception to equal widths. */
 #rookieui-queue-list .rookieui-shell__actions { flex: none; gap: 12px; }

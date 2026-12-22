@@ -115,6 +115,8 @@
 .rookieui-shell__mini-action--tone-transfer { color: var(--rookieui-tone-transfer); }
 .rookieui-shell__mini-action--tone-extras { color: var(--rookieui-tone-extras); }
 .rookieui-shell__mini-action--tone-neutral { color: var(--rookieui-tone-neutral); }
+:where(.rookieui-shell__preview-overlay-toolbar, .rookieui-shell__canvas-upload-toolbar,
+  .rookieui-shell__controlnet-preview-toolbar) .rookieui-shell__mini-action--tone-neutral { color: var(--rookieui-text-primary); }
 
 .rookieui-shell__button--accent,
 .rookieui-shell__button--hero {
@@ -142,6 +144,24 @@
 
 .rookieui-shell__mini-action--icon:focus-visible {
   background: var(--rookieui-face-tile);
+}
+
+/*
+ * The small keys beside a picture or a title wear the button face and corner; the tile face belongs to the large
+ * action tiles. IMPORTANT: :where keeps the weight of the rules above, so that pressed, disabled, hover and active
+ * still win.
+ */
+:where(.rookieui-shell__preview-overlay-toolbar, .rookieui-shell__canvas-upload-toolbar,
+  .rookieui-shell__controlnet-preview-toolbar, .rookieui-shell__mask-editor-actions) .rookieui-shell__mini-action--icon,
+:where(.rookieui-shell__controlnet-run-preprocessor, #rookieui-txt2img-apply-action-target,
+  #rookieui-img2img-apply-action-target).rookieui-shell__mini-action--icon {
+  border-radius: var(--rookieui-radius-control);
+  background: var(--rookieui-face-button);
+}
+
+:where(.rookieui-shell__preview-overlay-toolbar, .rookieui-shell__canvas-upload-toolbar,
+  .rookieui-shell__controlnet-preview-toolbar) .rookieui-shell__mini-action--icon:focus-visible {
+  background: var(--rookieui-face-button);
 }
 
 @media (hover: hover) {
@@ -219,9 +239,10 @@ select.rookieui-shell__input {
   background: var(--rookieui-chevron-layer), var(--rookieui-bg-input);
 }
 
+/* With the 1px transparent border the words end 28px from the edge, as on the boards. */
 .rookieui-shell select:not([multiple], [size]) {
   appearance: none;
-  padding-right: 29px;
+  padding-right: 27px;
 }
 
 /* IMPORTANT: forced colours may drop a background picture, so the native arrow comes back there. */

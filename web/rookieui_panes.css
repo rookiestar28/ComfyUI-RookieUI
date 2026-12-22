@@ -570,8 +570,8 @@
 .rookieui-shell__preview-placeholder {
   text-align: center;
   color: var(--rookieui-text-muted);
-  font-size: 13px;
-  line-height: 1.5;
+  font-size: 12px;
+  line-height: 18px;
 }
 
 .rookieui-shell__preview-image {
@@ -612,7 +612,7 @@
 
 .rookieui-shell__mini-action--compact {
   min-width: 0;
-  padding-inline: 10px;
+  padding-inline: 9px; /* 10px on the boards, which draw no border */
 }
 
 .rookieui-shell__preview-surface[data-has-image="true"]::before,
@@ -2050,6 +2050,7 @@
   border-top: 1px solid var(--rookieui-border);
   color: var(--rookieui-text-muted);
   font-size: 11px;
+  line-height: 14px;
 }
 
 @media (max-width: 1180px) {

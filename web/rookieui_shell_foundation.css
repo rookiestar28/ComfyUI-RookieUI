@@ -377,7 +377,7 @@
 
 .rookieui-shell__quicksetting {
   display: grid;
-  gap: 4px;
+  gap: 6px;
   min-width: 0;
 }
 
