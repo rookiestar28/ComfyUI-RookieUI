@@ -14,20 +14,25 @@ test("workbench: a summary plate is 48px with one line, and its selects wear the
   const body = page.locator("#rookieui-txt2img-workbench-body");
   await expect(body).toBeVisible();
 
-  const plates = await body.locator(".rookieui-shell__prompt-workbench-card").evaluateAll((nodes) => nodes.map((node) => {
-    const value = node.querySelector(".rookieui-shell__prompt-workbench-card-value");
-    const box = node.getBoundingClientRect();
-    return { top: Math.round(box.top), height: Math.round(box.height), lines: Math.round(value.getBoundingClientRect().height / 16) };
-  }));
-  // A row of the grid is as tall as its tallest plate.
-  const rows = new Map();
-  for (const plate of plates) rows.set(plate.top, Math.max(rows.get(plate.top) ?? 1, plate.lines));
-  expect(plates.map((plate) => plate.height)).toEqual(plates.map((plate) => 32 + 16 * rows.get(plate.top)));
-  expect(plates.map((plate) => plate.height)).toContain(48);
+  // The Workbench draws itself again just after it opens, so what is read is read anew on every try.
+  await expect(async () => {
+    const plates = await body.locator(".rookieui-shell__prompt-workbench-card").evaluateAll((nodes) => nodes.map((node) => {
+      const value = node.querySelector(".rookieui-shell__prompt-workbench-card-value");
+      const box = node.getBoundingClientRect();
+      return { top: Math.round(box.top), height: Math.round(box.height), lines: Math.round(value.getBoundingClientRect().height / 16) };
+    }));
+    // A row of the grid is as tall as its tallest plate.
+    const rows = new Map();
+    for (const plate of plates) rows.set(plate.top, Math.max(rows.get(plate.top) ?? 1, plate.lines));
+    expect(plates.map((plate) => plate.height)).toEqual(plates.map((plate) => 32 + 16 * rows.get(plate.top)));
+    expect(plates.map((plate) => plate.height)).toContain(48);
+  }).toPass();
 
-  const face = (locator) => locator.evaluate((node) => getComputedStyle(node).backgroundImage);
+  const expected = await page.locator("#rookieui-sampler").evaluate((node) => getComputedStyle(node).backgroundImage);
+  // The select face is a gradient under the chevron; a select dressed as an input has the chevron alone.
+  expect(expected).toContain("gradient");
   const provider = page.locator("select.rookieui-shell__prompt-workbench-provider-select").first();
-  expect(await face(provider)).toBe(await face(page.locator("#rookieui-sampler")));
+  await expect(provider).toHaveCSS("background-image", expected);
 });
 
 test("the placeholder on the black mask canvas has the same ink in both themes", async ({ page }) => {
