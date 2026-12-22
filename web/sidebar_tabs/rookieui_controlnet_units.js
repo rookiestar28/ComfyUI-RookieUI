@@ -1959,6 +1959,8 @@ export function createControlNetUnitEditor({
   };
 
   syncHiddenField();
+  // The pane puts the stored state back after this editor is built.
+  hiddenInput.addEventListener("rookieui:state-restored", refreshFromHidden);
 
   return {
     setUnits,

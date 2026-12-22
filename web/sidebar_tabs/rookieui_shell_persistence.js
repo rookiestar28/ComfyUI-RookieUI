@@ -174,6 +174,13 @@ export function createShellPersistenceController(container, bootstrapState) {
   });
 }
 
+// IMPORTANT: an editor that keeps its value in a hidden input is built before the stored state is put back.
+// It is told once, on mount; without that it shows defaults while the payload keeps sending the stored value.
+// Later restores are not announced: reading the value again would drop the ControlNet preview and brush history.
+function announceStateRestored(elements) {
+  Object.values(elements).forEach((element) => element?.dispatchEvent?.(new Event("rookieui:state-restored")));
+}
+
 export function installPaneStateLock(formRegistry, paneId, elements, afterRestore = null, lifecycle = null) {
   const shellPersistence = formRegistry?.__shellPersistence ?? null;
   const syncBoundControls = formRegistry?.__syncBoundControls ?? null;
@@ -183,8 +190,12 @@ export function installPaneStateLock(formRegistry, paneId, elements, afterRestor
     snapshot = snapshotElementState(elements);
     shellPersistence?.writePaneSnapshot?.(paneId, snapshot);
   };
+  let mounted = false;
   const restore = () => {
     restoreElementState(elements, snapshot, syncBoundControls);
+    if (!mounted) {
+      announceStateRestored(elements);
+    }
     if (typeof afterRestore === "function") {
       afterRestore();
     }
@@ -220,6 +231,7 @@ export function installPaneStateLock(formRegistry, paneId, elements, afterRestor
   } else {
     capture();
   }
+  mounted = true;
   const destroy = () => {
     listenerDisposers.splice(0).reverse().forEach((dispose) => dispose?.());
     if (formRegistry?.__paneStateLocks?.[paneId]?.capture === capture) {

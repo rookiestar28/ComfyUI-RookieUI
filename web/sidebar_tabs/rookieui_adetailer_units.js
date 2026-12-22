@@ -716,7 +716,7 @@ export function createADetailerEditor(options) {
   activateTab(0);
   syncHiddenInput();
 
-  return {
+  const editor = {
     root,
     getValue() {
       return parseJsonObjectField(hiddenInput.value, buildDefaultPayload(catalog, surface));
@@ -785,4 +785,9 @@ export function createADetailerEditor(options) {
       syncBoundControls([topEnabled, skipImg2Img, ...rows.flatMap((row) => Object.values(row.controls))]);
     },
   };
+  // The pane puts the stored state back after this editor is built.
+  hiddenInput?.addEventListener("rookieui:state-restored", () => {
+    editor.setValue(parseJsonObjectField(hiddenInput.value, {}));
+  });
+  return editor;
 }
