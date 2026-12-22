@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { createControlNetUnitEditor } from "../../web/sidebar_tabs/rookieui_controlnet_units.js";
 
@@ -126,6 +126,9 @@ function buildEditor(idPrefix, overrides = {}) {
 }
 
 describe("createControlNetUnitEditor layout and rollback contract", () => {
+  // jsdom 29 returns null for `host.querySelector("#id")` when an earlier host in the document holds the same id.
+  afterEach(() => document.body.replaceChildren());
+
   test("defaults the integrated section to collapsed after refresh", () => {
     const { host } = buildEditor("rookieui-img2img-controlnet");
     const section = host.querySelector("#rookieui-img2img-controlnet-section");
