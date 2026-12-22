@@ -22,18 +22,39 @@ from scripts.run_current_host_contract_lane import read_pinned_git_blob
 
 CONTRACT_PATH = ROOT / "tests" / "fixtures" / "host_reference_alignment_contract.json"
 MOSS_CONTRACT_PATH = ROOT / "tests" / "fixtures" / "host_moss_alignment_contract.json"
+HOST_046_CONTRACT_PATH = ROOT / "tests" / "fixtures" / "host_046_alignment_contract.json"
 MAX_ARCHIVE_BYTES = 12 * 1024 * 1024
 MAX_MEMBER_BYTES = 8 * 1024 * 1024
 CURRENT_FIELDS = {"moss_templates", "baseline_distribution", "gallery_delta", "legacy_changes"}
 HOST_046_SCHEMA = "host-046-alignment-v1"
 HOST_046_FIELDS = {"moss_changes", "text_generate_tripwire"}
-SCHEMA_LEVELS = {"host-reference-alignment-v1": 0, "host-moss-alignment-v1": 1, HOST_046_SCHEMA: 2}
+HOST_049_SCHEMA = "host-049-alignment-v1"
+HOST_049_FIELDS = {"moss_changes", "qwen_changes", "enhancer_contract"}
+# Schemas that admit TextGenerateV2 and classify re-saved templates against the preceding envelope.
+MODERN_SCHEMAS = frozenset({HOST_046_SCHEMA, HOST_049_SCHEMA})
+SCHEMA_LEVELS = {"host-reference-alignment-v1": 0, "host-moss-alignment-v1": 1, HOST_046_SCHEMA: 2, HOST_049_SCHEMA: 3}
 # The Core-pinned frontend package is read from the standalone frontend repository at its own tag.
 SOURCE_ROOTS = {"core": "core", "frontend": "frontend", "frontend_core_package": "frontend"}
 MOSS_MODES = {"base", "sft", "base_layout", "sft_layout"}
 LEGACY_ENHANCERS = frozenset({"TextGenerate"})
 HOST_046_ENHANCERS = frozenset({"TextGenerate", "TextGenerateV2"})
 MOSS_CHANGE_CLASSES = {"enhancer-node-class", "template-seed", "model-download-url"}
+ENHANCER_CHANGE_CLASSES = {"enhancer-node-class"}
+QWEN_WIDGET_RULES = {"txt2img": "sampling-swap", "edit": "unchanged"}
+# Input renames of Core's published TextGenerate -> TextGenerateV2 replacement. 0.46 admitted the image only.
+HOST_046_ENHANCER_RENAMES = {"image": "images.image1"}
+PUBLISHED_ENHANCER_RENAMES = {"image": "images.image1", "video": "videos.video1", "audio": "audios.audio1"}
+# 0.49 MOSS reference image: (enhancer input, subgraph input) as each published template wires it.
+MOSS_ROUTE = ("images.image1", "image")
+MOSS_049_ROUTES = {"base": MOSS_ROUTE, "sft": MOSS_ROUTE, "base_layout": ("images.image1", "video"),
+                   "sft_layout": ("videos.video1", "video")}
+# 0.49: every linked media input of each admitted enhancer, as [enhancer input, origin]. The origin is a
+# subgraph input name or a node class. Any other linked media input is drift.
+MEDIA_INPUT_GROUPS = frozenset({"image", "video", "audio", "images", "videos", "audios"})
+ENHANCER_MEDIA_049 = {
+    "krea2_turbo": [], "qwen_txt2img": [], "qwen_edit": [["images.image1", "BatchImagesNode"]],
+    **{f"moss_{mode}": [list(route)] for mode, route in MOSS_049_ROUTES.items()},
+}
 GALLERY_046_CHANGED = {"reference-only-note-change", "reference-only-executable-change"}
 # Consumed host seams that must stay in the 0.46 source sample; the retired paths moved in FE 1.60+.
 REQUIRED_046_SOURCES = frozenset({
@@ -54,6 +75,18 @@ RETIRED_046_SOURCES = frozenset({
     ("frontend", "src/services/extensionService.ts"),
     ("frontend", "src/platform/remote/comfyui/execution/types.ts"),
 })
+# Core 0.49 additionally moved both frontend paths inside the Core-pinned package, and RookieUI
+# depends on these Core files (tokenizing, sampling, ControlNet, progress, startup).
+REQUIRED_049_SOURCES = REQUIRED_046_SOURCES | frozenset({
+    ("core", "comfy/text_encoders/tokenizer.py"), ("core", "comfy/sd1_clip.py"), ("core", "comfy/samplers.py"),
+    ("core", "comfy/controlnet.py"), ("core", "comfy_execution/progress.py"),
+    ("core", "comfy_extras/nodes_post_processing.py"), ("core", "comfy_extras/nodes_ideogram4.py"),
+    ("core", "main.py"),
+    ("frontend_core_package", "src/platform/extensions/services/extensionService.ts"),
+    ("frontend_core_package", "packages/api-client/src/executionTypes.ts"),
+})
+RETIRED_049_SOURCES = RETIRED_046_SOURCES | frozenset(
+    ("frontend_core_package", path) for _, path in RETIRED_046_SOURCES)
 
 
 def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -93,11 +126,12 @@ def load_contract(path: Path = CONTRACT_PATH) -> dict[str, Any]:
         "schema_version", "scope", "sources", "source_artifacts", "distributions",
         "legacy_templates", "qwen_templates", "core_components", "template_components",
     }
-    if set(payload) != fields | (CURRENT_FIELDS if current else set()) | (HOST_046_FIELDS if level == 2 else set()):
+    level_fields = {2: HOST_046_FIELDS, 3: HOST_049_FIELDS}.get(level, set())
+    if set(payload) != fields | (CURRENT_FIELDS if current else set()) | level_fields:
         raise ValueError("Invalid contract fields.")
     if payload.get("scope") != "source-contract-only":
         raise ValueError("Source verification cannot declare live support.")
-    expected_sources = {"core", "frontend"} | ({"frontend_core_package"} if level == 2 else set())
+    expected_sources = {"core", "frontend"} | ({"frontend_core_package"} if level >= 2 else set())
     if not isinstance(payload["sources"], dict) or set(payload["sources"]) != expected_sources:
         raise ValueError("Missing host source.")
     for field in ("source_artifacts", "distributions", "legacy_templates"):
@@ -140,7 +174,10 @@ def load_contract(path: Path = CONTRACT_PATH) -> dict[str, Any]:
         raise ValueError("Duplicate legacy profile.")
     if current:
         # Each envelope compares its templates with the immediately preceding accepted envelope.
-        baseline = load_contract(MOSS_CONTRACT_PATH) if level == 2 else load_contract()
+        if level == 3:
+            baseline = load_contract(HOST_046_CONTRACT_PATH)
+        else:
+            baseline = load_contract(MOSS_CONTRACT_PATH) if level == 2 else load_contract()
         expected_distribution, = (item for item in baseline["distributions"] if item["name"].endswith("-json"))
         if payload["baseline_distribution"] != expected_distribution:
             raise ValueError("Legacy baseline identity drifted.")
@@ -161,14 +198,29 @@ def load_contract(path: Path = CONTRACT_PATH) -> dict[str, Any]:
             raise ValueError("Legacy member identity drifted.")
         if level == 2:
             _validate_host_046_fields(payload, baseline, seen)
+        elif level == 3:
+            _validate_host_049_fields(payload, baseline, seen)
         validate_gallery_delta(payload)
     return payload
 
 
-def _validate_host_046_fields(
+def _validate_change_rows(groups: Any, classes: set[str], label: str) -> None:
+    for rows in groups:
+        if not isinstance(rows, list):
+            raise ValueError(f"Invalid {label} change classification.")
+        for row in rows:
+            if (not isinstance(row, dict) or set(row) != {"pointer", "classification", "before_sha256", "after_sha256"}
+                    or row["classification"] not in classes or not isinstance(row["pointer"], str)
+                    or any(not isinstance(row[key], str) or not re.fullmatch(r"[0-9a-f]{64}", row[key])
+                           for key in ("before_sha256", "after_sha256"))):
+                raise ValueError(f"Invalid {label} change classification.")
+
+
+def _validate_modern_sources(
     payload: Mapping[str, Any], baseline: Mapping[str, Any], seen: set[tuple[str, str]],
+    required: frozenset[tuple[str, str]], retired: frozenset[tuple[str, str]],
 ) -> None:
-    if not REQUIRED_046_SOURCES <= seen or RETIRED_046_SOURCES & seen:
+    if not required <= seen or retired & seen:
         raise ValueError("Host source sample omits a consumed seam or keeps a retired path.")
     if payload["sources"]["frontend_core_package"]["version"] != payload["core_components"].get("comfyui-frontend-package"):
         raise ValueError("Core-pinned frontend package identity drifted.")
@@ -179,25 +231,43 @@ def _validate_host_046_fields(
     changes = payload["moss_changes"]
     if not isinstance(changes, dict) or set(changes) != MOSS_MODES:
         raise ValueError("Incomplete MOSS change classification.")
-    for rows in changes.values():
-        if not isinstance(rows, list):
-            raise ValueError("Invalid MOSS change classification.")
-        for row in rows:
-            if (not isinstance(row, dict) or set(row) != {"pointer", "classification", "before_sha256", "after_sha256"}
-                    or row["classification"] not in MOSS_CHANGE_CLASSES or not isinstance(row["pointer"], str)
-                    or any(not isinstance(row[key], str) or not re.fullmatch(r"[0-9a-f]{64}", row[key])
-                           for key in ("before_sha256", "after_sha256"))):
-                raise ValueError("Invalid MOSS change classification.")
+    _validate_change_rows(changes.values(), MOSS_CHANGE_CLASSES, "MOSS")
+
+
+def _validate_host_046_fields(
+    payload: Mapping[str, Any], baseline: Mapping[str, Any], seen: set[tuple[str, str]],
+) -> None:
+    _validate_modern_sources(payload, baseline, seen, REQUIRED_046_SOURCES, RETIRED_046_SOURCES)
     tripwire = payload["text_generate_tripwire"]
     if (not isinstance(tripwire, dict) or set(tripwire) != {"core", "krea2_enhancer"}
             or not isinstance(tripwire["core"], dict) or set(tripwire["core"]) != {"registered", "deprecated", "replacements"}
             or not isinstance(tripwire["core"]["registered"], list)):
         raise ValueError("Invalid TextGenerate tripwire.")
-    # IMPORTANT: RookieUI's Krea-2 builder emits TextGenerate and fails closed before host
-    # node replacement can run. A contract that records its removal or a migrated official
-    # template is a migration trigger, not a requalification; refuse it here.
+    # IMPORTANT: this envelope was accepted while RookieUI's Krea-2 builder emitted only
+    # TextGenerate. A 0.46 contract that records the class's removal or a migrated official
+    # template is a migration trigger, not a requalification; refuse it here. Hosts with
+    # TextGenerateV2 use the 0.49 schema.
     if tripwire["krea2_enhancer"] != "TextGenerate" or "TextGenerate" not in tripwire["core"]["registered"]:
         raise ValueError("TextGenerate migration trigger reached; requalification is not sufficient.")
+
+
+def _validate_host_049_fields(
+    payload: Mapping[str, Any], baseline: Mapping[str, Any], seen: set[tuple[str, str]],
+) -> None:
+    _validate_modern_sources(payload, baseline, seen, REQUIRED_049_SOURCES, RETIRED_049_SOURCES)
+    changes = payload["qwen_changes"]
+    if not isinstance(changes, dict) or set(changes) != set(QWEN_WIDGET_RULES):
+        raise ValueError("Incomplete Qwen change classification.")
+    _validate_change_rows(changes.values(), ENHANCER_CHANGE_CLASSES, "Qwen")
+    enhancer = payload["enhancer_contract"]
+    if (not isinstance(enhancer, dict) or set(enhancer) != {"core", "v2_inputs", "sampling_mode", "krea2_enhancer"}
+            or not isinstance(enhancer["core"], dict) or set(enhancer["core"]) != {"registered", "deprecated", "replacements"}
+            or not isinstance(enhancer["core"]["registered"], list) or not isinstance(enhancer["v2_inputs"], list)
+            or not isinstance(enhancer["sampling_mode"], dict)):
+        raise ValueError("Invalid enhancer contract.")
+    # New trigger: Core unregisters TextGenerateV2, or an official template leaves it.
+    if enhancer["krea2_enhancer"] != "TextGenerateV2" or "TextGenerateV2" not in enhancer["core"]["registered"]:
+        raise ValueError("TextGenerateV2 migration trigger reached; requalification is not sufficient.")
 
 
 def read_distribution(path: Path, expected: Mapping[str, Any]) -> zipfile.ZipFile:
@@ -235,7 +305,7 @@ def validate_gallery_delta(contract: Mapping[str, Any]) -> None:
     legacy = {item["member"] for item in contract["legacy_templates"]}
     moss = {item["member"] for item in contract["moss_templates"].values()}
     qwen = {item["member"] for item in contract["qwen_templates"].values()}
-    host_046 = contract.get("schema_version") == HOST_046_SCHEMA
+    modern = contract.get("schema_version") in MODERN_SCHEMAS
     seen: set[str] = set()
     for kind, rows in delta.items():
         if not isinstance(rows, list):
@@ -244,7 +314,7 @@ def validate_gallery_delta(contract: Mapping[str, Any]) -> None:
             if not isinstance(row, dict) or set(row) != {"member", "classification"}:
                 raise ValueError("Invalid gallery classification.")
             member = _relative_path(row["member"])
-            if host_046:
+            if modern:
                 admitted = ("moss-admitted" if member in moss else "legacy-compatible" if member in legacy
                             else "qwen-admitted" if member in qwen else None)
                 if kind != "changed":
@@ -259,7 +329,7 @@ def validate_gallery_delta(contract: Mapping[str, Any]) -> None:
             if member in seen or not valid:
                 raise ValueError("Ambiguous gallery classification.")
             seen.add(member)
-    if not host_046 and not moss <= {row["member"] for row in delta["added"]}:
+    if not modern and not moss <= {row["member"] for row in delta["added"]}:
         raise ValueError("Missing MOSS gallery candidates.")
 
 
@@ -343,6 +413,7 @@ class _Graph:
 
 def summarize_moss_graph(
     workflow: dict[str, Any], *, enhancers: frozenset[str] = LEGACY_ENHANCERS,
+    route: tuple[str, str] = MOSS_ROUTE,
 ) -> dict[str, Any]:
     subgraph, = workflow["definitions"]["subgraphs"]
     graph = _Graph(subgraph)
@@ -381,8 +452,8 @@ def summarize_moss_graph(
     if edge(enhancer, "clip", "CLIPLoader") != clip or edge(enhancer, "prompt", "PrimitiveStringMultiline") != direct:
         raise ValueError("Enhancer prompt or encoder route drifted.")
     if enhancer["type"] == "TextGenerateV2":
-        image, _ = graph.origin(enhancer, "images.image1")
-        if image != {"type": "GraphInput", "name": "image"}:
+        image, _ = graph.origin(enhancer, route[0])
+        if image != {"type": "GraphInput", "name": route[1]}:
             raise ValueError("Enhancer image route drifted.")
     promoted(direct, "value")
     pe = promoted(prompt_switch, "switch")
@@ -428,11 +499,13 @@ def summarize_moss_graph(
             "resolution": width_source["widgets_values"], "layout": layout}
 
 
-def canonical_graph(workflow: Mapping[str, Any]) -> dict[str, Any]:
+def canonical_graph(workflow: Mapping[str, Any], *, strict: bool = False) -> dict[str, Any]:
     """Executable identity: node roles, widgets and named input origins.
 
     Layout, notes, groups, link IDs and derived outputs are excluded so that a re-saved
     template with renumbered links compares equal when every executable edge is the same.
+    `strict` (0.49) also keeps the named widget values and the subgraph output routes. The
+    default stays as it was: recorded 0.46 digests depend on the record shape.
     """
     def link_map(rows: list[Any], listed: bool) -> dict[Any, tuple[Any, ...]]:
         links: dict[Any, tuple[Any, ...]] = {}
@@ -463,14 +536,25 @@ def canonical_graph(workflow: Mapping[str, Any]) -> dict[str, Any]:
             result[key] = {"type": node["type"], "mode": node.get("mode", 0),
                            "widgets_values": node.get("widgets_values", []),
                            "properties": node.get("properties", {}), "inputs": inputs}
+            if strict:
+                result[key]["widgets_values_named"] = node.get("widgets_values_named")
         return result
 
-    subgraphs = [{
-        "id": subgraph["id"],
-        "inputs": [[port["name"], port["type"]] for port in subgraph["inputs"]],
-        "outputs": [[port["name"], port["type"]] for port in subgraph.get("outputs", [])],
-        "nodes": nodes_of(subgraph, link_map(subgraph["links"], False)),
-    } for subgraph in workflow.get("definitions", {}).get("subgraphs", [])]
+    subgraphs = []
+    for subgraph in workflow.get("definitions", {}).get("subgraphs", []):
+        links = link_map(subgraph["links"], False)
+        record = {
+            "id": subgraph["id"],
+            "inputs": [[port["name"], port["type"]] for port in subgraph["inputs"]],
+            "outputs": [[port["name"], port["type"]] for port in subgraph.get("outputs", [])],
+            "nodes": nodes_of(subgraph, links),
+        }
+        if strict:
+            output_node = subgraph.get("outputNode", {}).get("id")
+            record["routes"] = sorted([target_slot, origin_id, origin_slot]
+                                      for origin_id, origin_slot, target_id, target_slot in links.values()
+                                      if target_id == output_node)
+        subgraphs.append(record)
     return {"root": {"nodes": nodes_of(workflow, link_map(workflow["links"], True))}, "subgraphs": subgraphs}
 
 
@@ -481,9 +565,82 @@ def _enhancer_key(nodes: Mapping[str, Any]) -> str:
     return keys[0]
 
 
-def summarize_moss_changes(before: Mapping[str, Any], after: Mapping[str, Any]) -> list[dict[str, str]]:
+def _is_enhancer_class_swap(old: Mapping[str, Any], new: Mapping[str, Any], renames: Mapping[str, str]) -> bool:
+    """Same mode, properties and origins across TextGenerate -> TextGenerateV2; widgets are judged apart."""
+    # IMPORTANT: only the published TextGenerate -> TextGenerateV2 node replacement is
+    # accepted: each linked input keeps its origin under the published new name.
+    renamed = {renames.get(name, name): origin for name, origin in old["inputs"].items()}
+
+    def properties(record: Mapping[str, Any]) -> dict[str, Any]:
+        return {key: value for key, value in record["properties"].items() if key != "Node name for S&R"}
+
+    return ((old["type"], new["type"]) == ("TextGenerate", "TextGenerateV2") and renamed == new["inputs"]
+            and old["mode"] == new["mode"] and properties(old) == properties(new)
+            and all(record["properties"].get("Node name for S&R", record["type"]) == record["type"]
+                    for record in (old, new)))
+
+
+def _enhancer_widgets_match(old: Mapping[str, Any], new: Mapping[str, Any], rule: str) -> bool:
+    before, after = old["widgets_values"], new["widgets_values"]
+    named_before, named_after = old["widgets_values_named"], new["widgets_values_named"]
+    if _value_digest(named_before) != _value_digest(named_after):
+        return False
+    if rule == "unchanged":
+        return _value_digest(before) == _value_digest(after)
+    if rule == "mtp-appended":
+        return named_before is None and _value_digest(before + ["auto"]) == _value_digest(after)
+    if rule != "sampling-swap" or not isinstance(named_before, dict) or len(before) < 10:
+        return False
+    # IMPORTANT: V2 lists presence_penalty before seed. Check the swap by position and by name,
+    # or a changed sampling value can hide inside it.
+    swapped = list(before)
+    swapped[8], swapped[9] = swapped[9], swapped[8]
+    seed, penalty = named_before["sampling_mode.seed"], named_before["sampling_mode.presence_penalty"]
+    return (_value_digest(swapped) == _value_digest(after)
+            and _value_digest([before[8], before[9], after[8], after[9]])
+            == _value_digest([seed, penalty, penalty, seed]))
+
+
+def summarize_enhancer_migration(
+    before: Mapping[str, Any], after: Mapping[str, Any], *, widgets_rule: str,
+) -> list[dict[str, str]]:
+    """Classify a re-saved template whose only executable change is the enhancer node swap."""
+    left, right = canonical_graph(before, strict=True), canonical_graph(after, strict=True)
+    if len(left["subgraphs"]) != 1 or len(right["subgraphs"]) != 1:
+        raise ValueError("Enhancer subgraph identity drifted.")
+    old_nodes, new_nodes = left["subgraphs"][0]["nodes"], right["subgraphs"][0]["nodes"]
+    key = _enhancer_key(old_nodes)
+    if _enhancer_key(new_nodes) != key:
+        raise ValueError("Enhancer node identity drifted.")
+    old, new = old_nodes[key], new_nodes[key]
+    if (not _is_enhancer_class_swap(old, new, PUBLISHED_ENHANCER_RENAMES)
+            or not _enhancer_widgets_match(old, new, widgets_rule)):
+        raise ValueError("Unclassified enhancer change.")
+    # CRITICAL: V2 declares more outputs; only generated_text (slot 0) may be consumed.
+    consumers = [origin for record in new_nodes.values() for origin in record["inputs"].values()]
+    consumers += [route[1:] for route in right["subgraphs"][0]["routes"]]
+    if any(str(origin[0]) == key and origin[1] != 0 for origin in consumers):
+        raise ValueError("Unclassified enhancer output route.")
+    row = {"pointer": "/subgraphs/0/nodes/enhancer", "classification": "enhancer-node-class",
+           "before_sha256": _value_digest(old), "after_sha256": _value_digest(new)}
+    old_nodes[key] = new_nodes[key] = None
+    if _value_digest(left) != _value_digest(right):
+        raise ValueError("Unclassified executable change beside the enhancer.")
+    return [row]
+
+
+def summarize_unchanged_template(before: Mapping[str, Any], after: Mapping[str, Any]) -> list[dict[str, str]]:
+    """A re-saved template may move nodes, notes and link IDs, but must execute the same graph."""
+    if _value_digest(canonical_graph(before, strict=True)) != _value_digest(canonical_graph(after, strict=True)):
+        raise ValueError("Unclassified legacy executable change.")
+    return []
+
+
+def summarize_moss_changes(
+    before: Mapping[str, Any], after: Mapping[str, Any], *, strict: bool = False,
+) -> list[dict[str, str]]:
     """Classify a re-saved MOSS template against the previous envelope; anything else fails."""
-    left, right = canonical_graph(before), canonical_graph(after)
+    left, right = canonical_graph(before, strict=strict), canonical_graph(after, strict=strict)
     if len(left["subgraphs"]) != 1 or len(right["subgraphs"]) != 1:
         raise ValueError("MOSS subgraph identity drifted.")
     old_nodes, new_nodes = left["subgraphs"][0]["nodes"], right["subgraphs"][0]["nodes"]
@@ -491,18 +648,9 @@ def summarize_moss_changes(before: Mapping[str, Any], after: Mapping[str, Any]) 
     old, new = old_nodes[old_key], new_nodes[new_key]
     rows: list[dict[str, str]] = []
     if (old["type"], old_key) != (new["type"], new_key):
-        # IMPORTANT: only the published TextGenerate -> TextGenerateV2 node replacement is
-        # accepted: same widgets, mode and origins, with `image` renamed to `images.image1`.
-        renamed = {("images.image1" if name == "image" else name): origin for name, origin in old["inputs"].items()}
-
-        def properties(record: Mapping[str, Any]) -> dict[str, Any]:
-            return {key: value for key, value in record["properties"].items() if key != "Node name for S&R"}
-
-        if ((old["type"], new["type"]) != ("TextGenerate", "TextGenerateV2") or renamed != new["inputs"]
-                or old["widgets_values"] != new["widgets_values"] or old["mode"] != new["mode"]
-                or properties(old) != properties(new)
-                or any(record["properties"].get("Node name for S&R", record["type"]) != record["type"]
-                       for record in (old, new))):
+        renames = PUBLISHED_ENHANCER_RENAMES if strict else HOST_046_ENHANCER_RENAMES
+        if (not _is_enhancer_class_swap(old, new, renames) or old["widgets_values"] != new["widgets_values"]
+                or old.get("widgets_values_named") != new.get("widgets_values_named")):
             raise ValueError("Unclassified MOSS enhancer change.")
         rows.append({"pointer": "/subgraphs/0/nodes/enhancer", "classification": "enhancer-node-class",
                      "before_sha256": _value_digest(old), "after_sha256": _value_digest(new)})
@@ -511,6 +659,11 @@ def summarize_moss_changes(before: Mapping[str, Any], after: Mapping[str, Any]) 
             for record in nodes.values():
                 record["inputs"] = {name: (["enhancer", origin[1]] if str(origin[0]) == key else origin)
                                     for name, origin in record["inputs"].items()}
+        if strict:
+            for graph, key in ((left, old_key), (right, new_key)):
+                graph["subgraphs"][0]["routes"] = [
+                    [slot, "enhancer" if str(origin) == key else origin, origin_slot]
+                    for slot, origin, origin_slot in graph["subgraphs"][0]["routes"]]
     subgraph = left["subgraphs"][0]
     wrappers = [key for key, node in left["root"]["nodes"].items() if node["type"] == subgraph["id"]]
     if len(wrappers) != 1:
@@ -576,6 +729,48 @@ def summarize_text_generate_sources(textgen: bytes, replacements: bytes) -> dict
     return {"registered": registered, "deprecated": deprecated, "replacements": pairs}
 
 
+def summarize_enhancer_inputs(textgen: bytes) -> dict[str, Any]:
+    """Read TextGenerateV2's inputs and sampling options from source by syntax tree."""
+    found, = (node for node in ast.parse(textgen.decode("utf-8")).body
+              if isinstance(node, ast.ClassDef) and node.name == "TextGenerateV2")
+    define, = (item for item in found.body if isinstance(item, ast.FunctionDef) and item.name == "define_schema")
+    local_lists = {target.id: statement.value for statement in define.body
+                   if isinstance(statement, ast.Assign) and isinstance(statement.value, ast.List)
+                   for target in statement.targets if isinstance(target, ast.Name)}
+    schema, = (call for call in ast.walk(define) if isinstance(call, ast.Call)
+               and isinstance(call.func, ast.Attribute) and call.func.attr == "Schema")
+
+    def keyword(call: ast.Call, name: str) -> ast.expr | None:
+        return next((item.value for item in call.keywords if item.arg == name), None)
+
+    def calls(value: ast.expr | None) -> list[ast.Call]:
+        if isinstance(value, ast.Name):
+            value = local_lists.get(value.id)
+        if not isinstance(value, ast.List) or any(not isinstance(item, ast.Call) for item in value.elts):
+            raise ValueError("Unreadable enhancer input list.")
+        return [item for item in value.elts if isinstance(item, ast.Call)]
+
+    def text(value: ast.expr | None) -> str:
+        if not isinstance(value, ast.Constant) or not isinstance(value.value, str):
+            raise ValueError("Unreadable enhancer input name.")
+        return value.value
+
+    def describe(call: ast.Call) -> dict[str, Any]:
+        optional = keyword(call, "optional")
+        if optional is not None and not (isinstance(optional, ast.Constant) and type(optional.value) is bool):
+            raise ValueError("Unreadable enhancer input requirement.")
+        return {"name": text(call.args[0] if call.args else None),
+                "required": not (isinstance(optional, ast.Constant) and optional.value)}
+
+    inputs = calls(keyword(schema, "inputs"))
+    combo, = (call for call in inputs if call.args and text(call.args[0]) == "sampling_mode")
+    return {
+        "inputs": [describe(call) for call in inputs],
+        "sampling_mode": {text(keyword(option, "key")): [describe(call) for call in calls(keyword(option, "inputs"))]
+                          for option in calls(keyword(combo, "options"))},
+    }
+
+
 def summarize_krea2_enhancer(workflow: Mapping[str, Any]) -> str:
     """Return the node class on the optional Krea-2 enhancer branch."""
     graph = _Graph(executable_projection(workflow)["definitions"]["subgraphs"][0])
@@ -588,6 +783,25 @@ def summarize_krea2_enhancer(workflow: Mapping[str, Any]) -> str:
     if len(found) != 1:
         raise ValueError("Krea-2 enhancer route drifted.")
     return found[0]
+
+
+def summarize_enhancer_media(workflow: Mapping[str, Any]) -> list[list[str]]:
+    """Return every linked media input of the subgraph's enhancer with its origin."""
+    subgraph, = workflow["definitions"]["subgraphs"]
+    graph = _Graph(subgraph)
+    node, = (node for node in graph.nodes.values() if node["type"] in HOST_046_ENHANCERS)
+    routes = []
+    for port in node["inputs"]:
+        if port.get("link") is None or port["name"].split(".")[0] not in MEDIA_INPUT_GROUPS:
+            continue
+        origin, _ = graph.origin(node, port["name"])
+        routes.append([port["name"], origin["name"] if origin["type"] == "GraphInput" else origin["type"]])
+    return routes
+
+
+def _check_enhancer_media(member: str, workflow: Mapping[str, Any]) -> None:
+    if summarize_enhancer_media(workflow) != ENHANCER_MEDIA_049[member]:
+        raise ValueError("Enhancer media route drifted.")
 
 
 def executable_projection(workflow: Any) -> Any:
@@ -687,6 +901,14 @@ def verify_sources(
                                                   sampled[("core", "comfy_extras/nodes_replacements.py")])
         if summary != contract["text_generate_tripwire"]["core"]:
             raise ValueError("TextGenerate host contract drifted.")
+    if "enhancer_contract" in contract:
+        textgen = sampled[("core", "comfy_extras/nodes_textgen.py")]
+        expected = contract["enhancer_contract"]
+        if summarize_text_generate_sources(textgen, sampled[("core", "comfy_extras/nodes_replacements.py")]) != expected["core"]:
+            raise ValueError("TextGenerate host contract drifted.")
+        if summarize_enhancer_inputs(textgen) != {"inputs": expected["v2_inputs"],
+                                                  "sampling_mode": expected["sampling_mode"]}:
+            raise ValueError("TextGenerateV2 input contract drifted.")
     return count
 
 
@@ -717,7 +939,8 @@ def verify_distributions(contract: Mapping[str, Any], directory: Path) -> int:
     # them; verified bytes and bounded reads must precede graph inspection.
     path = wheels["comfyui-workflow-templates-json"]
     identity, = (item for item in contract["distributions"] if item["name"].endswith("-json"))
-    host_046 = contract.get("schema_version") == HOST_046_SCHEMA
+    schema = contract.get("schema_version")
+    modern = schema in MODERN_SCHEMAS
     with read_distribution(path, identity) as archive:
         for item in [*contract["legacy_templates"], *contract["qwen_templates"].values()]:
             member = _relative_path(item["member"])
@@ -726,23 +949,36 @@ def verify_distributions(contract: Mapping[str, Any], directory: Path) -> int:
             raw = archive.read(member)
             _check_bytes(raw, item)
             workflow = json.loads(raw, object_pairs_hook=_unique_object)
+            if schema == HOST_049_SCHEMA and item.get("profile") == "krea2_turbo":
+                _check_enhancer_media("krea2_turbo", workflow)
             if "executable_sha256" in item:
                 projected = json.dumps(executable_projection(workflow), sort_keys=True, separators=(",", ":")).encode()
                 if hashlib.sha256(projected).hexdigest() != item["executable_sha256"]:
                     raise ValueError("Legacy executable template drifted.")
-                if host_046 and item["profile"] == "krea2_turbo" and (
+                if schema == HOST_046_SCHEMA and item["profile"] == "krea2_turbo" and (
                         summarize_krea2_enhancer(workflow) != contract["text_generate_tripwire"]["krea2_enhancer"]):
                     raise ValueError("Official Krea-2 enhancer migrated; TextGenerate migration trigger reached.")
+                if schema == HOST_049_SCHEMA and item["profile"] == "krea2_turbo" and (
+                        summarize_krea2_enhancer(workflow) != contract["enhancer_contract"]["krea2_enhancer"]):
+                    raise ValueError("Official Krea-2 enhancer left TextGenerateV2; migration trigger reached.")
             elif summarize_qwen_graph(workflow) != item["graph_contract"]:
                 raise ValueError("Qwen graph role/default link drifted.")
+        if schema == HOST_049_SCHEMA:
+            # The bytes of these members were checked in the loop above.
+            for mode, item in contract["qwen_templates"].items():
+                _check_enhancer_media(f"qwen_{mode}", json.loads(archive.read(item["member"]),
+                                                                  object_pairs_hook=_unique_object))
         if "moss_templates" in contract:
-            for item in contract["moss_templates"].values():
+            for mode, item in contract["moss_templates"].items():
                 raw = archive.read(item["member"])
                 _check_bytes(raw, item)
-                enhancers = HOST_046_ENHANCERS if host_046 else LEGACY_ENHANCERS
-                if summarize_moss_graph(json.loads(raw, object_pairs_hook=_unique_object),
-                                        enhancers=enhancers) != item["graph_contract"]:
+                enhancers = HOST_046_ENHANCERS if modern else LEGACY_ENHANCERS
+                route = MOSS_049_ROUTES[mode] if schema == HOST_049_SCHEMA else MOSS_ROUTE
+                workflow = json.loads(raw, object_pairs_hook=_unique_object)
+                if summarize_moss_graph(workflow, enhancers=enhancers, route=route) != item["graph_contract"]:
                     raise ValueError("MOSS graph role/default link drifted.")
+                if schema == HOST_049_SCHEMA:
+                    _check_enhancer_media(f"moss_{mode}", workflow)
             baseline = contract["baseline_distribution"]
             with read_distribution(directory / baseline["filename"], baseline) as before:
                 verify_template_delta(contract, before, archive)
@@ -760,18 +996,23 @@ def verify_template_delta(
               "changed": {name for name in old_names & new_names if before.read(name) != after.read(name)}}
     if any(actual[kind] != {row["member"] for row in rows} for kind, rows in contract["gallery_delta"].items()):
         raise ValueError("Unclassified gallery member delta.")
-    for item in contract["legacy_templates"]:
-        changes = summarize_legacy_changes(item["profile"],
-            json.loads(before.read(item["member"]), object_pairs_hook=_unique_object),
-            json.loads(after.read(item["member"]), object_pairs_hook=_unique_object))
-        if changes != contract["legacy_changes"][item["profile"]]:
-            raise ValueError("Legacy classification identity drifted.")
-    if contract.get("schema_version") != HOST_046_SCHEMA:
-        return
+    schema = contract.get("schema_version")
 
     def pair(member: str) -> tuple[Any, Any]:
         return (json.loads(before.read(member), object_pairs_hook=_unique_object),
                 json.loads(after.read(member), object_pairs_hook=_unique_object))
+
+    for item in contract["legacy_templates"]:
+        if schema != HOST_049_SCHEMA:
+            changes = summarize_legacy_changes(item["profile"], *pair(item["member"]))
+        elif item["profile"] == "krea2_turbo":
+            changes = summarize_enhancer_migration(*pair(item["member"]), widgets_rule="mtp-appended")
+        else:
+            changes = summarize_unchanged_template(*pair(item["member"]))
+        if changes != contract["legacy_changes"][item["profile"]]:
+            raise ValueError("Legacy classification identity drifted.")
+    if schema not in MODERN_SCHEMAS:
+        return
 
     for row in contract["gallery_delta"]["changed"]:
         if row["classification"] in GALLERY_046_CHANGED:
@@ -780,8 +1021,14 @@ def verify_template_delta(
             if row["classification"] != ("reference-only-note-change" if same else "reference-only-executable-change"):
                 raise ValueError("Gallery executable classification drifted.")
     for mode, item in contract["moss_templates"].items():
-        if summarize_moss_changes(*pair(item["member"])) != contract["moss_changes"][mode]:
+        if summarize_moss_changes(*pair(item["member"]), strict=schema == HOST_049_SCHEMA) != contract["moss_changes"][mode]:
             raise ValueError("MOSS change classification drifted.")
+    if schema != HOST_049_SCHEMA:
+        return
+    for mode, item in contract["qwen_templates"].items():
+        changes = summarize_enhancer_migration(*pair(item["member"]), widgets_rule=QWEN_WIDGET_RULES[mode])
+        if changes != contract["qwen_changes"][mode]:
+            raise ValueError("Qwen change classification drifted.")
 
 
 def main() -> int:
