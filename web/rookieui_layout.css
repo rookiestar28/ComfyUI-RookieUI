@@ -104,6 +104,15 @@
   font-weight: 500;
 }
 
+/* The orange line stands on the rule; the cards start 16px under it. */
+#rookieui-txt2img-workspace-tabs,
+#rookieui-img2img-workspace-tabs {
+  margin-bottom: 16px;
+  padding-bottom: 0;
+}
+
+#rookieui-img2img-generation-mode-rail { margin-bottom: 16px; }
+
 #rookieui-txt2img-workspace-tabs > .rookieui-shell__subtab.is-active,
 #rookieui-img2img-workspace-tabs > .rookieui-shell__subtab.is-active {
   box-shadow: inset 0 -2px 0 var(--rookieui-accent-ring);
@@ -156,7 +165,8 @@
 .rookieui-shell__card-title { margin: 0; font-size: 14px; font-weight: 600; line-height: 20px; }
 .rookieui-shell__card > .rookieui-shell__prompt-field { position: static; }
 .rookieui-shell__card .rookieui-shell__prompt-field .rookieui-shell__textarea { display: block; padding-right: 10px; }
-.rookieui-shell__card .rookieui-shell__counter-badge--overlay { top: 17px; right: 17px; }
+/* Flush with the right edge of the text box, which the card keeps 15px inside its border. */
+.rookieui-shell__card .rookieui-shell__counter-badge--overlay { top: 17px; right: 15px; min-width: 0; }
 .rookieui-shell__card > .rookieui-shell__prompt-workbench { margin-top: 0; }
 .rookieui-shell__prompt-band .rookieui-shell__textarea--negative { min-height: 124px; }
 
@@ -807,6 +817,7 @@
   min-height: 32px;
 }
 
+#rookieui-img2img-qwen21-controls .rookieui-shell__input[type="number"] { text-align: right; }
 #rookieui-img2img-qwen21-controls .rookieui-shell__hint { margin: 6px 0 0 132px; }
 #rookieui-img2img-qwen21-controls > .rookieui-shell__grid > .rookieui-shell__button { justify-self: end; align-self: start; }
 

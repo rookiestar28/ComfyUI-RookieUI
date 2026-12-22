@@ -308,3 +308,9 @@
 .rookieui-shell__controlnet-upload-row .rookieui-shell__action-target-row {
   width: 100%;
 }
+
+/* The file name is a read-only field like Image Asset; its key stands beside it at the same 32px. */
+.rookieui-shell__controlnet-upload-row .rookieui-shell__action-target-row > .rookieui-shell__mini-action {
+  height: 32px;
+  min-height: 32px;
+}

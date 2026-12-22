@@ -7,6 +7,9 @@
 .rookieui-shell__controlnet-tabs,
 .rookieui-shell__adetailer-tabs {
   gap: 24px;
+  /* With the 12px gap of the body: 16px under the rule. The 12px above puts the tab words 45px under the title. */
+  margin: 12px 0 4px;
+  padding-bottom: 0;
   border-bottom: 1px solid var(--rookieui-border);
 }
 
@@ -147,7 +150,9 @@
 }
 
 /* Sub-folds: parted by a rule, not boxed; the chevron stands left of the title. */
-.rookieui-shell__adetailer-panel > .rookieui-shell__adetailer-subsection {
+/* IMPORTANT: greying wraps a sub-fold in a fieldset that takes no room; the second selector reaches it there. */
+.rookieui-shell__adetailer-panel > .rookieui-shell__adetailer-subsection,
+.rookieui-shell__adetailer-panel > .rookieui-shell__feature > .rookieui-shell__adetailer-subsection {
   margin: 4px 0 0;
   padding: 16px 0 0;
   border: 0;

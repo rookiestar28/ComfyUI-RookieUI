@@ -160,7 +160,7 @@
   }
 
   .rookieui-shell__select:hover:not(:disabled) {
-    background: var(--rookieui-face-select-hover);
+    background: var(--rookieui-chevron-layer), var(--rookieui-face-select-hover);
   }
 }
 
@@ -197,20 +197,39 @@
   }
 }
 
-/* Recessed: you type. */
+/* Recessed: you type. One ring, drawn by the border, so that forced colours keep it. */
 .rookieui-shell__input,
 .rookieui-shell__textarea {
-  border: 1px solid transparent;
+  border: 1px solid var(--rookieui-ring-well);
   border-radius: var(--rookieui-radius-control);
   background: var(--rookieui-bg-input);
-  box-shadow: var(--rookieui-shadow-well);
+  box-shadow: none;
 }
 
 .rookieui-shell__select {
   border: 1px solid transparent;
   border-radius: var(--rookieui-radius-control);
-  background: var(--rookieui-face-select);
+  background: var(--rookieui-chevron-layer), var(--rookieui-face-select);
   box-shadow: var(--rookieui-shadow-select);
+}
+
+/* The board's chevron instead of the native arrow. A select dressed as an input carries it on the input ground. */
+select.rookieui-shell__input {
+  background: var(--rookieui-chevron-layer), var(--rookieui-bg-input);
+}
+
+.rookieui-shell select:not([multiple], [size]) {
+  appearance: none;
+  padding-right: 29px;
+}
+
+/* IMPORTANT: forced colours may drop a background picture, so the native arrow comes back there. */
+@media (forced-colors: active) {
+  .rookieui-shell select:not([multiple], [size]) {
+    appearance: auto;
+    padding-right: 9px;
+    background-image: none !important;
+  }
 }
 
 .rookieui-shell__action-target {

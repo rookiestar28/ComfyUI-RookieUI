@@ -272,15 +272,16 @@ function orderMaskCanvas(editor) {
     row.append(number);
   });
   const find = (suffix) => editor.querySelector(`#${editor.id}-${suffix}`);
-  // Apply Mask on its own row; the nudge keys after the four selection keys.
+  // The nudge keys after the four selection keys; Apply Mask on its own row, the last of the card.
+  const clearSelection = find("clear-selection");
+  if (clearSelection) find("nudge-left")?.before(clearSelection);
   const apply = find("apply");
   if (apply) {
     const applyRow = element("div", "rookieui-shell__mask-editor-actions rookieui-shell__mask-editor-actions--apply");
-    apply.parentElement.after(applyRow);
+    const keys = editor.querySelector(":scope > .rookieui-shell__mask-editor-actions--advanced");
+    (keys ?? apply.parentElement).after(applyRow);
     applyRow.appendChild(apply);
   }
-  const clearSelection = find("clear-selection");
-  if (clearSelection) find("nudge-left")?.before(clearSelection);
 }
 
 /** Title and "Main reference" in one row. */

@@ -532,7 +532,7 @@ function createEnglishUploadControl({
   uploadRow.appendChild(controlRow);
 
   const fileNameInput = createInput("text", `${idPrefix}-${target}-upload-name-${index}`, FILE_SELECTION_PLACEHOLDER, {
-    className: "rookieui-shell__action-target",
+    className: "rookieui-shell__input rookieui-shell__action-target",
   });
   fileNameInput.readOnly = true;
   fileNameInput.setAttribute("aria-live", "polite");

@@ -1,8 +1,6 @@
+/* Tabs and cards stand on the page ground, the cards flush with the prompt cards. */
 .rookieui-shell__workspace-frame {
-  border: 1px solid var(--rookieui-border);
-  border-radius: var(--rookieui-radius-plate);
-  padding: 10px;
-  background: var(--rookieui-bg-panel-soft);
+  min-width: 0;
 }
 
 .rookieui-shell__subtabs {
@@ -1386,6 +1384,10 @@
   /* IMPORTANT: native select popups do not reliably inherit dark host colors. */
   background: color-mix(in srgb, var(--rookieui-bg-panel) 88%, var(--rookieui-mix-dark) 12%);
   color: var(--rookieui-text-strong);
+  background-image: var(--rookieui-chevron);
+  background-position: right 8px center;
+  background-repeat: no-repeat;
+  background-size: 14px 14px;
   font-size: 11px;
 }
 

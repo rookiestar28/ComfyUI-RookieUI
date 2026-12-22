@@ -226,6 +226,8 @@ export function createImg2ImgMaskCanvasEditor({
   const sourceImage = document.createElement("img");
   sourceImage.className = "rookieui-shell__mask-editor-source";
   sourceImage.alt = "Img2Img source preview for mask drawing";
+  // An image without a source draws a broken-picture sign; it shows only once it has one.
+  sourceImage.hidden = true;
   stage.appendChild(sourceImage);
 
   const canvas = document.createElement("canvas");
@@ -240,7 +242,7 @@ export function createImg2ImgMaskCanvasEditor({
   const placeholder = document.createElement("span");
   placeholder.className = "rookieui-shell__mask-editor-placeholder";
   placeholder.textContent = "No source image";
-  stage.appendChild(placeholder);
+  viewport.appendChild(placeholder);
 
   let context = null;
   const isJsdomRuntime = typeof navigator !== "undefined" && /jsdom/i.test(String(navigator.userAgent ?? ""));
@@ -486,6 +488,7 @@ export function createImg2ImgMaskCanvasEditor({
     const signature = String(sourceUrl ?? "").trim();
     if (!signature) {
       sourceImage.removeAttribute("src");
+      sourceImage.hidden = true;
       placeholder.hidden = false;
       stage.hidden = false;
       resetMaskCanvas(512, 512);
@@ -522,6 +525,7 @@ export function createImg2ImgMaskCanvasEditor({
       }
     } catch (_error) {
       sourceImage.removeAttribute("src");
+      sourceImage.hidden = true;
       placeholder.hidden = false;
       resetMaskCanvas(512, 512);
       state.sourceSignature = "";
