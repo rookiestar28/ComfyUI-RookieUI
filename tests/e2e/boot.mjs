@@ -4,7 +4,6 @@ import {
   DEFAULT_PRIMARY_MODEL_CATEGORY_BY_FAMILY,
 } from "../../web/rookieui_api.js";
 import { registerRookieUIBootstrapExtension } from "../../web/rookieui_extension.js";
-import { createControlNetResourceFetchers } from "../../web/api/rookieui_controlnet_resources.js";
 import { createMockComfyUIApp, createMockComfyUIRuntimeApi } from "./mocks/comfyui-app.js";
 
 const params = new URLSearchParams(window.location.search);
@@ -556,21 +555,6 @@ async function handleE2EFetch(url, options = {}) {
         headers: { "Content-Type": "application/json" },
       },
     );
-  }
-
-  if (route === "/rookieui/controlnet/control_types") {
-    // The depth preprocessors take no thresholds (_NO_THRESHOLD_BASES in rookieui/services/controlnet_profiles.py).
-    // Without an answer the sidebar falls back to all four parameter fields for every module. All else is the very
-    // fallback it would use, so that only the fields of the depth modules change.
-    const fallback = await createControlNetResourceFetchers(async (_path, body) => body).fetchRookieUIControlNetTypes();
-    const depth = ["depth", "depth_anything_v2", "depth_anything", "depth_midas", "depth_zoe", "depth_leres"];
-    const profiles = Object.fromEntries(
-      depth.map((key) => [key, { option_key: key, ui_fields: ["processor_res", "pixel_perfect"] }]),
-    );
-    return new Response(JSON.stringify({ ...fallback, preprocessor_profiles: profiles }), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    });
   }
 
   if (route === "/rookieui/controlnet/detect") {
