@@ -2459,6 +2459,37 @@ class Txt2ImgTranslationTests(unittest.TestCase):
                     }
                 )
 
+    def _template_lora_warnings(self, profile_id: str, *, enabled: bool, installed: bool) -> list[str]:
+        official = {
+            "krea2_turbo": "krea2_darkbrush.safetensors",
+            "qwen_image": "Qwen-Image-2512-Lightning-4steps-V1.0-fp32.safetensors",
+        }[profile_id]
+        inventory = ModelInventorySnapshot(
+            source="host",
+            diffusion_models=[
+                "krea\\krea2_turbo_fp8_scaled.safetensors", "qwen\\qwen_image_2512_fp8_e4m3fn.safetensors",
+            ],
+            vae=["qwen_image_vae.safetensors"],
+            text_encoders=["qwen3vl_4b_fp8_scaled.safetensors", "qwen_2.5_vl_7b_fp8_scaled.safetensors"],
+            loras=[official] if installed else [],
+        )
+        with mock.patch("rookieui.services.txt2img.discover_model_inventory", return_value=inventory):
+            normalized = normalize_txt2img_request(
+                {"prompt": "a lake", "profile": profile_id, "template_lora_enabled": enabled}
+            )
+        return [warning for warning in normalized.prompt_warnings if "missing from host inventory" in warning]
+
+    def test_a_template_lora_that_is_off_brings_no_missing_file_warning(self) -> None:
+        for profile_id in ("krea2_turbo", "qwen_image"):
+            for installed in (False, True):
+                with self.subTest(profile_id=profile_id, installed=installed):
+                    self.assertEqual(
+                        self._template_lora_warnings(profile_id, enabled=False, installed=installed), []
+                    )
+
+    def test_a_template_lora_that_is_on_without_its_file_still_warns(self) -> None:
+        self.assertEqual(len(self._template_lora_warnings("qwen_image", enabled=True, installed=False)), 1)
+
     def test_translate_txt2img_request_appends_inline_lora_after_template_owned_lora_for_flux(self) -> None:
         with mock.patch(
             "rookieui.services.txt2img.discover_model_inventory",
