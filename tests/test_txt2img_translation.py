@@ -12,6 +12,7 @@ from rookieui.api import routes
 from rookieui.contracts.models import ModelInventorySnapshot
 from rookieui.services.txt2img import normalize_txt2img_request
 from rookieui.services.workflow_translation import translate_txt2img_request
+from tests.helpers.workflow_chains import clip_chains
 
 _ENHANCED_PROFILES = ("krea2_turbo", "ernie_image", "ernie_image_turbo")
 
@@ -2660,6 +2661,41 @@ class Txt2ImgTranslationTests(unittest.TestCase):
         self.assertEqual(result["workflow"]["2"]["class_type"], "CLIPSetLastLayer")
         self.assertEqual(result["workflow"]["6"]["inputs"]["sampler_name"], "euler_ancestral")
         self.assertEqual(result["workflow"]["6"]["inputs"]["seed"], result["normalized_request"]["execution_seed"])
+
+    def _assert_clip_skip_chain(self, payload: dict[str, object], *loras: str) -> None:
+        normalized = normalize_txt2img_request({"prompt": "neon alley", "clip_skip": 2, **payload})
+
+        workflow = translate_txt2img_request(normalized).to_payload()["workflow"]
+
+        chain = [
+            "CLIPSetLastLayer[0] -2",
+            *(f"LoraLoader[1] {name}" for name in loras),
+            f"CheckpointLoaderSimple[1] {normalized.checkpoint_name}",
+        ]
+        self.assertEqual(clip_chains(workflow), [chain, chain])
+
+    def test_translate_txt2img_request_keeps_the_selected_lora_under_clip_skip(self) -> None:
+        self._assert_clip_skip_chain(
+            {"lora_name": "detail_tweaker.safetensors"},
+            "detail_tweaker.safetensors",
+        )
+
+    def test_translate_txt2img_request_keeps_an_inline_lora_under_clip_skip(self) -> None:
+        self._assert_clip_skip_chain(
+            {"prompt": "neon alley <lora:detail_tweaker.safetensors:0.8>"},
+            "detail_tweaker.safetensors",
+        )
+
+    def test_translate_txt2img_request_keeps_every_lora_in_order_under_clip_skip(self) -> None:
+        # Nearest first: the second tag loads on top of the first.
+        self._assert_clip_skip_chain(
+            {"prompt": "neon alley <lora:detail_tweaker.safetensors:0.8> <lora:cinematic_helper.safetensors:0.5>"},
+            "cinematic_helper.safetensors",
+            "detail_tweaker.safetensors",
+        )
+
+    def test_translate_txt2img_request_applies_clip_skip_to_the_checkpoint_without_a_lora(self) -> None:
+        self._assert_clip_skip_chain({})
 
     def test_translate_txt2img_request_builds_sdxl_workflow(self) -> None:
         normalized = normalize_txt2img_request(

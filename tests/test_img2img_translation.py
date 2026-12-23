@@ -9,6 +9,7 @@ from rookieui.api import routes
 from rookieui.contracts.models import ModelInventorySnapshot
 from rookieui.services.img2img import normalize_img2img_request
 from rookieui.services.workflow_translation import translate_img2img_request
+from tests.helpers.workflow_chains import clip_chains
 
 
 class _FakeJsonRequest:
@@ -730,6 +731,32 @@ class Img2ImgTranslationTests(unittest.TestCase):
         class_types = {node["class_type"] for node in result["workflow"].values()}
         self.assertIn("RookieUILoadAssetMask", class_types)
         self.assertIn("RookieUIVAEEncodeForInpaint", class_types)
+
+    def _assert_clip_skip_keeps_the_lora(self, payload: dict[str, object]) -> None:
+        normalized = normalize_img2img_request(
+            {
+                "prompt": "portrait cleanup",
+                "image_asset": "portrait-input",
+                "clip_skip": 2,
+                "lora_name": "detail_tweaker.safetensors",
+                **payload,
+            }
+        )
+
+        workflow = translate_img2img_request(normalized).to_payload()["workflow"]
+
+        chain = [
+            "CLIPSetLastLayer[0] -2",
+            "LoraLoader[1] detail_tweaker.safetensors",
+            f"CheckpointLoaderSimple[1] {normalized.checkpoint_name}",
+        ]
+        self.assertEqual(clip_chains(workflow), [chain, chain])
+
+    def test_translate_img2img_request_keeps_the_lora_under_clip_skip(self) -> None:
+        self._assert_clip_skip_keeps_the_lora({})
+
+    def test_translate_img2img_inpaint_request_keeps_the_lora_under_clip_skip(self) -> None:
+        self._assert_clip_skip_keeps_the_lora({"mask_asset": "portrait-mask", "mode": "inpaint"})
 
     def test_translate_img2img_request_keeps_sketch_workflow_kind_with_img2img_graph(self) -> None:
         normalized = normalize_img2img_request(
