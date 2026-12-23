@@ -161,45 +161,13 @@ export function buildImg2ImgPayloadFromElements(elements, imageEditReferencePayl
   });
 }
 
+// IMPORTANT: Generate sends the full payload and adds to it. A second list of fields once left out the Template
+// LoRA switch, and the backend reads a missing switch as on, so every Krea-2 picture was made with a LoRA.
 export function buildTxt2ImgSubmissionPayloadFromElements(elements) {
-  if (isMossImageProfile(elements.profileState.value)) {
-    return buildTxt2ImgPayloadFromElements(elements);
-  }
-  return stripUnsupportedFeatures({
-    prompt: elements.prompt.value,
-    negative_prompt: elements.negativePrompt.value,
-    profile: elements.profileState.value,
-    dtype_profile: elements.lowBits.value,
-    checkpoint_name: elements.checkpoint.value,
-    vae_name: elements.vae.value,
-    text_encoder_name: elements.textEncoder.value,
-    width: Number(elements.width.value),
-    height: Number(elements.height.value),
-    steps: Number(elements.steps.value),
-    cfg_scale: Number(elements.cfgScale.value),
-    shift: elements.shift ? readOptionalNumericValue(elements.shift) : null,
-    flux_guidance: elements.fluxGuidance ? readOptionalNumericValue(elements.fluxGuidance) : null,
-    edit_megapixels: elements.editMegapixels ? readOptionalNumericValue(elements.editMegapixels) : null,
-    sampler_name: elements.sampler.value,
-    scheduler_name: elements.scheduler.value,
-    prompt_enhancement_enabled: elements.promptEnhancementEnabled?.checked ?? false,
-    seed: Number(elements.seed.value),
-    seed_extra: elements.seedExtra.checked,
-    batch_size: Number(elements.batchSize.value),
-    batch_count: Number(elements.batchCount.value),
-    clip_skip: Number(elements.clipSkip.value),
-    hires_enabled: elements.hiresEnabled.checked,
-    hires_scale: Number(elements.hiresScale.value),
-    hires_steps: Number(elements.hiresSteps.value),
-    hires_denoise: Number(elements.hiresDenoise.value),
-    hires_upscale_method: elements.hiresUpscaleMethod.value,
-    template_lora_name: elements.templateLoraName?.value ?? "",
-    lora_name: elements.loraName.value,
-    lora_strength_model: Number(elements.loraStrengthModel.value),
-    lora_strength_clip: Number(elements.loraStrengthClip.value),
-    adetailer: parseJsonObjectField(elements.adetailer?.value ?? "{}"),
-    controlnet_units: parseJsonObjectArrayField(elements.controlnetUnits?.value ?? "[]"),
-  });
+  const payload = buildTxt2ImgPayloadFromElements(elements);
+  if (isMossImageProfile(payload.profile)) return payload;
+  const editMegapixels = elements.editMegapixels ? readOptionalNumericValue(elements.editMegapixels) : null;
+  return { ...payload, edit_megapixels: editMegapixels };
 }
 
 export const TXT2IMG_PAYLOAD_FIELD_MAP = Object.freeze({

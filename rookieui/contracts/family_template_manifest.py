@@ -841,7 +841,8 @@ _ALL_MANIFEST_ENTRIES: tuple[FamilyTemplateManifestEntry, ...] = (
         diffusion_model_priority_hints=(("krea2", "turbo", "fp8", "scaled"), ("krea2", "turbo"), ("krea2",)),
         text_encoder_hints=("qwen3vl", "qwen", "krea2"),
         text_encoder_priority_hints=(("qwen3vl", "4b"), ("qwen3vl_4b",), ("qwen", "3", "vl", "4b")),
-        template_lora_priority_hints=(("krea2", "darkbrush"), ("krea", "darkbrush"), ("krea2",)),
+        # Only names of the official LoRA: a folder name alone once filled the field with an unrelated LoRA.
+        template_lora_priority_hints=(("krea2", "darkbrush"), ("krea", "darkbrush")),
         vae_hints=("qwen", "image", "vae"),
         vae_priority_hints=(("qwen", "image", "vae"), ("qwen_image", "vae")),
     ),

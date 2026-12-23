@@ -651,6 +651,8 @@ function readImg2ImgPayload(elements, referencePayload = null) {
     cfg_scale: Number(elements.cfgScale.value),
     shift: elements.shift ? readOptionalNumericControl(elements.shift) : null,
     flux_guidance: elements.fluxGuidance ? readOptionalNumericControl(elements.fluxGuidance) : null,
+    // A hidden control keeps its value: send it only while the model uses it.
+    edit_megapixels: elements.editMegapixels?.disabled === false ? readOptionalNumericControl(elements.editMegapixels) : null,
     sampler_name: elements.sampler.value,
     scheduler_name: elements.scheduler.value,
     prompt_enhancement_enabled: elements.promptEnhancementEnabled?.checked ?? false,
