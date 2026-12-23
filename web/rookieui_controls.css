@@ -423,6 +423,7 @@ select.rookieui-shell__input {
 .rookieui-shell__prompt-workbench-token-quick-actions .rookieui-shell__icon,
 .rookieui-shell__pnginfo-copy .rookieui-shell__icon,
 [id$="-xyz-plot-preview-fullscreen"] .rookieui-shell__icon,
+#rookieui-queue-list .rookieui-shell__actions .rookieui-shell__icon,
 .rookieui-shell__mask-editor-actions .rookieui-shell__icon {
   width: 14px;
   height: 14px;

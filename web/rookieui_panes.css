@@ -1516,7 +1516,7 @@
 }
 
 .rookieui-shell__prompt-workbench-card-body {
-  padding-top: 10px;
+  padding-top: 12px;
   border-top: 1px solid color-mix(in srgb, var(--rookieui-border) 70%, transparent);
 }
 
