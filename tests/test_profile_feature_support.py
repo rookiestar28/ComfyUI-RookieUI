@@ -272,7 +272,8 @@ class ProfileSupportMatrixTests(_Base):
         unit = {**DETAIL_UNIT, "use_checkpoint": True, "checkpoint_name": "synthetic/other.safetensors"}
         extra = {"adetailer": {"enabled": True, "units": [unit]}}
         titles = {entry.id: entry.title for entry in self.entries}
-        for profile in AUGMENTED:
+        # Z-Image Turbo loads a unit's own diffusion model: tests/test_adetailer_unit_diffusion_model.py.
+        for profile in PLAIN_AUGMENTED:
             with self.subTest(profile=profile):
                 self.assertEqual(
                     _refusal(lambda: self.normalize(profile, **extra)),

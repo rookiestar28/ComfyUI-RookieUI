@@ -25,6 +25,10 @@ describe("offline profile feature support", () => {
     for (const entry of DEFAULT_MODEL_FAMILY_REGISTRY_ENTRIES) {
       expect([entry.id, [...entry.supported_adjuncts].sort()]).toEqual([entry.id, SUPPORT[entry.id] ?? []]);
       expect([entry.id, entry.controlnet_unit_limit]).toEqual([entry.id, entry.id === "z_image_turbo" ? 1 : 0]);
+      // The folder a unit's own ADetailer model is loaded from; the backend says the same for each profile.
+      const folder = entry.support_tier === "parity" ? "checkpoints"
+        : entry.id === "z_image_turbo" ? "diffusion_models" : "";
+      expect([entry.id, entry.adetailer_checkpoint_category]).toEqual([entry.id, folder]);
     }
   });
 });
