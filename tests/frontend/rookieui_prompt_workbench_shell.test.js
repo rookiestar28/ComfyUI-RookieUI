@@ -2315,4 +2315,54 @@ describe("prompt workbench shell", () => {
     expect(prompt.value).toBe("masterpiece, city skyline, dusk lighting");
     expect(bootstrapState.updatePromptWorkbenchConfigRequest).toHaveBeenCalled();
   });
+
+  test.each([
+    ["the variable gives the key",
+      "Provider is configured for execution. The API key comes from ROOKIEUI_OPENAI_API_KEY.", true],
+    ["the variable is refused", "ROOKIEUI_OPENAI_API_KEY contains a control character.", true],
+    ["no key anywhere", "Missing required provider fields: api_key.", false],
+  ])("the key field says where the key is kept and comes from: %s", async (_case, detail, shown) => {
+    const { prompt, negative, parent } = createBaseDom();
+    const bootstrapState = createBootstrapState({
+      fetchPromptWorkbenchProvidersRequest: vi.fn(async () => ({
+        ok: true,
+        data: {
+          surfaces: {
+            translation: { providers: [] },
+            ai_assist: {
+              providers: [{
+                provider_id: "openai",
+                execution_state: "shipped",
+                config_fields: [{ key: "api_key", title: "API Key", secret: true }],
+                availability: { status: "ready", detail },
+              }],
+            },
+          },
+        },
+      })),
+    });
+    // The pane draws the fields of the chosen provider only.
+    bootstrapState.promptWorkbench.config.ai_assist = { default_provider: "openai", providers: {} };
+    const shellApi = createPromptWorkbenchShell({
+      idPrefix: "key-workbench",
+      parent,
+      bootstrapState,
+      promptInput: prompt,
+      negativePromptInput: negative,
+      namespaces: { prompt: "txt2img_prompt", negative: "txt2img_negative" },
+      appendTextElement,
+      createActionButton,
+    });
+    await flushPromises();
+    await shellApi.openWorkbench();
+    await flushPromises();
+    document.getElementById("key-workbench-panel-assist").click();
+    await flushPromises();
+
+    const field = document.getElementById("key-workbench-assist-config-api_key");
+    const saved = "Saved unencrypted on this computer. To avoid saving it, set ROOKIEUI_OPENAI_API_KEY.";
+    expect(document.getElementById(field.getAttribute("aria-describedby"))?.textContent).toBe(
+      shown ? `${saved} ${detail}` : saved,
+    );
+  });
 });
