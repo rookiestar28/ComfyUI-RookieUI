@@ -1180,6 +1180,7 @@ function buildPaneModuleContext() {
     syncBoundControls,
     applyPayloadToElements,
     applyCrossPanePayload,
+    resolveActiveClientId,
     inspectPngInfo,
     setPngInfoSummaryVisibility,
     setListVisibility,
