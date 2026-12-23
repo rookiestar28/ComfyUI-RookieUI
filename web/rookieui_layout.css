@@ -137,10 +137,7 @@
   box-shadow: var(--rookieui-shadow-card);
 }
 
-/*
- * Prompt band. The sizes are scoped here: the ADetailer prompt boxes share the textarea classes and the Extras
- * button shares the hero class, and neither may grow.
- */
+/* Prompt band. The size is scoped here: the ADetailer prompt boxes share the textarea classes and may not grow. */
 .rookieui-shell__prompt-band {
   --rookieui-prompt-primary-height: 160px;
   grid-template-columns: minmax(0, 1fr) var(--rookieui-generate-button-width);
@@ -296,17 +293,6 @@
   border-radius: var(--rookieui-radius-card);
   background: var(--rookieui-bg-panel);
   box-shadow: var(--rookieui-shadow-card);
-}
-
-/*
- * IMPORTANT: Generate is the prompt box minus 28px (132px), so that the tile row under it ends level with the
- * Prompt box (owner, 2026-12-22). Keep max-height: host CSS must not change the size.
- */
-.rookieui-shell__prompt-band .rookieui-shell__button--hero {
-  width: 100%;
-  height: calc(var(--rookieui-prompt-primary-height) - 28px);
-  min-height: calc(var(--rookieui-prompt-primary-height) - 28px);
-  max-height: calc(var(--rookieui-prompt-primary-height) - 28px);
 }
 
 .rookieui-shell__prompt-band .rookieui-shell__mini-actions {

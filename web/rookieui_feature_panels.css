@@ -505,11 +505,39 @@
   background: var(--rookieui-border);
 }
 
-.rookieui-shell__prompt-workbench-token-quick-actions > [data-action="favorite"] { color: var(--rookieui-tone-metadata); }
-.rookieui-shell__prompt-workbench-token-quick-actions > [data-action="translate"] { color: var(--rookieui-tone-info); }
+/*
+ * Hues of the Workbench icons: toolbar, settings box, token rows and the icons beside words. They sit on the drawing,
+ * so the words of a key keep their ink. IMPORTANT: only without forced colours; a colour set on an SVG is not replaced
+ * by the system there.
+ */
+@media (forced-colors: none) {
+  .rookieui-shell__prompt-workbench
+    :is([data-icon="clock"], [data-icon="globe"], [data-icon="globe-check"], [data-icon="plug"], [data-icon="arrow-up"],
+      [data-icon="arrow-down"]) { color: var(--rookieui-tone-info); }
+  .rookieui-shell__prompt-workbench
+    :is([data-icon="bookmark"], [data-icon="star"], [data-icon="bolt"], [data-icon="info-circle"],
+      [data-icon="tooltip"]) { color: var(--rookieui-tone-metadata); }
+  .rookieui-shell__prompt-workbench
+    :is([data-icon="plus"], [data-icon="minus"], [data-icon="swap"]) { color: var(--rookieui-tone-transfer); }
+  .rookieui-shell__prompt-workbench
+    :is([data-icon="copy"], [data-icon="command"], [data-icon="keyboard"]) { color: var(--rookieui-tone-inpaint); }
+  .rookieui-shell__prompt-workbench :is([data-icon="gear"], [data-icon="palette"]) { color: var(--rookieui-tone-extras); }
+  .rookieui-shell__prompt-workbench :is([data-icon="trash"], [data-icon="ban"]) { color: var(--rookieui-tone-danger); }
+  .rookieui-shell__prompt-workbench [data-icon="skip"] { color: var(--rookieui-tone-warn); }
 
-.rookieui-shell__prompt-workbench-token-quick-actions > :is([data-action="blacklist"], [data-action="delete"]) {
-  color: var(--rookieui-tone-danger);
+  /* Off is grey, and a key whose panel is open shows the accent. */
+  .rookieui-shell__prompt-workbench :is(button:disabled, button[data-active="true"]) > [data-icon] { color: inherit; }
+}
+
+/* The box under the gear: its name, then the keys in one row. */
+.rookieui-shell__prompt-workbench-inline-settings-box { grid-template-columns: repeat(3, auto); justify-content: start; }
+
+.rookieui-shell__prompt-workbench-inline-settings-caption {
+  grid-column: 1 / -1;
+  color: var(--rookieui-text-primary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
 }
 
 .rookieui-shell__prompt-workbench-selection-toolbar {
@@ -853,13 +881,6 @@
   border-radius: var(--rookieui-radius-card);
   background: var(--rookieui-bg-panel);
   box-shadow: var(--rookieui-shadow-card);
-}
-
-#rookieui-extras-submit {
-  width: 100%;
-  height: 80px;
-  min-height: 80px;
-  max-height: 80px;
 }
 
 #rookieui-pane-extras .rookieui-shell__mini-actions,

@@ -195,6 +195,7 @@ export function createPromptWorkbenchShell({
     favoritesButton: null,
     settingsButton: null,
     settingsHoverBox: null,
+    settingsCaption: null,
     appendButton: null,
     keywordInput: null,
     languageSelector: null,
@@ -225,7 +226,12 @@ export function createPromptWorkbenchShell({
     box.className = "rookieui-shell__prompt-workbench-inline-settings-box";
     box.dataset.pwUi = "inline-settings-hoverbox";
     box.setAttribute("role", "dialog");
-    box.setAttribute("aria-label", t("preferences"));
+    // IMPORTANT: this line names the gear on hover. The gear itself keeps no title: the browser's tooltip would cover
+    // the box that opens under it.
+    const caption = appendTextElement(box, "span", "rookieui-shell__prompt-workbench-inline-settings-caption", t("preferences"));
+    caption.id = `${idPrefix}-inline-settings-caption`;
+    box.setAttribute("aria-labelledby", caption.id);
+    inlineToolbarNodes.settingsCaption = caption;
 
     const actionRow = document.createElement("div");
     actionRow.className = "rookieui-shell__prompt-workbench-inline-settings-row";
@@ -950,6 +956,7 @@ export function createPromptWorkbenchShell({
     if (inlineToolbarNodes.settingsButton) {
       applyIconButtonLabel(inlineToolbarNodes.settingsButton, INLINE_TOOLBAR_ICONS.settings, t("preferencesShort"));
       inlineToolbarNodes.settingsButton.removeAttribute("title");
+      setText(inlineToolbarNodes.settingsCaption, t("preferences"));
     }
     if (inlineToolbarNodes.appendButton) {
       applyIconButtonLabel(inlineToolbarNodes.appendButton, INLINE_TOOLBAR_ICONS.append, t("append"));

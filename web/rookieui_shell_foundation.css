@@ -424,12 +424,12 @@
 }
 
 .rookieui-shell__button--hero {
-  width: min(100%, var(--rookieui-generate-button-width));
-  /* IMPORTANT: host CSS must not re-expand hero buttons. The generation band sets its own height; this height is
-     for the Extras button. */
-  height: calc(var(--rookieui-prompt-primary-height) * var(--rookieui-generate-height-scale));
-  min-height: calc(var(--rookieui-prompt-primary-height) * var(--rookieui-generate-height-scale));
-  max-height: calc(var(--rookieui-prompt-primary-height) * var(--rookieui-generate-height-scale));
+  width: 100%;
+  /* IMPORTANT: one size for Generate on every page: as wide as its card, 80px high, whatever the height of the
+     prompt box. Keep max-height: host CSS must not re-expand hero buttons. */
+  height: 80px;
+  min-height: 80px;
+  max-height: 80px;
   border-color: color-mix(in srgb, var(--rookieui-accent-strong) 92%, transparent);
   background: var(--rookieui-face-primary);
   color: var(--rookieui-text-inverse);
