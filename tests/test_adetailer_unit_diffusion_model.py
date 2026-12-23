@@ -50,7 +50,9 @@ def _detail(*units: dict[str, object]) -> dict[str, object]:
 
 def _normalize(**extra: object):
     payload = {"profile": "z_image_turbo", "prompt": PROMPT, "seed": 1, **extra}
+    # ADetailer normalization reads the inventory itself, so it needs the same one.
     with mock.patch("rookieui.services.txt2img.discover_model_inventory", return_value=_inventory()), \
+            mock.patch("rookieui.services.adetailer.discover_model_inventory", return_value=_inventory()), \
             mock.patch("rookieui.services.controlnet.resolve_asset_path", return_value=Path(__file__)):
         return normalize_txt2img_request(payload)
 

@@ -51,9 +51,7 @@ EXPECTED = {
     "flux2_dev": ("", "flux2-vae.safetensors"),
     "ideogram4": ("qwen3vl-8B-synthetic_int8.safetensors", "flux2-vae.safetensors"),
     "krea2_turbo": ("qwen3vl_4b_fp8_scaled.safetensors", QWEN_VAE),
-    "klein_4b_distilled": ("qwen3_4b.safetensors", "flux2-vae.safetensors"),
     "klein_4b": ("qwen3_4b.safetensors", "flux2-vae.safetensors"),
-    "klein_9b_distilled": ("qwen_3_8b_fp8mixed.safetensors", "flux2-vae.safetensors"),
     "klein_9b": ("qwen_3_8b_fp8mixed.safetensors", "flux2-vae.safetensors"),
     # HiDream takes four encoders; with only one of them installed the single file is offered, as before.
     "hidream_i1_dev_fp8": ("t5xxl_fp8_e4m3fn.safetensors", "ae.safetensors"),
@@ -62,7 +60,6 @@ EXPECTED = {
     "longcat_image": (QWEN_VL, "ae.safetensors"),
     "qwen_image": (QWEN_VL, QWEN_VAE),
     "qwen_image_edit": (QWEN_VL, QWEN_VAE),
-    "qwen_image_edit_multi_lora": (QWEN_VL, QWEN_VAE),
     "qwen_image_edit_2511": (QWEN_VL, QWEN_VAE),
     "firered_image_edit": (QWEN_VL, QWEN_VAE),
     "firered_image_edit_lightning": (QWEN_VL, QWEN_VAE),
@@ -105,7 +102,7 @@ FLUX1_VAE_PROFILES = (
     "hidream_i1_dev_fp8", "hidream_i1_fast", "hidream_i1_full",
 )
 QWEN_VL_PROFILES = (
-    "qwen_image", "qwen_image_edit", "qwen_image_edit_multi_lora", "qwen_image_edit_2511", "firered_image_edit",
+    "qwen_image", "qwen_image_edit", "qwen_image_edit_2511", "firered_image_edit",
     "firered_image_edit_lightning", "longcat_image", "longcat_image_edit",
 )
 VAE_SPELLINGS = (
