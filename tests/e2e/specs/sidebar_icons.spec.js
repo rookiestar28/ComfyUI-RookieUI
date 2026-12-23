@@ -33,15 +33,17 @@ test("icons take the size of their place", async ({ page }) => {
   await expect(width("#rookieui-img2img-source-upload")).toHaveCSS("width", "14px");
 });
 
-test("the Workbench fold icon swaps and swaps back", async ({ page }) => {
+test("the Workbench toggle keeps the sliders icon, open or closed", async ({ page }) => {
   await openShell(page);
   const toggle = page.locator("#rookieui-txt2img-workbench-toggle");
   const icon = toggle.locator("[data-icon]");
 
   await expect(icon).toHaveAttribute("data-icon", "controls");
   await toggle.click();
-  await expect(icon).toHaveAttribute("data-icon", "chevron-up");
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(icon).toHaveAttribute("data-icon", "controls");
   await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await expect(icon).toHaveAttribute("data-icon", "controls");
   await expect(icon).toHaveCount(1);
 });

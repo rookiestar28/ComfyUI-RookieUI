@@ -43,7 +43,6 @@ const SHAPES = Object.freeze({
   "arrow-down": [path("M12 5v14M6 13l6 6 6-6")],
   "chevron-right": [path("m9 6 6 6-6 6")],
   "chevron-down": [path("m6 9 6 6 6-6")],
-  "chevron-up": [path("m6 15 6-6 6 6")],
   plus: [path("M12 5v14M5 12h14")],
   plug: [path("M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4")],
   keyboard: [rect(3, 6, 18, 12, 2), path("M7 10h.01M11 10h.01M15 10h.01M8 14h8")],

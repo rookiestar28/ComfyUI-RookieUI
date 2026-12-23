@@ -7,8 +7,8 @@
 .rookieui-shell__controlnet-tabs,
 .rookieui-shell__adetailer-tabs {
   gap: 24px;
-  /* With the 12px gap of the body: 16px under the rule. The 12px above puts the tab words 45px under the title. */
-  margin: 12px 0 4px;
+  /* The 12px gap of the body follows the rule. The 12px above puts the tab words 45px under the title. */
+  margin: 12px 0 0;
   padding-bottom: 0;
   border-bottom: 1px solid var(--rookieui-border);
 }
@@ -300,7 +300,8 @@
   box-shadow: inset 0 0 0 1px var(--rookieui-border);
 }
 
-.rookieui-shell__prompt-workbench-card-label { line-height: 16px; }
+.rookieui-shell__prompt-workbench-card-label { line-height: 14px; }
+.rookieui-shell__prompt-workbench-detail[id$="-upsample-detail"] { line-height: 14px; }
 
 .rookieui-shell__prompt-workbench-card-value {
   font-size: 12px;
@@ -483,10 +484,12 @@
   border-radius: var(--rookieui-radius-control);
 }
 
-.rookieui-shell__prompt-workbench-token-weight { display: inline-flex; align-items: center; gap: 2px; }
+.rookieui-shell__prompt-workbench-token-weight { display: inline-flex; align-items: center; gap: 6px; }
+.rookieui-shell__prompt-workbench-token-quick-actions > .rookieui-shell__switch { margin-left: 4px; }
 
 .rookieui-shell__prompt-workbench-token-weight-value {
-  min-width: 28px;
+  min-width: 26px;
+  line-height: 16px;
   color: var(--rookieui-text-secondary);
   font-family: var(--rookieui-font-mono);
   font-size: 12px;
@@ -498,7 +501,7 @@
   content: "";
   width: 1px;
   height: 20px;
-  margin: 0 4px;
+  margin: 0 4px 0 0;
   background: var(--rookieui-border);
 }
 
@@ -1110,6 +1113,7 @@
 #rookieui-queue-list .rookieui-shell__actions { flex: none; gap: 12px; }
 
 #rookieui-queue-list .rookieui-shell__actions > .rookieui-shell__button {
+  padding-inline: 11px; /* 12px on the boards, which draw no border */
   display: inline-flex;
   align-items: center;
   justify-content: center;

@@ -13,7 +13,7 @@ const SPEC_NAMES = [
   "queue", "info", "brush", "send", "image", "upscale", "controls", "history", "fullscreen", "fullscreen-exit",
   "dice", "lock", "dot", "folder", "trash", "reset", "undo", "redo", "upload", "bolt", "busy", "eraser", "marquee",
   "hand", "arrow-left", "arrow-right", "arrow-up", "arrow-down", "chevron-right", "chevron-down", "plus", "plug",
-  "keyboard", "globe-check", "ban", "copy", "bookmark", "chevron-up", "swap", "clock", "command", "info-circle",
+  "keyboard", "globe-check", "ban", "copy", "bookmark", "swap", "clock", "command", "info-circle",
   "gear", "palette", "tooltip", "globe", "external", "check", "star", "warning", "minus", "skip",
 ];
 

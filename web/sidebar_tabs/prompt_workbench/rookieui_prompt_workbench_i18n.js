@@ -794,7 +794,6 @@ export const INLINE_TOOLBAR_ICONS = Object.freeze({
   copy: "copy",
   delete: "trash",
   favorites: "bookmark",
-  fold: "chevron-up",
   format: "swap",
   history: "clock",
   hotkey: "command",

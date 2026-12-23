@@ -867,7 +867,7 @@ export function createPromptWorkbenchShell({
     shell.dataset.folded = String(!isOpen);
     body.hidden = !isOpen;
     if (normalizedFixedScope) {
-      applyIconButtonLabel(toggleButton, isOpen ? INLINE_TOOLBAR_ICONS.fold : INLINE_TOOLBAR_ICONS.open, isOpen ? t("foldTools") : t("openTools"));
+      applyIconButtonLabel(toggleButton, INLINE_TOOLBAR_ICONS.open, isOpen ? t("foldTools") : t("openTools"));
     } else {
       toggleButton.textContent = isOpen ? t("hideWorkbench") : t("openWorkbench");
     }

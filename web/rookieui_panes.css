@@ -1157,7 +1157,7 @@
 
 .rookieui-shell__prompt-workbench {
   display: grid;
-  gap: 10px;
+  gap: 12px;
   margin-top: 10px;
   padding: 12px;
   border: 1px solid var(--rookieui-border);
@@ -1501,7 +1501,7 @@
 
 .rookieui-shell__prompt-workbench-body {
   display: grid;
-  gap: 10px;
+  gap: 12px;
 }
 
 .rookieui-shell__prompt-workbench-card-body {
@@ -1628,7 +1628,7 @@
 
 .rookieui-shell__prompt-workbench-pane {
   display: grid;
-  gap: 10px;
+  gap: 12px;
 }
 
 .rookieui-shell__prompt-workbench-pane-header {

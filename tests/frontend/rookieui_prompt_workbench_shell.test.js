@@ -503,7 +503,7 @@ describe("prompt workbench shell", () => {
     await negativeShell.openWorkbench();
     await flushPromises();
 
-    expect(document.querySelector("#inline-negative-workbench-toggle [data-icon]")?.getAttribute("data-icon")).toBe("chevron-up");
+    expect(document.querySelector("#inline-negative-workbench-toggle [data-icon]")?.getAttribute("data-icon")).toBe("controls");
     expect(document.getElementById("inline-negative-workbench-toggle")?.getAttribute("title")).toBe("Fold tools");
     expect(document.querySelector("#inline-negative-workbench-inline-history [data-icon]")?.getAttribute("data-icon")).toBe("clock");
     expect(document.getElementById("inline-negative-workbench-inline-history")?.getAttribute("title")).toBe("History");

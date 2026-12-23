@@ -115,7 +115,7 @@
 .rookieui-shell__mini-action--tone-extras { color: var(--rookieui-tone-extras); }
 .rookieui-shell__mini-action--tone-neutral { color: var(--rookieui-tone-neutral); }
 :where(.rookieui-shell__preview-overlay-toolbar, .rookieui-shell__canvas-upload-toolbar,
-  .rookieui-shell__controlnet-preview-toolbar) .rookieui-shell__mini-action--tone-neutral { color: var(--rookieui-text-primary); }
+  .rookieui-shell__controlnet-preview-toolbar, .rookieui-shell__controlnet-caption) .rookieui-shell__mini-action--tone-neutral { color: var(--rookieui-text-primary); }
 
 .rookieui-shell__button--accent,
 .rookieui-shell__button--hero {
@@ -151,7 +151,8 @@
  * still win.
  */
 :where(.rookieui-shell__preview-overlay-toolbar, .rookieui-shell__canvas-upload-toolbar,
-  .rookieui-shell__controlnet-preview-toolbar, .rookieui-shell__mask-editor-actions) .rookieui-shell__mini-action--icon,
+  .rookieui-shell__controlnet-preview-toolbar, .rookieui-shell__controlnet-caption,
+  .rookieui-shell__mask-editor-actions) .rookieui-shell__mini-action--icon,
 :where(.rookieui-shell__controlnet-run-preprocessor, #rookieui-txt2img-apply-action-target,
   #rookieui-img2img-apply-action-target).rookieui-shell__mini-action--icon {
   border-radius: var(--rookieui-radius-control);
@@ -159,7 +160,7 @@
 }
 
 :where(.rookieui-shell__preview-overlay-toolbar, .rookieui-shell__canvas-upload-toolbar,
-  .rookieui-shell__controlnet-preview-toolbar) .rookieui-shell__mini-action--icon:focus-visible {
+  .rookieui-shell__controlnet-preview-toolbar, .rookieui-shell__controlnet-caption) .rookieui-shell__mini-action--icon:focus-visible {
   background: var(--rookieui-face-button);
 }
 
@@ -289,7 +290,9 @@ select.rookieui-shell__input {
 .rookieui-shell__checkbox[type="radio"] {
   appearance: none;
   position: relative;
-  border: 1.5px solid var(--rookieui-text-muted);
+  /* A shadow, because a 1.5px border is snapped to 1px on a 1x screen. */
+  border: 0;
+  box-shadow: inset 0 0 0 1.5px var(--rookieui-text-muted);
   background: var(--rookieui-bg-input);
   cursor: pointer;
 }
@@ -298,23 +301,20 @@ select.rookieui-shell__input {
   border-radius: var(--rookieui-radius-check);
 }
 
-/* A shadow, because a 1.5px border is snapped to 1px on a 1x screen. */
 .rookieui-shell__checkbox[type="radio"] {
-  border: 0;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 1.5px var(--rookieui-text-muted);
 }
 
 .rookieui-shell__checkbox[type="checkbox"]:not(.rookieui-shell__switch):checked {
-  border-color: var(--rookieui-accent);
   background: var(--rookieui-accent);
+  box-shadow: none;
 }
 
 .rookieui-shell__checkbox[type="checkbox"]:not(.rookieui-shell__switch):checked::after {
   content: "";
   position: absolute;
-  top: 2px;
-  left: 5px;
+  top: 3px;
+  left: 6px;
   width: 4px;
   height: 8px;
   border: solid var(--rookieui-check-ink);
@@ -418,6 +418,11 @@ select.rookieui-shell__input {
 .rookieui-shell__prompt-workbench-inline-tool .rookieui-shell__icon,
 .rookieui-shell__canvas-upload-toolbar .rookieui-shell__icon,
 .rookieui-shell__controlnet-preview-toolbar .rookieui-shell__icon,
+.rookieui-shell__controlnet-caption > .rookieui-shell__mini-action .rookieui-shell__icon,
+.rookieui-shell__prompt-workbench-toggle .rookieui-shell__icon,
+.rookieui-shell__prompt-workbench-token-quick-actions .rookieui-shell__icon,
+.rookieui-shell__pnginfo-copy .rookieui-shell__icon,
+[id$="-xyz-plot-preview-fullscreen"] .rookieui-shell__icon,
 .rookieui-shell__mask-editor-actions .rookieui-shell__icon {
   width: 14px;
   height: 14px;
