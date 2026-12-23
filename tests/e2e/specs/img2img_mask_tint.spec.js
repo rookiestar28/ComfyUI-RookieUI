@@ -94,12 +94,14 @@ test("the applied mask stays black and white under the tint", async ({ page }) =
   await openEditorWithPicture(page);
   await stroke(page, PAINTED[0]);
   await page.locator(`${EDITOR}-apply`).click();
-  await expect(page.locator("#rookieui-mask-data")).toHaveValue(/^data:image\/png;base64,/);
+  // The field that holds the applied mask is not in the page: it is read where it arrives, in the request.
+  await page.locator("#rookieui-img2img-submit").click();
+  await expect.poll(() => page.evaluate(() => window.__ROOKIEUI_E2E_REQUESTS__.img2img.length)).toBe(1);
 
   const mask = await page.evaluate(
     async ({ points }) => {
       const image = new Image();
-      image.src = document.querySelector("#rookieui-mask-data").value;
+      image.src = window.__ROOKIEUI_E2E_REQUESTS__.img2img[0].mask_data;
       await image.decode();
       const copy = document.createElement("canvas");
       copy.width = image.width;
