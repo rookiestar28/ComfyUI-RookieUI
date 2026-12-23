@@ -580,8 +580,10 @@ def normalize_txt2img_request(payload: dict[str, object]) -> NormalizedTxt2ImgRe
         if profile.id == "qwen_image" and _is_unresolved_inventory_selector(checkpoint_name):
             raise ValueError("qwen_image requires a legacy 2512 diffusion model; 2.1 assets are incompatible.")
     missing_template_lora_warning = ""
+    # A LoRA that is switched off has an empty name by rule (above), so the name alone does not say it is missing.
     if (
         primary_model_category == "diffusion_models"
+        and template_lora_enabled
         and profile_entry.template_lora_visible
         and profile_entry.official_template_lora_label
         and not template_lora_name
