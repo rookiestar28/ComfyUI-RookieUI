@@ -186,7 +186,7 @@ class MossEncoderIsolationTests(unittest.TestCase):
     def test_mixed_inventory_preserves_valid_older_encoders(self) -> None:
         pairs = {'qwen_image': 'qwen_2.5_vl_7b_fp8_scaled.safetensors',
                  'qwen_image_edit': 'qwen_2.5_vl_7b_fp8_scaled.safetensors',
-                 'krea2_turbo': 'qwen_3_4b.safetensors',
+                 'krea2_turbo': 'qwen3vl_4b_fp8_scaled.safetensors',
                  'klein_4b': 'qwen_3_4b.safetensors', 'z_image': 'qwen_3_4b.safetensors'}
         for profile, valid in pairs.items():
             with self.subTest(profile=profile):
