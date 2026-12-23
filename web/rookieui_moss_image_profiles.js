@@ -57,7 +57,8 @@ export const MOSS_IMAGE_FALLBACK_ENTRIES = Object.freeze([
     "negative_prompt_mode": "encoded",
     "default_moss_slg_enabled": true,
     "supported_adjuncts": [],
-    "controlnet_unit_limit": 0
+    "controlnet_unit_limit": 0,
+    "adetailer_checkpoint_category": ""
   },
   {
     "id": "moss_image_sft",
@@ -116,7 +117,8 @@ export const MOSS_IMAGE_FALLBACK_ENTRIES = Object.freeze([
     "negative_prompt_mode": "encoded",
     "default_moss_slg_enabled": false,
     "supported_adjuncts": [],
-    "controlnet_unit_limit": 0
+    "controlnet_unit_limit": 0,
+    "adetailer_checkpoint_category": ""
   }
 ]);
 export const MOSS_IMAGE_ASSET_ROLES = Object.freeze({
