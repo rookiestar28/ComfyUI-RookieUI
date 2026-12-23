@@ -210,7 +210,11 @@ class PromptDslTests(unittest.TestCase):
 
     def test_preprocess_prompt_bundle_finds_inline_lora_without_file_extension(self) -> None:
         inventory = ["detail_tweaker.safetensors", "detail_v1.5.safetensors", "Flux\\CinematicBoost.safetensors", "old.ckpt"]
+        # A short name that is the whole path of a top-level file takes that file, not its twin in a folder.
+        inventory += ["aura.safetensors", "Flux\\aura.safetensors"]
         for typed, expected in (
+            ("aura", "aura.safetensors"),
+            ("Flux/aura", "Flux\\aura.safetensors"),
             ("detail_tweaker", "detail_tweaker.safetensors"),
             ("Detail_Tweaker", "detail_tweaker.safetensors"),
             ("detail_v1.5", "detail_v1.5.safetensors"),

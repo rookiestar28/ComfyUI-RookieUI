@@ -723,7 +723,20 @@ class Txt2ImgTranslationTests(unittest.TestCase):
         self.assertEqual(normalized.lora_activations[0].strength_clip, 0.8)
 
     def test_translate_txt2img_request_loads_the_full_file_name_for_a_short_inline_lora(self) -> None:
-        normalized = normalize_txt2img_request({"prompt": "city skyline <lora:detail_tweaker:0.8>"})
+        # A short name resolves only against a host list; the fallback inventory of a test process holds no LoRA.
+        inventory = ModelInventorySnapshot(
+            source="host",
+            checkpoints=["SD15\\beautifulRealistic_v40.safetensors"],
+            loras=["detail_tweaker.safetensors"],
+            default_checkpoint="SD15\\beautifulRealistic_v40.safetensors",
+            default_vae="Automatic",
+            default_text_encoder="Automatic",
+        )
+        with mock.patch("rookieui.services.txt2img.discover_model_inventory", return_value=inventory):
+            try:
+                normalized = normalize_txt2img_request({"prompt": "city skyline <lora:detail_tweaker:0.8>"})
+            except ValueError as exc:
+                self.fail(str(exc))
 
         workflow = translate_txt2img_request(normalized).to_payload()["workflow"]
 
