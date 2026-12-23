@@ -38,6 +38,7 @@ from rookieui.services.coercion import (
 from rookieui.services.profile_features import ensure_request_supported
 from rookieui.services.model_inventory import (
     discover_model_inventory,
+    missing_selector_message,
     resolve_aux_text_encoder_selector_context,
     resolve_primary_model_selector_context,
     resolve_template_lora_selector_context,
@@ -606,13 +607,9 @@ def normalize_img2img_request(payload: dict[str, object]) -> NormalizedImg2ImgRe
         )
         # CRITICAL: diffusion families do not support global text encoder/VAE defaults; unresolved/Automatic selectors must fail fast instead of producing mismatched decode artifacts.
         if _is_unresolved_inventory_selector(text_encoder_name):
-            raise ValueError(
-                f"text_encoder_name requires a family-specific host selector for profile '{profile.id}'."
-            )
+            raise ValueError(missing_selector_message("text_encoder_name", profile.id))
         if _is_unresolved_inventory_selector(vae_name):
-            raise ValueError(
-                f"vae_name requires a family-specific host selector for profile '{profile.id}'."
-            )
+            raise ValueError(missing_selector_message("vae_name", profile.id))
         if profile.id in {"ernie_image", "ernie_image_turbo"} and not aux_text_encoder_name:
             raise ValueError(
                 f"aux_text_encoder_name requires a family-specific host selector for profile '{profile.id}'."

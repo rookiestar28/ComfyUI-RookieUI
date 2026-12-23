@@ -570,6 +570,16 @@ def _generation_text_encoder_selectors(inventory: ModelInventorySnapshot) -> lis
             and qwen_image_21_asset_role(value) != "prompt_enhancers"]
 
 
+def missing_selector_message(field_name: str, profile_id: str) -> str:
+    """Why a diffusion profile cannot run without this file, naming one to install: the field may be hidden."""
+    official = {
+        "text_encoder_name": _PROFILE_OFFICIAL_TEXT_ENCODER_NAMES,
+        "vae_name": _PROFILE_OFFICIAL_VAE_NAMES,
+    }[field_name].get(profile_id, ())
+    message = f"{field_name} requires a family-specific host selector for profile '{profile_id}'."
+    return f"{message} Install '{official[0]}' or another file of the same model." if official else message
+
+
 def resolve_text_encoder_selector_context(
     profile_id: str,
     inventory: ModelInventorySnapshot,
