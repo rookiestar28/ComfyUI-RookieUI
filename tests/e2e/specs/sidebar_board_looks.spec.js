@@ -1,4 +1,4 @@
-// Looks that only a browser can show: plate heights, select faces, the ink on the mask canvas and slider fills.
+// Looks that only a browser can show: plate heights, select faces, the ink on the mask well and slider fills.
 import { expect, test } from "@playwright/test";
 
 async function openShell(page, theme = "light") {
@@ -35,23 +35,44 @@ test("workbench: a summary plate is 48px with one line, and its selects wear the
   await expect(provider).toHaveCSS("background-image", expected);
 });
 
-test("the placeholder on the black mask canvas has the same ink in both themes", async ({ page }) => {
-  const seen = [];
+test("the placeholder on the mask canvas reads on the field well in both themes", async ({ page }) => {
+  const grounds = [];
   for (const theme of ["light", "dark"]) {
     await openShell(page, theme);
-    const themed = await page
-      .locator(".rookieui-shell")
-      .first()
-      .evaluate((node) => getComputedStyle(node).getPropertyValue("--rookieui-text-muted").trim());
-    const ink = await page
-      .locator(".rookieui-shell__mask-editor-placeholder")
-      .first()
-      .evaluate((node) => getComputedStyle(node).color);
-    seen.push({ themed, ink });
+    await page.locator("#rookieui-tab-img2img").click();
+    await page.locator("#rookieui-img2img-generation-mode-inpaint").click();
+    const placeholder = page.locator("#rookieui-img2img-mask-editor .rookieui-shell__mask-editor-placeholder");
+    await placeholder.scrollIntoViewIfNeeded();
+    await expect(placeholder).toBeVisible();
+    const ink = await placeholder.evaluate((node) => getComputedStyle(node).color);
+    // The placeholder fills the well and its words stand in the middle, so this pixel is beside them.
+    const shot = (await placeholder.screenshot()).toString("base64");
+    const ground = await page.evaluate(async (data) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${data}`;
+      await image.decode();
+      const copy = document.createElement("canvas");
+      copy.width = image.width;
+      copy.height = image.height;
+      const context = copy.getContext("2d");
+      context.drawImage(image, 0, 0);
+      return Array.from(context.getImageData(Math.floor(image.width * 0.15), Math.floor(image.height / 2), 1, 1).data.slice(0, 3));
+    }, shot);
+    const luminance = (rgb) => {
+      const [r, g, b] = rgb.map((value) => {
+        const part = value / 255;
+        return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const [low, high] = [luminance(ink.match(/\d+/g).slice(0, 3).map(Number)), luminance(ground)].sort((a, b) => a - b);
+    expect((high + 0.05) / (low + 0.05), `${theme}: ${ink} on ${ground}`).toBeGreaterThanOrEqual(4.5);
+    // The field, not the black of an unpainted mask.
+    expect(Math.min(...ground), `${theme}: ${ground}`).toBeGreaterThan(15);
+    grounds.push(ground);
   }
   // Without this, a theme that did not switch would pass.
-  expect(seen[0].themed).not.toBe(seen[1].themed);
-  expect(seen[0].ink).toBe(seen[1].ink);
+  expect(grounds[0]).not.toEqual(grounds[1]);
 });
 
 test("a brush slider's fill follows its value, also a value set by code", async ({ page }) => {

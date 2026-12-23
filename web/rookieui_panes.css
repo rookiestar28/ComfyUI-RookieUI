@@ -740,8 +740,7 @@
   inset: 0;
   display: grid;
   place-items: center;
-  /* The mask canvas is black in both themes, so the ink does not follow the theme. */
-  color: var(--rookieui-canvas-ink);
+  color: var(--rookieui-text-muted);
   font-size: 13px;
   pointer-events: none;
 }
