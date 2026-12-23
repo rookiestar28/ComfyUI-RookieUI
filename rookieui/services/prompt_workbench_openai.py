@@ -17,7 +17,7 @@ from urllib import request
 DEFAULT_OPENAI_BASE_URL = "https://api.openai.com/v1"
 DEFAULT_MYMEMORY_BASE_URL = "https://api.mymemory.translated.net/get"
 # The general OPENAI_API_KEY is not read: another program may have set it.
-OPENAI_API_KEY_ENV = "ROOKIEUI_OPENAI_API_KEY"
+OPENAI_API_KEY_ENV = "ROOKIEUI_OPENAI_API_KEY"  # pragma: allowlist secret
 _PROVIDER_BASE_URLS = frozenset({DEFAULT_OPENAI_BASE_URL, DEFAULT_MYMEMORY_BASE_URL})
 MAX_PROVIDER_REQUEST_BYTES = 256 * 1024
 MAX_PROVIDER_RESPONSE_BYTES = 1024 * 1024
