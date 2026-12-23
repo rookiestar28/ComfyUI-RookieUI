@@ -211,6 +211,12 @@
   transform: none;
 }
 
+/* The tabs have no other disabled rule; an image-edit profile switches generation mode keys off. */
+.rookieui-shell .rookieui-shell__subtab:disabled {
+  color: var(--rookieui-text-disabled);
+  cursor: not-allowed;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rookieui-shell__button:active,
   .rookieui-shell__mini-action:active {

@@ -600,7 +600,8 @@
   border-radius: var(--rookieui-radius-control);
 }
 
-#rookieui-img2img-source-remove { color: var(--rookieui-tone-danger); }
+/* IMPORTANT: not for a disabled key, or this id rule would outweigh the disabled ink. */
+#rookieui-img2img-source-remove:not(:disabled) { color: var(--rookieui-tone-danger); }
 
 /*
  * The brush sliders stand under the source picture while the brush is on.

@@ -853,6 +853,8 @@ export function buildImg2ImgPane(parent, bootstrapState, formRegistry, context) 
   );
   syncFamilyAwareAdvancedParameterFields(profileLookup, elements.profileState.value, advancedParameterControls);
   const inpaintModeControls = [
+    elements.growMaskBy,
+    elements.growMaskBySlider,
     elements.maskBlur,
     elements.maskBlurSlider,
     elements.inpaintMaskMode,

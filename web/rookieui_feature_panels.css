@@ -82,6 +82,10 @@
  */
 .rookieui-shell__controlnet-caption [data-canvas-action="remove"] {
   margin-left: 6px;
+}
+
+/* IMPORTANT: not for a disabled key, or this rule would outweigh the disabled ink. */
+.rookieui-shell__controlnet-caption [data-canvas-action="remove"]:not(:disabled) {
   color: var(--rookieui-tone-danger);
 }
 
