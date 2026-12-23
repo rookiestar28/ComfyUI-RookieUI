@@ -72,6 +72,14 @@ export function stripUnsupportedFeatures(payload) {
   } else if (unitLimit) {
     next.controlnet_units = (next.controlnet_units ?? []).filter((unit) => unit.enabled !== false).slice(0, unitLimit);
   }
+  // IMPORTANT: a hidden control keeps its value. A model that shows no Template LoRA takes none, and a switch
+  // left on by the model before would be refused.
+  const shown = findProfile(payload.profile);
+  if (shown && !shown.template_lora_visible) {
+    if ("template_lora_name" in next) next.template_lora_name = "";
+    if ("template_lora_enabled" in next) next.template_lora_enabled = false;
+    if ("template_lora_trigger_word" in next) next.template_lora_trigger_word = "";
+  }
   if (!modelFolder && next.adetailer?.units?.some?.((unit) => unit.use_checkpoint)) {
     next.adetailer = {
       ...next.adetailer,
