@@ -1731,7 +1731,7 @@ _ALL_MANIFEST_ENTRIES: tuple[FamilyTemplateManifestEntry, ...] = (
         official_vae_names=("ae.safetensors", "ae.sft"),
         text_encoder_priority_hints=(("qwen_3_4b",), ("qwen3_4b",), ("z_image",), ("z-image",), ("lumina",)),
         vae_hints=("z-image", "z_image"),
-        vae_priority_hints=(("ae",), ("z-image",), ("z_image",), ("flux", "vae")),
+        vae_priority_hints=(("ae",), ("z-image",), ("z_image",), ("lumina",), ("flux", "vae")),
         vae_deny_hints=("qwen", "flux2"),
     ),
     _template_entry(
@@ -1764,7 +1764,7 @@ _ALL_MANIFEST_ENTRIES: tuple[FamilyTemplateManifestEntry, ...] = (
         official_vae_names=("ae.safetensors", "ae.sft"),
         text_encoder_priority_hints=(("qwen_3_4b",), ("qwen3_4b",), ("z_image", "turbo"), ("z-image", "turbo"), ("lumina",)),
         vae_hints=("z-image", "z_image"),
-        vae_priority_hints=(("ae",), ("z-image", "turbo"), ("z_image", "turbo"), ("z-image",), ("z_image",), ("flux", "vae")),
+        vae_priority_hints=(("ae",), ("z-image", "turbo"), ("z_image", "turbo"), ("z-image",), ("z_image",), ("lumina",), ("flux", "vae")),
         vae_deny_hints=("qwen", "flux2"),
     ),
 )
