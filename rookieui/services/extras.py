@@ -13,6 +13,7 @@ from rookieui.security.asset_guard import validate_asset_identifier
 from rookieui.security.request_guard import normalize_option_label, resolve_inventory_selector
 from rookieui.services.asset_store import (
     build_data_url_from_path,
+    mirror_output_asset_to_host_output,
     resolve_asset_path,
     save_output_image,
     store_uploaded_image,
@@ -325,6 +326,7 @@ def execute_extras_request(
     face_restoration_backend: Any | None = None,
 ) -> ExtrasExecutionResult:
     output_assets: list[str] = []
+    host_output_filenames: list[str] = []
     preview_asset = ""
     preview_data_url = ""
     warnings = list(request.warnings)
@@ -367,6 +369,16 @@ def execute_extras_request(
             metadata=metadata,
         )
         output_assets.append(saved.handle)
+        # IMPORTANT: the runtime copy is removed after a day; only the copy in the host's output folder is the user's to
+        # keep. A failed copy must not cost the result.
+        try:
+            host_output_filenames.append(mirror_output_asset_to_host_output(saved.path, filename=saved.handle))
+        except Exception as exc:
+            # An OSError text holds the full path, which differs for every file of a batch.
+            detail = getattr(exc, "strerror", None) or exc
+            warning = f"Extras results could not be saved to the ComfyUI output folder: {detail}"
+            if warning not in warnings:
+                warnings.append(warning)
         if not preview_asset:
             preview_asset = saved.handle
             preview_data_url = build_data_url_from_path(saved.path)
@@ -379,4 +391,5 @@ def execute_extras_request(
         preview_data_url=preview_data_url,
         warnings=warnings,
         diagnostics=diagnostics,
+        host_output_filenames=host_output_filenames,
     )

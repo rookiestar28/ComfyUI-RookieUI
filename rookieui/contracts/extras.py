@@ -72,6 +72,7 @@ class ExtrasExecutionResult:
     preview_data_url: str
     warnings: list[str] = field(default_factory=list)
     diagnostics: list[dict[str, Any]] = field(default_factory=list)
+    host_output_filenames: list[str] = field(default_factory=list)
 
     def to_payload(self) -> dict[str, Any]:
         return asdict(self)

@@ -112,6 +112,59 @@ class ExtrasTests(unittest.TestCase):
         self.assertTrue(result["preview_asset"].startswith("rookieui_extras_"))
         self.assertTrue(result["preview_data_url"].startswith("data:image/png;base64,"))
 
+    def _host_output(self) -> Path:
+        host_output = Path(self.runtime_dir.name) / "host-output"
+        folder_paths = mock.Mock()
+        folder_paths.get_output_directory.return_value = str(host_output)
+        patcher = mock.patch.object(asset_store, "_load_folder_paths_module", return_value=folder_paths)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        return host_output
+
+    def test_execute_extras_request_saves_every_result_in_the_host_output_folder(self) -> None:
+        host_output = self._host_output()
+        for payload in (
+            {"mode": "single_image", "image_data": self._build_image_data_url()},
+            {
+                "mode": "batch_process",
+                "batch_images": [self._build_image_data_url("red"), self._build_image_data_url("blue")],
+            },
+        ):
+            with self.subTest(mode=payload["mode"]):
+                result = execute_extras_request(normalize_extras_request(payload)).to_payload()
+
+                self.assertEqual(result.get("host_output_filenames"), result["output_assets"])
+                for handle in result["output_assets"]:
+                    self.assertEqual((host_output / handle).read_bytes(), (self.output_root / handle).read_bytes())
+                self.assertFalse(any("output folder" in warning for warning in result["warnings"]))
+
+    def test_execute_extras_request_reports_a_failed_host_copy_once_and_keeps_the_results(self) -> None:
+        # Each error text holds its own file name; the user still reads one line for the batch.
+        host_output = self._host_output()
+        host_output.mkdir()
+        normalized = normalize_extras_request(
+            {
+                "mode": "batch_process",
+                "batch_images": [self._build_image_data_url("red"), self._build_image_data_url("blue")],
+            }
+        )
+        write_bytes = Path.write_bytes
+
+        def _refuse_host_output(path: Path, data: bytes) -> int:
+            if path.parent == host_output.resolve():
+                raise PermissionError(13, "Permission denied", str(path))
+            return write_bytes(path, data)
+
+        with mock.patch.object(Path, "write_bytes", _refuse_host_output):
+            result = execute_extras_request(normalized).to_payload()
+
+        self.assertEqual(len(result["output_assets"]), 2)
+        self.assertEqual(result.get("host_output_filenames"), [])
+        self.assertEqual(
+            [warning for warning in result["warnings"] if "output folder" in warning],
+            ["Extras results could not be saved to the ComfyUI output folder: Permission denied"],
+        )
+
     def test_execute_extras_request_invokes_selected_upscaler_backend(self) -> None:
         backend = _FakeUpscalerBackend()
         normalized = normalize_extras_request(
