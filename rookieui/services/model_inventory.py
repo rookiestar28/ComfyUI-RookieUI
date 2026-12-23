@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 import ntpath
 import os
+import re
 import sys
 import threading
 import time
@@ -363,12 +364,27 @@ def _canonicalize_profile_id(profile_id: str) -> str:
         return normalized_profile_id
 
 
-def _find_selector_by_hints(selectors: list[str], hints: tuple[str, ...]) -> str:
+def _holds_file_word(folded_name: str, hint: str) -> bool:
+    """Whether an encoder or VAE file name holds a hint, however either of the two spells its separators."""
+    if hint == "ae":  # The Flux.1 VAE's own name, a whole word only: these two letters are inside every "vae".
+        return "ae" in re.split(r"[-_. /]+", folded_name)
+    letters = re.sub(r"[-_. ]+", "", hint.lower())
+    pattern = r"[-_. ]*".join(re.escape(letter) for letter in letters)
+    if re.search(r"\d+b$", letters):
+        pattern += r"(?![a-z0-9])"  # A size such as 4b ends a word: "int8_bf16" is not an 8b model.
+    return re.search(pattern, folded_name) is not None
+
+
+def _holds_hint(folded_name: str, hint: str, file_words: bool) -> bool:
+    return _holds_file_word(folded_name, hint) if file_words else hint in folded_name
+
+
+def _find_selector_by_hints(selectors: list[str], hints: tuple[str, ...], *, file_words: bool = False) -> str:
     if not hints:
         return ""
     for selector in selectors:
         folded_selector = _normalize_selector_token(selector)
-        if any(hint in folded_selector for hint in hints):
+        if any(_holds_hint(folded_selector, hint, file_words) for hint in hints):
             return selector
     return ""
 
@@ -376,6 +392,8 @@ def _find_selector_by_hints(selectors: list[str], hints: tuple[str, ...]) -> str
 def _find_selector_by_priority(
     selectors: list[str],
     priority_hints: tuple[tuple[str, ...], ...],
+    *,
+    file_words: bool = False,
 ) -> str:
     if not priority_hints:
         return ""
@@ -390,7 +408,7 @@ def _find_selector_by_priority(
         if not normalized_hints:
             continue
         for folded_selector, original_selector in normalized_candidates:
-            if all(hint in folded_selector for hint in normalized_hints):
+            if all(_holds_hint(folded_selector, hint, file_words) for hint in normalized_hints):
                 return original_selector
     return ""
 
@@ -398,13 +416,15 @@ def _find_selector_by_priority(
 def _filter_selectors_by_deny_hints(
     selectors: list[str],
     deny_hints: tuple[str, ...],
+    *,
+    file_words: bool = False,
 ) -> list[str]:
     if not selectors or not deny_hints:
         return list(selectors)
     filtered = [
         selector
         for selector in selectors
-        if all(deny_hint not in _normalize_selector_token(selector) for deny_hint in deny_hints)
+        if not any(_holds_hint(_normalize_selector_token(selector), hint, file_words) for hint in deny_hints)
     ]
     return filtered
 
@@ -415,6 +435,11 @@ def _filter_explicit_diffusion_selectors(selectors: list[str]) -> list[str]:
         for selector in selectors
         if _normalize_selector_token(selector) not in {"automatic", "__host_default__"}
     ]
+
+
+def _without_umt5(selectors: list[str]) -> list[str]:
+    # UMT5 is the video models' encoder. No profile here takes it, and a T5 hint would read it as T5.
+    return [selector for selector in selectors if "umt5" not in _normalize_selector_token(selector)]
 
 
 def _filter_qwen21_generation_selectors(profile_id: str, selectors: list[str], role: str) -> list[str]:
@@ -472,7 +497,7 @@ def _resolve_profile_text_encoder_default(
 
     normalized_profile_id = _canonicalize_profile_id(profile_id)
     candidate_selectors = _filter_qwen21_generation_selectors(
-        normalized_profile_id, _filter_explicit_diffusion_selectors(selectors), "text_encoders"
+        normalized_profile_id, _without_umt5(_filter_explicit_diffusion_selectors(selectors)), "text_encoders"
     )
     if not candidate_selectors:
         return ""
@@ -485,11 +510,12 @@ def _resolve_profile_text_encoder_default(
     matched_by_priority = _find_selector_by_priority(
         candidate_selectors,
         _PROFILE_TEXT_ENCODER_PRIORITY_HINTS.get(normalized_profile_id, ()),
+        file_words=True,
     )
     if matched_by_priority:
         return matched_by_priority
     profile_hints = _PROFILE_TEXT_ENCODER_HINTS.get(normalized_profile_id, ())
-    matched_by_hint = _find_selector_by_hints(candidate_selectors, profile_hints)
+    matched_by_hint = _find_selector_by_hints(candidate_selectors, profile_hints, file_words=True)
     if matched_by_hint:
         return matched_by_hint
     return ""
@@ -503,7 +529,7 @@ def _find_text_encoder_sequence(
     if not sequence_hint_groups:
         return []
 
-    candidate_selectors = _filter_explicit_diffusion_selectors(selectors)
+    candidate_selectors = _without_umt5(_filter_explicit_diffusion_selectors(selectors))
     if not candidate_selectors:
         return []
     # Official files first, so each slot takes one of them when it is installed.
@@ -523,7 +549,7 @@ def _find_text_encoder_sequence(
             for folded_selector, original_selector in normalized_candidates:
                 if original_selector in used_selectors:
                     continue
-                if all(hint in folded_selector for hint in normalized_hints):
+                if all(_holds_file_word(folded_selector, hint) for hint in normalized_hints):
                     matched_selector = original_selector
                     break
             if not matched_selector:
@@ -618,16 +644,18 @@ def _resolve_profile_vae_default(
     candidate_selectors = _filter_selectors_by_deny_hints(
         candidate_selectors,
         _PROFILE_VAE_DENY_HINTS.get(normalized_profile_id, ()),
+        file_words=True,
     )
     prioritized = _find_selector_by_priority(
         candidate_selectors,
         _PROFILE_VAE_PRIORITY_HINTS.get(normalized_profile_id, ()),
+        file_words=True,
     )
     if prioritized:
         return prioritized
 
     hints = _PROFILE_VAE_HINTS.get(normalized_profile_id, ())
-    matched = _find_selector_by_hints(candidate_selectors, hints)
+    matched = _find_selector_by_hints(candidate_selectors, hints, file_words=True)
     if matched:
         return matched
 
