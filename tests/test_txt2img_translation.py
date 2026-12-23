@@ -105,8 +105,12 @@ def _unit_lora_inventory(**extra: object) -> ModelInventorySnapshot:
 
 @contextlib.contextmanager
 def _unit_lora_host(inventory: ModelInventorySnapshot) -> Iterator[None]:
-    """One host list for the request, the ADetailer normalizer and the ADetailer builder."""
+    """One host list for the request, the ADetailer normalizer and the ADetailer builder.
+
+    A ControlNet unit's picture need not exist.
+    """
     with contextlib.ExitStack() as patches:
+        patches.enter_context(mock.patch("rookieui.services.controlnet.resolve_asset_path", return_value=Path(__file__)))
         for module in ("txt2img", "adetailer", "workflow_builders.adetailer"):
             patches.enter_context(
                 mock.patch(f"rookieui.services.{module}.discover_model_inventory", return_value=inventory)
