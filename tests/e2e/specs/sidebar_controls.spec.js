@@ -240,6 +240,103 @@ for (const { theme, ink, off, value, chevron } of DISABLED_FIELDS) {
   });
 }
 
+// The disabled controls on screen, and those of them that are not drawn in the disabled ink.
+const inksOfDisabled = (page, ink) =>
+  page.evaluate((off) => {
+    const fields = "button, select, textarea, input:not([type=checkbox], [type=radio], [type=file])";
+    const checked = [];
+    const wrong = [];
+    for (const node of document.querySelectorAll(".rookieui-shell :disabled")) {
+      if (!node.matches(fields) || node.closest(".is-unsupported, .is-greyed")) continue;
+      if (!node.getClientRects().length || getComputedStyle(node).visibility === "hidden") continue;
+      const name = node.id || node.getAttribute("aria-label") || node.textContent.trim();
+      checked.push(name);
+      if (node.type === "range") {
+        const fill = getComputedStyle(node).backgroundImage;
+        if (fill !== "none" && !fill.includes(off)) wrong.push(`${name}: ${fill}`);
+        continue;
+      }
+      // A button shows its state on its words and its icon.
+      const parts = node.tagName === "BUTTON" ? [node, ...node.querySelectorAll("*")] : [node];
+      const inks = [...new Set(parts.map((part) => getComputedStyle(part).color))];
+      if (inks.join() !== off) wrong.push(`${name}: ${inks.join(" | ")}`);
+    }
+    return { checked, wrong };
+  }, ink);
+
+for (const { theme, off } of DISABLED_FIELDS) {
+  test(`whatever is switched off reads as off in the ${theme} theme`, async ({ page }) => {
+    await openShell(page, theme);
+    const soft = expect.configure({ soft: true });
+    const seen = new Set();
+    const check = (view) =>
+      soft
+        .poll(async () => {
+          const { checked, wrong } = await inksOfDisabled(page, off);
+          checked.forEach((name) => seen.add(name));
+          return wrong;
+        }, { message: view })
+        .toEqual([]);
+
+    for (const tab of ["txt2img", "img2img", "extras", "pnginfo", "queue"]) {
+      await page.locator(`#rookieui-tab-${tab}`).click();
+      await page.locator(".rookieui-shell details").evaluateAll((nodes) => nodes.forEach((node) => {
+        node.open = true;
+      }));
+      const workbench = page.locator(`#rookieui-${tab}-workbench-toggle`);
+      if (await workbench.isVisible()) await workbench.click();
+      await check(tab);
+      const units = page.locator(
+        ".rookieui-shell__controlnet-tabs > .rookieui-shell__subtab:visible, "
+          + ".rookieui-shell__adetailer-tabs > .rookieui-shell__subtab:visible",
+      );
+      for (let index = 0; index < (await units.count()); index += 1) {
+        await units.nth(index).click();
+        await check(`${tab}, unit tab ${index}`);
+      }
+    }
+
+    // An image-edit profile switches the other generation modes off.
+    await page.locator("#rookieui-tab-img2img").click();
+    await page.locator("#rookieui-img2img-preset").selectOption("qwen_image_edit");
+    await expect(page.locator("#rookieui-img2img-generation-mode-inpaint")).toBeDisabled();
+    await check("img2img with an image-edit profile");
+
+    // The sweep means nothing unless it met the controls it was written for.
+    expect([...seen]).toEqual(expect.arrayContaining([
+      "rookieui-img2img-source-remove",
+      "rookieui-txt2img-controlnet-preview-remove-action-0",
+      "rookieui-img2img-mask-mode",
+      "rookieui-img2img-generation-mode-inpaint",
+    ]));
+  });
+}
+
+// Only the inpaint graphs read Grow Mask, so it is off in the other modes. What is sent does not change with that.
+test("Grow Mask is off outside inpainting and is still sent", async ({ page }) => {
+  await openShell(page);
+  await page.locator("#rookieui-tab-img2img").click();
+  const number = page.locator("#rookieui-grow-mask-by");
+  const slider = page.locator("#rookieui-grow-mask-by-slider");
+  const modes = { img2img: false, sketch: false, batch: false, inpaint: true, inpaint_sketch: true, inpaint_upload: true };
+  for (const [mode, on] of Object.entries(modes)) {
+    await page.locator(`#rookieui-img2img-generation-mode-${mode}`).click();
+    await expect(number, mode).toBeEnabled({ enabled: on });
+    await expect(slider, mode).toBeEnabled({ enabled: on });
+  }
+
+  await number.fill("9");
+  await page.locator("#rookieui-img2img-generation-mode-img2img").click();
+  await expect(number).toBeDisabled();
+  await page.locator("#rookieui-image-asset").fill("e2e-source-image");
+  await page.locator("#rookieui-img2img-form").evaluate((form) => {
+    form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+  });
+  await expect
+    .poll(() => page.evaluate(() => window.__ROOKIEUI_E2E_REQUESTS__.img2img.map((entry) => entry.grow_mask_by)))
+    .toEqual([9]);
+});
+
 test("a field in a greyed section is not faded twice", async ({ page }) => {
   await openShell(page);
   await page.locator("#rookieui-preset").selectOption("flux");
