@@ -99,6 +99,8 @@
   /* Every select: a 14px chevron in the muted ink, 9px from the right edge. */
   --rookieui-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23555962' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --rookieui-chevron-layer: var(--rookieui-chevron) right 8px center / 14px 14px no-repeat;
+  /* The same chevron in the disabled ink. */
+  --rookieui-chevron-disabled: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a0a3ab' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --rookieui-face-tile: linear-gradient(180deg, #ffffff, #eceef2);
   --rookieui-face-key-track: #d9dbe1;
   --rookieui-face-key: linear-gradient(180deg, #eceef2, #e1e3e9);
@@ -196,6 +198,7 @@
   --rookieui-face-select: linear-gradient(180deg, #34363c, #2c2d32);
   --rookieui-face-select-hover: linear-gradient(180deg, #3d3f46, #34363c);
   --rookieui-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239a9ea9' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --rookieui-chevron-disabled: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236f737d' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --rookieui-face-tile: linear-gradient(180deg, #393b42, #2a2b30);
   --rookieui-face-key-track: #0c0d0f;
   --rookieui-face-key: linear-gradient(180deg, #26272b, #1e1f22);

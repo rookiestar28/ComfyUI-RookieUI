@@ -254,6 +254,39 @@ select.rookieui-shell__input {
   }
 }
 
+/*
+ * Disabled fields. A theme draws them like enabled ones, so it is drawn here; the label keeps its colour.
+ * IMPORTANT: a greyed section or field is already at half opacity and keeps the enabled look, or it fades twice.
+ */
+.rookieui-shell :is(select, input.rookieui-shell__input):disabled:not(:is(.is-unsupported, .is-greyed) *) {
+  background: var(--rookieui-face-button-disabled);
+  color: var(--rookieui-text-disabled);
+  cursor: not-allowed;
+}
+
+.rookieui-shell select:disabled:not(:is(.is-unsupported, .is-greyed) *) {
+  box-shadow: 0 0 0 1px var(--rookieui-border);
+}
+
+/* IMPORTANT: --rookieui-chevron-layer is resolved on the shell, so the disabled chevron is written out here. */
+.rookieui-shell select:not([multiple], [size]):disabled:not(:is(.is-unsupported, .is-greyed) *) {
+  background: var(--rookieui-chevron-disabled) right 8px center / 14px 14px no-repeat, var(--rookieui-face-button-disabled);
+}
+
+/* A disabled slider keeps its position: a neutral fill instead of the blue, and a dimmed thumb. */
+.rookieui-shell__slider:disabled:not(:is(.is-unsupported, .is-greyed) *) {
+  --rookieui-value: var(--rookieui-text-disabled);
+  cursor: not-allowed;
+}
+
+.rookieui-shell__slider:disabled:not(:is(.is-unsupported, .is-greyed) *)::-webkit-slider-thumb {
+  opacity: 0.5;
+}
+
+.rookieui-shell__slider:disabled:not(:is(.is-unsupported, .is-greyed) *)::-moz-range-thumb {
+  opacity: 0.5;
+}
+
 .rookieui-shell__action-target {
   border-radius: var(--rookieui-radius-control);
 }
