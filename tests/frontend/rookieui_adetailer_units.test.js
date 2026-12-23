@@ -39,7 +39,7 @@ describe("createADetailerEditor", () => {
       expect(host.querySelector(`#${PREFIX}-${id}-0`)).toBeNull();
     }
     expect(host.textContent).not.toContain("Restore faces after ADetailer");
-    expect(host.textContent).not.toContain("noise multiplier for img2img");
+    expect(host.textContent).not.toMatch(/noise multiplier for img2img/i);
   });
 
   test.each([
