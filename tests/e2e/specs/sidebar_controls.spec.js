@@ -206,3 +206,46 @@ test("forced colours give the check, radio and switch inputs back to the browser
   await page.emulateMedia({ forcedColors: "active" });
   expect(await appearances()).toEqual(["auto", "auto", "auto"]);
 });
+
+// Outside inpainting Img2Img switches its mask fields off. They must not look like the fields that still work.
+const DISABLED_FIELDS = [
+  { theme: "dark", ink: "rgb(245, 245, 247)", off: "rgb(111, 115, 125)", value: "rgb(95, 151, 255)", chevron: "%236f737d" },
+  { theme: "light", ink: "rgb(29, 29, 31)", off: "rgb(160, 163, 171)", value: "rgb(78, 134, 235)", chevron: "%23a0a3ab" },
+];
+
+for (const { theme, ink, off, value, chevron } of DISABLED_FIELDS) {
+  test(`a disabled field looks disabled in the ${theme} theme`, async ({ page }) => {
+    await openShell(page, theme);
+    await page.locator("#rookieui-tab-img2img").click();
+    const select = page.locator("#rookieui-img2img-mask-mode");
+    const number = page.locator("#rookieui-mask-blur");
+    const slider = page.locator("#rookieui-mask-blur-slider");
+
+    await expect(select).toBeDisabled();
+    await expect(select).toHaveCSS("color", off);
+    await expect(select).toHaveCSS("cursor", "not-allowed");
+    expect(await computed(select, "backgroundImage")).toContain(chevron);
+    await expect(number).toBeDisabled();
+    await expect(number).toHaveCSS("color", off);
+    await expect(slider).toBeDisabled();
+    expect(await computed(slider, "backgroundImage")).toContain(off);
+    expect(await computed(slider, "backgroundImage")).not.toContain(value);
+
+    await page.locator("#rookieui-img2img-generation-mode-inpaint").click();
+    await expect(select).toBeEnabled();
+    await expect(select).toHaveCSS("color", ink);
+    expect(await computed(select, "backgroundImage")).not.toContain(chevron);
+    await expect(number).toHaveCSS("color", ink);
+    expect(await computed(slider, "backgroundImage")).toContain(value);
+  });
+}
+
+test("a field in a greyed section is not faded twice", async ({ page }) => {
+  await openShell(page);
+  await page.locator("#rookieui-preset").selectOption("flux");
+  for (const id of ["#rookieui-hires-upscale-method", "#rookieui-hires-steps"]) {
+    const field = page.locator(id);
+    await expect(field).toBeDisabled();
+    await expect(field).toHaveCSS("color", "rgb(245, 245, 247)");
+  }
+});
