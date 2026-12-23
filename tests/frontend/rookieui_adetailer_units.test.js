@@ -43,7 +43,7 @@ describe("createADetailerEditor", () => {
   });
 
   test.each([
-    ["the noise multiplier", { use_noise_multiplier: true, noise_multiplier: 1.2 }],
+    ["noise multiplier", { use_noise_multiplier: true, noise_multiplier: 1.2 }],
     ["face restoration", { restore_face: true }],
   ])("loads a stored %s switch, says that it was ignored, and does not send it", (_name, stored) => {
     const { host, hiddenInput, editor } = buildEditor();
