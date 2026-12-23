@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import unittest
+from unittest import mock
 
+from rookieui.services.img2img import normalize_img2img_request
 from rookieui.services.model_inventory import (
     ModelInventorySnapshot,
     resolve_text_encoder_selector_context,
     resolve_vae_selector_context,
 )
+from rookieui.services.txt2img import normalize_txt2img_request
 
 # The file names of one real installation, with neutral stand-ins where a name says more than the family.
 VAE = [
@@ -172,6 +175,54 @@ class DefaultModelFileTests(unittest.TestCase):
         for profile_id in ("chroma", "flux"):
             with self.subTest(profile_id=profile_id):
                 self.assertEqual(_defaults(profile_id, ["umt5_xxl_fp16.safetensors"], [])[0], "")
+
+
+class MissingFileMessageTests(unittest.TestCase):
+    """The encoder and VAE fields are hidden on most profiles, so the message has to name the file to install."""
+
+    # Each surface with a profile it exposes: (surface, profile, model, official encoder, official VAE).
+    NAMED = (
+        ("txt2img", "anima", "anima\\anima-preview3-base.safetensors",
+         "qwen_3_06b_base.safetensors", "qwen_image_vae.safetensors"),
+        ("img2img", "qwen_image_edit_2511", "Qwen\\qwen_image_edit_2511_bf16.safetensors",
+         QWEN_VL, QWEN_VAE),
+    )
+
+    def _message(self, surface: str, profile_id: str, model: str, text_encoders: list[str], vae: list[str]) -> str:
+        inventory = ModelInventorySnapshot(
+            source="host", diffusion_models=[model], text_encoders=text_encoders, vae=vae,
+        )
+        normalize = normalize_txt2img_request if surface == "txt2img" else normalize_img2img_request
+        payload = {"profile": profile_id, "prompt": "a lake", "seed": 1}
+        if surface == "img2img":
+            payload["image_asset"] = "input-image"
+        with mock.patch(f"rookieui.services.{surface}.discover_model_inventory", return_value=inventory), \
+                mock.patch("rookieui.services.img2img.resolve_asset_path"):
+            with self.assertRaises(ValueError) as caught:
+                normalize(payload)
+        return str(caught.exception)
+
+    def test_the_message_names_the_official_file_to_install(self) -> None:
+        for surface, profile_id, model, official_text_encoder, official_vae in self.NAMED:
+            for field, text_encoders, official in (
+                ("text_encoder_name", FOREIGN_TEXT_ENCODERS, official_text_encoder),
+                ("vae_name", [official_text_encoder], official_vae),
+            ):
+                with self.subTest(surface=surface, field=field):
+                    self.assertEqual(
+                        self._message(surface, profile_id, model, text_encoders, FOREIGN_VAE),
+                        f"{field} requires a family-specific host selector for profile '{profile_id}'. "
+                        f"Install '{official}' or another file of the same model.",
+                    )
+
+    def test_a_profile_without_an_official_name_keeps_the_message(self) -> None:
+        model = "qwen_image_2.1_int8_convrot.safetensors"
+        for surface, profile_id in (("txt2img", "qwen_image_21"), ("img2img", "qwen_image_21_edit")):
+            with self.subTest(surface=surface):
+                self.assertEqual(
+                    self._message(surface, profile_id, model, [], []),
+                    f"text_encoder_name requires a family-specific host selector for profile '{profile_id}'.",
+                )
 
 
 if __name__ == "__main__":
