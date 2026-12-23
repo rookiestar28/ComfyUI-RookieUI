@@ -79,7 +79,7 @@
 
 @media (hover: hover) {
   .rookieui-shell__tab:hover:not(.is-active),
-  .rookieui-shell__subtabs--mode > .rookieui-shell__subtab:hover:not(.is-active) {
+  .rookieui-shell__subtabs--mode > .rookieui-shell__subtab:hover:not(.is-active, :disabled) {
     border-color: transparent;
     background: var(--rookieui-face-key-hover);
   }
