@@ -102,11 +102,23 @@ describe("picture addresses", () => {
       allowJsdomCanvas: true,
     });
     const picture = parent.querySelector(".rookieui-shell__mask-editor-source");
+    // IMPORTANT: record every address the picture is given. One that does not load is removed again, so the end state
+    // alone looks the same when the address was set before it had loaded.
+    const given = [];
+    Object.defineProperty(picture, "src", {
+      configurable: true,
+      get: () => picture.getAttribute("src") ?? "",
+      set: (value) => {
+        given.push(value);
+        picture.setAttribute("src", value);
+      },
+    });
     await editor.refreshFromInputs();
     const before = count(parent);
     for (const value of NOT_PICTURES) {
       imageDataInput.value = value;
       await editor.refreshFromInputs();
+      expect(given, value).toEqual([]);
       expect(carriers(parent, value), value).toEqual([]);
       expect(picture.hasAttribute("src"), value).toBe(false);
       expect(count(parent), value).toBe(before);
@@ -114,5 +126,6 @@ describe("picture addresses", () => {
     imageDataInput.value = PICTURE;
     await editor.refreshFromInputs();
     expect(picture.getAttribute("src")).toBe(PICTURE);
+    expect(given).toEqual([PICTURE]);
   });
 });
