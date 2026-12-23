@@ -6,6 +6,8 @@ const HIRES = "hires";
 const CONTROLNET = "controlnet";
 const ADETAILER = "adetailer";
 const HIRES_AXIS_IDS = ["hires_steps", "hires_upscaler"];
+const SAME_MODEL = "Use same checkpoint";
+const MODEL_FOLDERS = ["checkpoints", "diffusion_models"];
 // Controls that carry a value of one model. A payload from an image-edit model keeps them out of Txt2Img.
 const MODEL_KEYS = [
   "profile", "checkpoint_name", "vae_name", "text_encoder_name", "dtype_profile", "shift", "flux_guidance",
@@ -20,6 +22,8 @@ const usesCanny = (module) => String(module ?? "").toLowerCase().includes("canny
 // Module state on purpose: it survives closing and reopening the sidebar and is gone after a page reload.
 const switchMemory = new Set();
 const modeMemory = new Map();
+// The model name a unit had in the other folder, by select and folder.
+const modelMemory = new Map();
 const lastProfiles = new Map();
 let registeredProfiles = null;
 let offlineProfiles = null;
@@ -27,6 +31,7 @@ let offlineProfiles = null;
 export function resetFeatureSupportMemory() {
   switchMemory.clear();
   modeMemory.clear();
+  modelMemory.clear();
   lastProfiles.clear();
   registeredProfiles = null;
 }
@@ -50,11 +55,15 @@ export function resolveFeatureSupport(profileId) {
     supported: new Set(declared),
     // ControlNet units the model takes at once; 0 means no limit of its own.
     unitLimit: Number(profile?.controlnet_unit_limit) || 0,
+    // The folder an ADetailer unit's own model comes from; "" when a unit cannot have one.
+    modelFolder: typeof profile?.adetailer_checkpoint_category === "string"
+      ? profile.adetailer_checkpoint_category
+      : profile?.support_tier === "parity" ? "checkpoints" : "",
   };
 }
 
 export function stripUnsupportedFeatures(payload) {
-  const { id, supported, unitLimit } = resolveFeatureSupport(payload.profile);
+  const { id, supported, unitLimit, modelFolder } = resolveFeatureSupport(payload.profile);
   const next = { ...payload };
   if (!supported.has(HIRES)) next.hires_enabled = false;
   if (!supported.has(ADETAILER)) next.adetailer = {};
@@ -62,6 +71,12 @@ export function stripUnsupportedFeatures(payload) {
     next.controlnet_units = [];
   } else if (unitLimit) {
     next.controlnet_units = (next.controlnet_units ?? []).filter((unit) => unit.enabled !== false).slice(0, unitLimit);
+  }
+  if (!modelFolder && next.adetailer?.units?.some?.((unit) => unit.use_checkpoint)) {
+    next.adetailer = {
+      ...next.adetailer,
+      units: next.adetailer.units.map((unit) => (unit.use_checkpoint ? { ...unit, use_checkpoint: false } : unit)),
+    };
   }
   // An ADetailer unit's own ControlNet counts as ControlNet. The patch model can only repeat a Canny unit.
   const patch = id === PATCH_CONTROLNET_PROFILE;
@@ -140,6 +155,32 @@ function restrictMode(select, allows) {
   }
 }
 
+// The list keeps every name and offers those of the model's folder, so a name that arrives with a payload is
+// never lost before the model has changed.
+function restrictModel(select, folder, models) {
+  const diffusion = new Set(models?.diffusion_models ?? []);
+  const checkpoints = new Set(models?.checkpoints ?? []);
+  const allows = (name) => name === SAME_MODEL || (folder === "diffusion_models"
+    ? diffusion.has(name)
+    : !diffusion.has(name) || checkpoints.has(name));
+  Array.from(select.options).forEach((option) => {
+    option.hidden = !allows(option.value);
+    option.disabled = option.hidden;
+  });
+  const key = `${select.id}:${folder}`;
+  const remembered = modelMemory.get(key);
+  const returns = Boolean(remembered) && allows(remembered);
+  if (!allows(select.value)) {
+    const other = MODEL_FOLDERS.find((name) => name !== folder);
+    if (select.value) modelMemory.set(`${select.id}:${other}`, select.value);
+    modelMemory.delete(key);
+    setMode(select, returns ? remembered : SAME_MODEL);
+  } else if (returns && select.value === SAME_MODEL) {
+    modelMemory.delete(key);
+    setMode(select, remembered);
+  }
+}
+
 function fieldsetAround(section) {
   if (section.parentElement?.matches("fieldset.rookieui-shell__feature")) return section.parentElement;
   const fieldset = section.ownerDocument.createElement("fieldset");
@@ -170,7 +211,7 @@ function greySection(section, unavailable, title) {
   });
 }
 
-export function createFeatureSupport({ elements, root, prefix, hiresSectionId, profileLookup }) {
+export function createFeatureSupport({ elements, root, prefix, hiresSectionId, profileLookup, models }) {
   registeredProfiles = profileLookup;
   let started = false;
   let applying = false;
@@ -179,7 +220,8 @@ export function createFeatureSupport({ elements, root, prefix, hiresSectionId, p
 
   const apply = () => {
     const profileId = String(elements.profileState.value ?? "");
-    const { id, title, supported, unitLimit } = resolveFeatureSupport(profileId);
+    const { id, title, supported, unitLimit, modelFolder } = resolveFeatureSupport(profileId);
+    const ownModels = all(`input[id^="${prefix}-adetailer-use-checkpoint-"]`);
     const switches = {
       [HIRES]: [elements.hiresEnabled],
       [ADETAILER]: all(`input#${prefix}-adetailer-enabled`),
@@ -193,11 +235,22 @@ export function createFeatureSupport({ elements, root, prefix, hiresSectionId, p
         restoreADetailer(switches[ADETAILER], all(`input[id^="${prefix}-adetailer-unit-enabled-"]`));
       }
       if (supported.has(CONTROLNET)) turnBackOn(switches[CONTROLNET]);
+      if (modelFolder) turnBackOn(ownModels);
     }
 
     Object.entries(switches).forEach(([feature, inputs]) => {
       if (!supported.has(feature)) turnOff(inputs);
     });
+
+    if (!modelFolder) turnOff(ownModels);
+    ownModels.forEach((input) => {
+      input.disabled = !modelFolder;
+      input.closest("label")?.classList.toggle("is-greyed", input.disabled);
+    });
+    if (modelFolder) {
+      all(`select[id^="${prefix}-adetailer-checkpoint-name-"]`)
+        .forEach((select) => restrictModel(select, modelFolder, models));
+    }
 
     const kept = unitLimit && supported.has(CONTROLNET)
       ? switches[CONTROLNET].filter((input) => input.checked).slice(0, unitLimit)
@@ -247,6 +300,9 @@ export function createFeatureSupport({ elements, root, prefix, hiresSectionId, p
     if (!applying) {
       if (checkbox) switchMemory.delete(id);
       if (mode) modeMemory.delete(id);
+      if (id.startsWith(`${prefix}-adetailer-checkpoint-name-`)) {
+        modelMemory.delete(`${id}:${resolveFeatureSupport(elements.profileState.value).modelFolder}`);
+      }
     }
     // The primary unit's preprocessor decides whether a detail pass can repeat it.
     if (checkbox || mode || id.startsWith(`${prefix}-controlnet-`)) sync();

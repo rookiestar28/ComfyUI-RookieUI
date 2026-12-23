@@ -547,7 +547,7 @@ export function buildTxt2ImgPane(parent, bootstrapState, formRegistry, context) 
   mossController = createMossImagePaneControls({ elements, form, submitButton, profileLookup,
     bootstrapState, isBusy: () => txt2imgSubmitInFlight, createInlineCheckboxField });
   const features = createFeatureSupport({ elements, root: form, prefix: "rookieui-txt2img",
-    hiresSectionId: "rookieui-advanced-controls", profileLookup });
+    hiresSectionId: "rookieui-advanced-controls", profileLookup, models: bootstrapState.models });
   updateFormFromPreset(presetLookup, initialPreset, elements, profileLookup, bootstrapState.models);
   syncFamilyAwareModuleQuicksetting(
     profileLookup,

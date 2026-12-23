@@ -962,7 +962,7 @@ export function buildImg2ImgPane(parent, bootstrapState, formRegistry, context) 
     return nextPresetId;
   };
   const features = createFeatureSupport({ elements, root: form, prefix: "rookieui-img2img",
-    hiresSectionId: "rookieui-img2img-hires-controls", profileLookup });
+    hiresSectionId: "rookieui-img2img-hires-controls", profileLookup, models: bootstrapState.models });
   const syncImg2ImgModeSurface = () => {
     const resolvedPresetId = syncVisiblePresetOptions(elements.mode.value);
     if (resolvedPresetId) {
