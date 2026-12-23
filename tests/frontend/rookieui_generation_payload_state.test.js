@@ -126,6 +126,31 @@ describe("generation payload state helpers", () => {
     },
   );
 
+  test.each(["krea2_turbo", "flux2_dev"])("sends the Template LoRA controls as they are set for %s", (profile) => {
+    const elements = createTxt2ImgElements({ profileState: input(profile), templateLoraEnabled: checkbox(true) });
+    expect(buildTxt2ImgSubmissionPayloadFromElements(elements)).toMatchObject({
+      template_lora_name: "official-lora.safetensors",
+      template_lora_enabled: true,
+      template_lora_strength: 0.8,
+      template_lora_trigger_word: "muted minimalist sketch style",
+    });
+  });
+
+  // A payload from another pane changes the profile and leaves the controls, which are then hidden.
+  test("sends a hidden Template LoRA switch as off and keeps what the controls hold", () => {
+    const elements = createTxt2ImgElements({ profileState: input("qwen_image_21"), templateLoraEnabled: checkbox(true) });
+    for (const build of [buildTxt2ImgPayloadFromElements, buildTxt2ImgSubmissionPayloadFromElements]) {
+      expect(build(elements)).toMatchObject({
+        template_lora_name: "",
+        template_lora_enabled: false,
+        template_lora_trigger_word: "",
+      });
+    }
+    expect([elements.templateLoraName.value, elements.templateLoraEnabled.checked]).toEqual([
+      "official-lora.safetensors", true,
+    ]);
+  });
+
   test("builds txt2img payloads from DOM-like element snapshots", () => {
     const payload = buildTxt2ImgPayloadFromElements(createTxt2ImgElements({ profileState: input("sdxl") }));
 
@@ -145,10 +170,11 @@ describe("generation payload state helpers", () => {
       batch_size: 2,
       batch_count: 3,
       hires_enabled: true,
-      template_lora_name: "official-lora.safetensors",
+      // SDXL shows no Template LoRA, so what its hidden controls hold is not sent.
+      template_lora_name: "",
       template_lora_enabled: false,
       template_lora_strength: 0.8,
-      template_lora_trigger_word: "muted minimalist sketch style",
+      template_lora_trigger_word: "",
       adetailer: { enabled: true },
       controlnet_units: [{ enabled: true, module: "canny" }],
     });
