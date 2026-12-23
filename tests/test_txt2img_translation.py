@@ -2697,6 +2697,99 @@ class Txt2ImgTranslationTests(unittest.TestCase):
     def test_translate_txt2img_request_applies_clip_skip_to_the_checkpoint_without_a_lora(self) -> None:
         self._assert_clip_skip_chain({})
 
+    def _translate_with_adetailer(self, *units: dict[str, object], **payload: object):
+        normalized = normalize_txt2img_request(
+            {
+                "prompt": "master portrait",
+                "seed": 5,
+                "adetailer": {
+                    "enabled": True,
+                    "units": [{"enabled": True, "detector": "face_yolov8n.pt", **unit} for unit in units],
+                },
+                **payload,
+            }
+        )
+        return normalized, translate_txt2img_request(normalized).to_payload()["workflow"]
+
+    def _assert_layers(self, workflow: dict, chains: list[list[str]], layer_nodes: int) -> None:
+        # The page's two encoders come first, then two for each ADetailer unit.
+        self.assertEqual(clip_chains(workflow), [chain for chain in chains for _ in range(2)])
+        self.assertEqual(sum(node["class_type"] == "CLIPSetLastLayer" for node in workflow.values()), layer_nodes)
+
+    def test_translate_txt2img_adetailer_unit_takes_the_page_clip_skip(self) -> None:
+        normalized, workflow = self._translate_with_adetailer({}, clip_skip=2, lora_name="detail_tweaker.safetensors")
+
+        chain = [
+            "CLIPSetLastLayer[0] -2",
+            "LoraLoader[1] detail_tweaker.safetensors",
+            f"CheckpointLoaderSimple[1] {normalized.checkpoint_name}",
+        ]
+        self._assert_layers(workflow, [chain, chain], 2)
+
+    def test_translate_txt2img_adetailer_unit_uses_its_own_clip_skip(self) -> None:
+        normalized, workflow = self._translate_with_adetailer({"use_clip_skip": True, "clip_skip": 3}, clip_skip=2)
+
+        checkpoint = f"CheckpointLoaderSimple[1] {normalized.checkpoint_name}"
+        self._assert_layers(
+            workflow,
+            [["CLIPSetLastLayer[0] -2", checkpoint], ["CLIPSetLastLayer[0] -3", checkpoint]],
+            2,
+        )
+
+    def test_translate_txt2img_adetailer_unit_clip_skip_works_without_a_page_clip_skip(self) -> None:
+        normalized, workflow = self._translate_with_adetailer({"use_clip_skip": True, "clip_skip": 2})
+
+        checkpoint = f"CheckpointLoaderSimple[1] {normalized.checkpoint_name}"
+        self._assert_layers(workflow, [[checkpoint], ["CLIPSetLastLayer[0] -2", checkpoint]], 1)
+
+    def test_translate_txt2img_adetailer_units_keep_their_own_clip_skip(self) -> None:
+        normalized, workflow = self._translate_with_adetailer(
+            {},
+            {"detector": "hand_yolov8n.pt", "use_clip_skip": True, "clip_skip": 3},
+            clip_skip=2,
+        )
+
+        checkpoint = f"CheckpointLoaderSimple[1] {normalized.checkpoint_name}"
+        page = ["CLIPSetLastLayer[0] -2", checkpoint]
+        self._assert_layers(workflow, [page, page, ["CLIPSetLastLayer[0] -3", checkpoint]], 3)
+
+    def test_translate_txt2img_adetailer_applies_clip_skip_to_its_own_checkpoint(self) -> None:
+        normalized, workflow = self._translate_with_adetailer(
+            {"use_checkpoint": True, "checkpoint_name": "detailer.safetensors"},
+            clip_skip=2,
+        )
+
+        self._assert_layers(
+            workflow,
+            [
+                ["CLIPSetLastLayer[0] -2", f"CheckpointLoaderSimple[1] {normalized.checkpoint_name}"],
+                ["CLIPSetLastLayer[0] -2", "CheckpointLoaderSimple[1] detailer.safetensors"],
+            ],
+            2,
+        )
+
+    def test_translate_txt2img_adetailer_clip_skip_of_one_overrides_the_page(self) -> None:
+        normalized, workflow = self._translate_with_adetailer({"use_clip_skip": True, "clip_skip": 1}, clip_skip=2)
+
+        checkpoint = f"CheckpointLoaderSimple[1] {normalized.checkpoint_name}"
+        self._assert_layers(workflow, [["CLIPSetLastLayer[0] -2", checkpoint], [checkpoint]], 1)
+
+    def test_translate_txt2img_adetailer_clip_skip_is_ignored_without_profile_support(self) -> None:
+        for profile in ("sdxl", "pony", "illustrious", "noob", "z_image_turbo"):
+            with self.subTest(profile=profile), contextlib.ExitStack() as patches:
+                if profile == "z_image_turbo":
+                    patches.enter_context(
+                        mock.patch(
+                            "rookieui.services.txt2img.discover_model_inventory",
+                            return_value=self._z_image_turbo_inventory(),
+                        )
+                    )
+                _, plain = self._translate_with_adetailer({}, profile=profile)
+                _, skipped = self._translate_with_adetailer({"use_clip_skip": True, "clip_skip": 2}, profile=profile)
+
+                self.assertEqual(skipped, plain)
+                self.assertNotIn("CLIPSetLastLayer", [node["class_type"] for node in skipped.values()])
+
     def test_translate_txt2img_request_builds_sdxl_workflow(self) -> None:
         normalized = normalize_txt2img_request(
             {

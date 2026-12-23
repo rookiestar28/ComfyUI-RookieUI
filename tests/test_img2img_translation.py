@@ -758,6 +758,22 @@ class Img2ImgTranslationTests(unittest.TestCase):
     def test_translate_img2img_inpaint_request_keeps_the_lora_under_clip_skip(self) -> None:
         self._assert_clip_skip_keeps_the_lora({"mask_asset": "portrait-mask", "mode": "inpaint"})
 
+    def test_translate_img2img_adetailer_unit_takes_the_page_clip_skip(self) -> None:
+        normalized = normalize_img2img_request(
+            {
+                "prompt": "portrait cleanup",
+                "image_asset": "portrait-input",
+                "clip_skip": 2,
+                "adetailer": {"enabled": True, "units": [{"enabled": True, "detector": "face_yolov8n.pt"}]},
+            }
+        )
+
+        workflow = translate_img2img_request(normalized).to_payload()["workflow"]
+
+        chain = ["CLIPSetLastLayer[0] -2", f"CheckpointLoaderSimple[1] {normalized.checkpoint_name}"]
+        self.assertEqual(clip_chains(workflow), [chain] * 4)
+        self.assertEqual(sum(node["class_type"] == "CLIPSetLastLayer" for node in workflow.values()), 2)
+
     def test_translate_img2img_request_keeps_sketch_workflow_kind_with_img2img_graph(self) -> None:
         normalized = normalize_img2img_request(
             {
