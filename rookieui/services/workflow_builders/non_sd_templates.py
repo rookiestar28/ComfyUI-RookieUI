@@ -23,6 +23,7 @@ from rookieui.services.prompt_dsl import merge_unit_lora_activations
 from rookieui.services.workflow_builders.adetailer import (
     _append_decode_adetailer_and_save,
     _is_adetailer_unit_active,
+    _unit_own_model_name,
 )
 from rookieui.services.workflow_builders.core import (
     NodeIdAllocator,
@@ -1970,7 +1971,18 @@ def _build_z_image_workflow(request: NormalizedTxt2ImgRequest, *, turbo: bool) -
 
     def model_for_unit(detail_unit: NormalizedADetailerUnitRequest, image_ref: list[object]) -> list[object]:
         unit_source = plain_source
-        if detail_unit.lora_activations:
+        own_model = _unit_own_model_name(detail_unit)
+        if own_model:
+            # The unit's own model takes only the unit's LoRAs.
+            own_loader_id = allocator.next()
+            workflow[own_loader_id] = _build_unet_loader_node(own_model)
+            unit_source = _append_model_only_lora_chain(
+                workflow,
+                allocator=allocator,
+                model_source=[own_loader_id, 0],
+                inline_lora_activations=detail_unit.lora_activations,
+            )
+        elif detail_unit.lora_activations:
             # From the loader, not on top of the page's LoRAs, or a file that both name loads twice.
             unit_source = _append_model_only_lora_chain(
                 workflow,
@@ -1981,7 +1993,7 @@ def _build_z_image_workflow(request: NormalizedTxt2ImgRequest, *, turbo: bool) -
                 ),
             )
         if str(detail_unit.controlnet.mode or "none").strip().lower() != "passthrough":
-            return with_shift(unit_source) if detail_unit.lora_activations else plain_model
+            return with_shift(unit_source) if own_model or detail_unit.lora_activations else plain_model
         # The support check lets a repeat through with a Canny primary unit only. The map is made from the picture
         # being refined, at its own size; weight and mask are the primary unit's.
         canny_id = _append_canny_node(workflow, allocator=allocator, image_source=image_ref, unit=unit)

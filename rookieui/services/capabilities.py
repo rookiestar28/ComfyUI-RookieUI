@@ -125,6 +125,7 @@ def _normalize_model_family_registry_payload(payload: dict[str, object]) -> dict
                 ),
                 "supported_adjuncts": _normalize_metadata_list(entry.get("supported_adjuncts", [])),
                 "controlnet_unit_limit": int(entry.get("controlnet_unit_limit") or 0),
+                "adetailer_checkpoint_category": str(entry.get("adetailer_checkpoint_category") or ""),
                 "edit_megapixels_visible": bool(entry.get("edit_megapixels_visible", False)),
                 "default_edit_megapixels": (
                     float(entry.get("default_edit_megapixels"))

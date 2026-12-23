@@ -51,6 +51,8 @@ export function buildProfileLookup(capabilities) {
       support_tier: entry.support_tier || "",
       supported_adjuncts: Array.isArray(entry.supported_adjuncts) ? entry.supported_adjuncts : undefined,
       controlnet_unit_limit: Number(entry.controlnet_unit_limit ?? 0),
+      adetailer_checkpoint_category: typeof entry.adetailer_checkpoint_category === "string"
+        ? entry.adetailer_checkpoint_category : undefined,
       experimental: Boolean(entry.experimental),
       compatibility_summary: entry.compatibility_summary || "",
       image_edit_profile: Boolean(entry.image_edit_profile),

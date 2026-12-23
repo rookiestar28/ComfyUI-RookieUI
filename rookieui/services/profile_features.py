@@ -121,8 +121,8 @@ def _ensure_supported(
         repeats = any(_repeats_controlnet(unit) for unit in detail_units)
         if repeats and controlnet_unit_count and "canny" not in primary_controlnet_module:
             raise ValueError(f"ADetailer can repeat only a Canny ControlNet on {entry.title}.")
-    # A non-SD profile loads a diffusion model, and the ADetailer override loader reads checkpoints only.
-    if entry.support_tier != "parity" and any(_overrides_checkpoint(unit) for unit in detail_units):
+    # A unit's own model needs a loader: only a profile that names the folder it loads from has one.
+    if not entry.adetailer_checkpoint_category and any(_overrides_checkpoint(unit) for unit in detail_units):
         raise ValueError(f"ADetailer checkpoint override is not available with {entry.title}.")
 
 

@@ -314,17 +314,22 @@ def _resolve_model_sources(
     list[object],
     list[object],
     list[object],
-    Callable[[list[PromptLoraActivation]], tuple[list[object], list[object]]],
+    Callable[..., tuple[list[object], list[object]]],
 ]:
-    """Return the page's model, CLIP and VAE, and a callable that builds another LoRA chain on the same loaders."""
+    """Return the page's model, CLIP and VAE, and a callable that builds another LoRA chain on the same loaders.
+
+    The callable takes the activations and, optionally, another model to start from; the CLIP is the page's loader's.
+    """
 
     base_model, base_clip, vae_source = _resolve_base_model_sources(workflow, request, allocator=allocator)
 
-    def lora_chain(activations: list[PromptLoraActivation]) -> tuple[list[object], list[object]]:
+    def lora_chain(
+        activations: list[PromptLoraActivation], model_source: list[object] | None = None
+    ) -> tuple[list[object], list[object]]:
         return _append_lora_loader_chain(
             workflow,
             allocator=allocator,
-            model_source=base_model,
+            model_source=base_model if model_source is None else model_source,
             clip_source=base_clip,
             activations=activations,
         )

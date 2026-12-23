@@ -8,6 +8,7 @@ from rookieui.contracts.generation import (
     NormalizedImg2ImgRequest,
     NormalizedTxt2ImgRequest,
 )
+from rookieui.contracts.model_family_registry import get_model_family_registry_entry
 from rookieui.contracts.prompt_dsl import PromptLoraActivation
 from rookieui.services.adetailer_refinement import (
     is_adetailer_unit_active as _is_adetailer_unit_active,
@@ -26,6 +27,7 @@ from rookieui.services.workflow_builders.core import (
     _append_lora_loader_chain,
     _build_checkpoint_loader_node,
     _build_sampler_node,
+    _build_unet_loader_node,
     _build_vae_loader_node,
     _page_lora_activations,
 )
@@ -170,6 +172,11 @@ def _resolve_adetailer_controlnet_units(
     return []
 
 
+def _unit_own_model_name(unit: NormalizedADetailerUnitRequest) -> str:
+    name = unit.checkpoint_name if unit.use_checkpoint else ""
+    return "" if name == "Use same checkpoint" else name
+
+
 def _append_adetailer_units(
     workflow: dict[str, object],
     *,
@@ -183,7 +190,7 @@ def _append_adetailer_units(
     width: int,
     height: int,
     model_for_unit: Callable[[NormalizedADetailerUnitRequest, list[object]], list[object]] | None = None,
-    lora_sources: Callable[[list[PromptLoraActivation]], tuple[list[object], list[object]]] | None = None,
+    lora_sources: Callable[..., tuple[list[object], list[object]]] | None = None,
 ) -> list[object]:
     if not request.adetailer.enabled:
         return base_image_ref
@@ -195,16 +202,28 @@ def _append_adetailer_units(
     if not active_units:
         return current_image_ref
 
+    own_is_diffusion_model = (
+        get_model_family_registry_entry(request.profile).adetailer_checkpoint_category == "diffusion_models"
+    )
+
     for index, unit in enumerate(active_units):
         detail_model_source = model_source
         detail_clip_source = clip_source
         detail_vae_source = vae_source
-        own_checkpoint = bool(
-            unit.use_checkpoint and unit.checkpoint_name and unit.checkpoint_name != "Use same checkpoint"
-        )
+        own_model = _unit_own_model_name(unit)
+        own_checkpoint = bool(own_model) and not own_is_diffusion_model
+        # A diffusion model brings no CLIP or VAE: the unit keeps the page's, and its CLIP takes no page LoRA.
+        # A profile with model_for_unit loads it there.
+        own_diffusion_model = bool(own_model) and own_is_diffusion_model
+        if own_diffusion_model and model_for_unit is None:
+            if lora_sources is None:
+                raise ValueError("ADetailer cannot load its own diffusion model in this workflow.")
+            unet_id = allocator.next()
+            workflow[unet_id] = _build_unet_loader_node(own_model)
+            detail_model_source, detail_clip_source = lora_sources(unit.lora_activations, [unet_id, 0])
         if own_checkpoint:
             checkpoint_id = allocator.next()
-            workflow[checkpoint_id] = _build_checkpoint_loader_node(unit.checkpoint_name)
+            workflow[checkpoint_id] = _build_checkpoint_loader_node(own_model)
             detail_model_source = [checkpoint_id, 0]
             detail_clip_source = [checkpoint_id, 1]
             detail_vae_source = [checkpoint_id, 2]
@@ -214,7 +233,7 @@ def _append_adetailer_units(
             detail_vae_source = [vae_id, 0]
 
         # A profile with model_for_unit loads LoRAs on the model only and does it there; its CLIP takes none.
-        if unit.lora_activations and model_for_unit is None:
+        if unit.lora_activations and model_for_unit is None and not own_diffusion_model:
             if own_checkpoint:
                 detail_model_source, detail_clip_source = _append_lora_loader_chain(
                     workflow,

@@ -145,9 +145,11 @@ def _build_sdxl_txt2img_graph(request: NormalizedTxt2ImgRequest) -> dict[str, ob
     )
     model_source = _append_profile_sampling_shift(workflow, request, allocator=allocator, model_source=model_source)
 
-    def unit_sources(activations: list[PromptLoraActivation]) -> tuple[list[object], list[object]]:
-        # The page's order: LoRAs, then the profile's shift.
-        model, clip = lora_chain(activations)
+    def unit_sources(
+        activations: list[PromptLoraActivation], own_model: list[object] | None = None
+    ) -> tuple[list[object], list[object]]:
+        # The page's order: LoRAs, then the profile's shift. A unit's own diffusion model takes the same way.
+        model, clip = lora_chain(activations, own_model)
         return _append_profile_sampling_shift(workflow, request, allocator=allocator, model_source=model), clip
 
     positive_id, negative_id = prompt_conditioning._build_sdxl_conditioning(

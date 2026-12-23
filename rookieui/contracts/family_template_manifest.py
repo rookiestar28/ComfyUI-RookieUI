@@ -165,6 +165,8 @@ class FamilyTemplateManifestEntry:
     supported_adjuncts: tuple[str, ...] = ()
     # ControlNet units the profile's own workflow takes at once. Zero means no limit of its own.
     controlnet_unit_limit: int = 0
+    # The inventory folder an ADetailer unit's own model is loaded from. Empty: the unit cannot have one.
+    adetailer_checkpoint_category: str = ""
 
     def to_registry_payload(self) -> dict[str, Any]:
         return {
@@ -217,6 +219,7 @@ class FamilyTemplateManifestEntry:
             "default_moss_slg_enabled": self.default_moss_slg_enabled,
             "supported_adjuncts": list(self.supported_adjuncts),
             "controlnet_unit_limit": self.controlnet_unit_limit,
+            "adetailer_checkpoint_category": self.adetailer_checkpoint_category,
         }
 
     def to_preset_payload(
@@ -316,6 +319,7 @@ def _parity_entry(
         template_lora_trigger_visible=False,
         support_tier="parity",
         supported_adjuncts=("hires", "controlnet", "adetailer"),
+        adetailer_checkpoint_category="checkpoints",
         compatibility_summary=compatibility_summary,
         notes=notes,
     )
@@ -379,6 +383,7 @@ def _template_entry(
     negative_prompt_mode: str = "encoded",
     supported_adjuncts: tuple[str, ...] = (),
     controlnet_unit_limit: int = 0,
+    adetailer_checkpoint_category: str = "",
 ) -> FamilyTemplateManifestEntry:
     return FamilyTemplateManifestEntry(
         id=id,
@@ -449,6 +454,7 @@ def _template_entry(
         negative_prompt_mode=negative_prompt_mode,
         supported_adjuncts=supported_adjuncts,
         controlnet_unit_limit=controlnet_unit_limit,
+        adetailer_checkpoint_category=adetailer_checkpoint_category,
     )
 
 
@@ -1732,6 +1738,7 @@ _ALL_MANIFEST_ENTRIES: tuple[FamilyTemplateManifestEntry, ...] = (
         id="z_image_turbo",
         supported_adjuncts=("hires", "controlnet", "adetailer"),
         controlnet_unit_limit=1,
+        adetailer_checkpoint_category="diffusion_models",
         title="Z-Image Turbo",
         public_base_family="z_image",
         default_width=1024,

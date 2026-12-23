@@ -1119,6 +1119,7 @@ const DEFAULT_TEMPLATE_PARAMETER_OVERRIDES = Object.freeze({
     default_shift: 3.0,
     supported_adjuncts: ["hires", "controlnet", "adetailer"],
     controlnet_unit_limit: 1,
+    adetailer_checkpoint_category: "diffusion_models",
   },
 });
 
@@ -1151,6 +1152,7 @@ export const DEFAULT_MODEL_FAMILY_REGISTRY_ENTRIES = Object.freeze(
     available_surface_flows: entry.support_tier === "parity" ? ["txt2img", "img2img"] : ["txt2img"],
     supported_adjuncts: entry.support_tier === "parity" ? ["hires", "controlnet", "adetailer"] : [],
     controlnet_unit_limit: 0,
+    adetailer_checkpoint_category: entry.support_tier === "parity" ? "checkpoints" : "",
     ...entry,
     ...(DEFAULT_TEMPLATE_PARAMETER_OVERRIDES[entry.id] ?? {}),
     ...resolveEffectiveParameterPolicy(entry.id),
