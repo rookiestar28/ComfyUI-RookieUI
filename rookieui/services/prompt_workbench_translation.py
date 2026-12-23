@@ -15,9 +15,11 @@ from rookieui.contracts.prompt_workbench import (
     get_prompt_workbench_provider_execution_state,
 )
 from rookieui.services.prompt_workbench_openai import (
+    OPENAI_API_KEY_ENV,
     PromptWorkbenchOpenAIProviderError,
     bounded_provider_timeout,
     openai_chat_completion,
+    resolve_openai_api_key,
     urlopen_json,
     validate_provider_endpoint,
 )
@@ -145,6 +147,15 @@ def _provider_availability(
     if execution_state == "deferred":
         return {"status": "deferred", "detail": "Provider catalog entry is accepted, but execution is deferred."}
 
+    from_environment = False
+    if entry.provider_id == "openai":
+        try:
+            api_key, from_environment = resolve_openai_api_key(provider_config)
+        except PromptWorkbenchOpenAIProviderError as exc:
+            return {"status": "configuration_required", "detail": str(exc)}
+        # A copy: the stored config never receives the key of the environment.
+        provider_config = {**provider_config, "api_key": api_key}
+
     missing_required: list[str] = []
     for field_spec in entry.to_payload()["config_fields"]:
         if not field_spec.get("required"):
@@ -162,7 +173,10 @@ def _provider_availability(
             "status": "configuration_required",
             "detail": f"Missing required provider fields: {', '.join(missing_required)}.",
         }
-    return {"status": "ready", "detail": "Provider is configured for execution."}
+    detail = "Provider is configured for execution."
+    if from_environment:
+        detail += f" The API key comes from {OPENAI_API_KEY_ENV}."
+    return {"status": "ready", "detail": detail}
 
 
 def build_prompt_workbench_provider_payload() -> dict[str, Any]:

@@ -2220,6 +2220,19 @@ export function createPromptWorkbenchShell({
         queueConfigPersist();
       } });
       renderField(String(fieldSpec?.title ?? fieldKey), input);
+      if (providerSelect.value === "openai" && fieldKey === "api_key") {
+        const saved = "Saved unencrypted on this computer. To avoid saving it, set ROOKIEUI_OPENAI_API_KEY.";
+        // What the variable does, or why it is refused, is the sentence of the provider reply.
+        const detail = String(providerDetails?.availability?.detail ?? "");
+        const hint = appendTextElement(
+          settingsGrid,
+          "p",
+          "rookieui-shell__hint",
+          detail.includes("ROOKIEUI_OPENAI_API_KEY") ? `${saved} ${detail}` : saved,
+        );
+        hint.id = `${input.id}-hint`;
+        input.setAttribute("aria-describedby", hint.id);
+      }
     });
 
     const presetBlock = document.createElement("section");

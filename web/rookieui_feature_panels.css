@@ -1242,6 +1242,11 @@
 .rookieui-shell__moss-layout-field > :is(input, select, textarea) { box-sizing: border-box; width: 100%; }
 .rookieui-shell__moss-layout-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 
+/* The 8px gap of the grid is between settings; a hint stays 6px under its own. */
+.rookieui-shell__prompt-workbench-format-grid > .rookieui-shell__hint {
+  margin-top: -2px;
+}
+
 /* On/off settings of the Workbench tabs are switch rows, label left. */
 .rookieui-shell__prompt-workbench-rule.rookieui-shell__prompt-workbench-rule--switch {
   grid-template-columns: minmax(0, 1fr) auto;

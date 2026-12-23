@@ -5,7 +5,9 @@ from dataclasses import dataclass
 import http.client
 import ipaddress
 import json
+import os
 import socket
+import unicodedata
 from collections.abc import Iterator
 from typing import Any
 from urllib import parse
@@ -14,6 +16,8 @@ from urllib import request
 
 DEFAULT_OPENAI_BASE_URL = "https://api.openai.com/v1"
 DEFAULT_MYMEMORY_BASE_URL = "https://api.mymemory.translated.net/get"
+# The general OPENAI_API_KEY is not read: another program may have set it.
+OPENAI_API_KEY_ENV = "ROOKIEUI_OPENAI_API_KEY"
 _PROVIDER_BASE_URLS = frozenset({DEFAULT_OPENAI_BASE_URL, DEFAULT_MYMEMORY_BASE_URL})
 MAX_PROVIDER_REQUEST_BYTES = 256 * 1024
 MAX_PROVIDER_RESPONSE_BYTES = 1024 * 1024
@@ -243,13 +247,28 @@ def urlopen_json(
     return payload
 
 
+def resolve_openai_api_key(provider_config: dict[str, Any]) -> tuple[str, bool]:
+    """Return the key both surfaces use, and whether the environment variable gave it.
+
+    IMPORTANT: call this only to send a request or to describe availability. Its value must not enter the stored
+    config: the next save would write the environment's key into the state file.
+    """
+    from_environment = os.environ.get(OPENAI_API_KEY_ENV, "").strip()
+    api_key = from_environment or str(provider_config.get("api_key", "")).strip()
+    # A line break in a header value makes http.client raise an error whose message holds the key.
+    if any(unicodedata.category(character) == "Cc" for character in api_key):
+        source = OPENAI_API_KEY_ENV if from_environment else "The saved OpenAI API key"
+        raise PromptWorkbenchOpenAIProviderError(f"{source} contains a control character.")
+    return api_key, bool(from_environment)
+
+
 def openai_chat_completion(
     *,
     provider_config: dict[str, Any],
     messages: list[dict[str, str]],
     temperature: float = 0.2,
 ) -> str:
-    api_key = str(provider_config.get("api_key", "")).strip()
+    api_key, _ = resolve_openai_api_key(provider_config)
     base_url = validate_provider_endpoint(
         provider_config.get("base_url"),
         default_url=DEFAULT_OPENAI_BASE_URL,

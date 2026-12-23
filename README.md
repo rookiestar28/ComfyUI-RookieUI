@@ -77,7 +77,7 @@ The core objective of this project is not merely to replicate the classic UI/UX,
 - Translation and AI assist now accept only the official OpenAI and MyMemory HTTPS endpoints.
 - Custom endpoint settings and imports are rejected; provider requests block redirects and unsafe network destinations.
 - Provider connections retain TLS certificate verification and bypass environment proxy routing to keep API credentials bound to the approved service.
-- Existing custom endpoint settings require an explicit switch to the official endpoint before execution. API keys remain masked in exports and browser responses.
+- Existing custom endpoint settings require an explicit switch to the official endpoint before execution. API keys remain masked in exports and browser responses. A saved key is stored unencrypted on this computer; to avoid saving it, set `ROOKIEUI_OPENAI_API_KEY`.
 
 </details>
 
@@ -184,7 +184,7 @@ The core objective of this project is not merely to replicate the classic UI/UX,
 - Refreshed the current ComfyUI host source basis and revalidated shipped workflow graphs, node signatures, prompt submission behavior, and compatibility boundaries against it.
 - Direct prompt submission now follows current host hook, validation, metadata, queue, and sensitive-data handling semantics more closely, including third-party prompt-hook compatibility coverage.
 - Route registration is now retry-safe and tolerant of optional compatibility-route collisions; stateful or sensitive RookieUI routes fail closed when ComfyUI multi-user mode is enabled.
-- Prompt Workbench provider secrets remain write-only. Translation and AI assist use only the official OpenAI (`https://api.openai.com/v1`) and MyMemory (`https://api.mymemory.translated.net/get`) HTTPS endpoints, with bounded timeouts, payload sizes, and concurrency. Custom endpoints, redirects, unsafe DNS destinations, and environment proxy routing are blocked. Existing custom endpoint configurations stop executing until the official URL is restored explicitly; their API keys are not automatically moved to another service. OpenAI-compatible third-party or local servers are currently unsupported, and provider access requires direct connectivity.
+- Prompt Workbench provider secrets remain write-only. A saved key is stored unencrypted on this computer; to use a key without saving it, set `ROOKIEUI_OPENAI_API_KEY`. Translation and AI assist use only the official OpenAI (`https://api.openai.com/v1`) and MyMemory (`https://api.mymemory.translated.net/get`) HTTPS endpoints, with bounded timeouts, payload sizes, and concurrency. Custom endpoints, redirects, unsafe DNS destinations, and environment proxy routing are blocked. Existing custom endpoint configurations stop executing until the official URL is restored explicitly; their API keys are not automatically moved to another service. OpenAI-compatible third-party or local servers are currently unsupported, and provider access requires direct connectivity.
 - Provider, Extras, and ControlNet work is moved off the main event loop where needed, and sidebar teardown now releases listeners, observers, timers, object URLs, and shared layout changes across repeated remounts.
 - CI now gates registry publication on the complete test job, verifies installed dependencies against the lockfile, blocks high-severity dependency advisories, runs a required current-host contract lane, and rejects internal-only paths or symlinks from public release artifacts.
 
