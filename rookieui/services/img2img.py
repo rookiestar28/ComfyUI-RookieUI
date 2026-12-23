@@ -660,8 +660,11 @@ def normalize_img2img_request(payload: dict[str, object]) -> NormalizedImg2ImgRe
     if missing_template_lora_warning:
         prompt_warnings.append(missing_template_lora_warning)
         prompt_warning_codes.append("TEMPLATE_LORA_MISSING")
-    if primary_model_category == "diffusion_models" and lora_activations:
-        model_only_warnings, model_only_warning_codes = collect_model_only_lora_drift_warnings(lora_activations)
+    unit_loras = [activation for unit in adetailer.units for activation in unit.lora_activations]
+    if primary_model_category == "diffusion_models" and (lora_activations or unit_loras):
+        model_only_warnings, model_only_warning_codes = collect_model_only_lora_drift_warnings(
+            [*lora_activations, *unit_loras]
+        )
         prompt_warnings.extend(model_only_warnings)
         prompt_warning_codes.extend(model_only_warning_codes)
 

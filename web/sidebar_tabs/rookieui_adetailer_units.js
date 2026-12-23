@@ -2,6 +2,9 @@ import { setIcon } from "../rookieui_icons_deps.js";
 
 const DEFAULT_UNIT_COUNT = 4;
 const UNIT_LABELS = ["1st", "2nd", "3rd", "4th"];
+// The server's sentence for ADETAILER_OPTION_NOT_SUPPORTED.
+const UNSUPPORTED_SWITCH_NOTICE =
+  "ADetailer noise multiplier and face restoration are not supported; the setting was ignored.";
 
 function normalizeNumber(value, fallbackValue) {
   const numeric = Number(value);
@@ -80,11 +83,8 @@ function buildUnitDefaults(catalog = {}) {
     use_sampler: normalizeBoolean(defaults.use_sampler, false),
     sampler_name: String(defaults.sampler_name ?? "DPM++ 2M Karras"),
     scheduler_name: String(defaults.scheduler_name ?? "Use same scheduler"),
-    use_noise_multiplier: normalizeBoolean(defaults.use_noise_multiplier, false),
-    noise_multiplier: normalizeNumber(defaults.noise_multiplier, 1.0),
     use_clip_skip: normalizeBoolean(defaults.use_clip_skip, false),
     clip_skip: normalizeInteger(defaults.clip_skip, 1),
-    restore_face: normalizeBoolean(defaults.restore_face, false),
     controlnet: {
       mode: "none",
       model: "",
@@ -151,11 +151,8 @@ function normalizeUnitPayload(rawUnit, catalog, fallbackUnit = null) {
     use_sampler: normalizeBoolean(rawUnit?.use_sampler, defaults.use_sampler),
     sampler_name: normalizeString(rawUnit?.sampler_name, defaults.sampler_name),
     scheduler_name: normalizeString(rawUnit?.scheduler_name, defaults.scheduler_name),
-    use_noise_multiplier: normalizeBoolean(rawUnit?.use_noise_multiplier, defaults.use_noise_multiplier),
-    noise_multiplier: normalizeNumber(rawUnit?.noise_multiplier, defaults.noise_multiplier),
     use_clip_skip: normalizeBoolean(rawUnit?.use_clip_skip, defaults.use_clip_skip),
     clip_skip: normalizeInteger(rawUnit?.clip_skip, defaults.clip_skip),
-    restore_face: normalizeBoolean(rawUnit?.restore_face, defaults.restore_face),
     controlnet: {
       ...defaults.controlnet,
       ...controlnet,
@@ -179,6 +176,11 @@ function normalizePayload(rawPayload, catalog, surface) {
       normalizeUnitPayload(rawUnits[index], catalog, defaults.units[index]),
     ),
   };
+}
+
+function holdsUnsupportedSwitch(rawPayload) {
+  const units = Array.isArray(rawPayload?.units) ? rawPayload.units : [];
+  return units.some((unit) => normalizeBoolean(unit?.use_noise_multiplier) || normalizeBoolean(unit?.restore_face));
 }
 
 function toSelectOptions(values, fallbackValues = []) {
@@ -324,6 +326,18 @@ export function createADetailerEditor(options) {
   body.appendChild(tabs);
   body.appendChild(shellRow);
 
+  const ignoredNotice = appendTextElement(body, "p", "rookieui-shell__hint", UNSUPPORTED_SWITCH_NOTICE);
+  ignoredNotice.id = `${idPrefix}-unsupported-notice`;
+  ignoredNotice.hidden = true;
+  // IMPORTANT: a stored switch has no control left, so the next sync drops it. Look at the raw payload before that,
+  // or the user is never told.
+  const reportIgnoredSwitch = (rawPayload) => {
+    if (holdsUnsupportedSwitch(rawPayload)) {
+      ignoredNotice.hidden = false;
+    }
+  };
+  reportIgnoredSwitch(parseJsonObjectField(hiddenInput?.value, {}));
+
   const panelHost = document.createElement("div");
   panelHost.className = "rookieui-shell__controlnet-panel-host rookieui-shell__adetailer-panel-host";
   body.appendChild(panelHost);
@@ -365,11 +379,8 @@ export function createADetailerEditor(options) {
         use_sampler: row.controls.useSampler.checked,
         sampler_name: row.controls.samplerName.value,
         scheduler_name: row.controls.schedulerName.value,
-        use_noise_multiplier: row.controls.useNoiseMultiplier.checked,
-        noise_multiplier: normalizeNumber(row.controls.noiseMultiplier.value, 1.0),
         use_clip_skip: row.controls.useClipSkip.checked,
         clip_skip: normalizeInteger(row.controls.clipSkip.value, 1),
-        restore_face: row.controls.restoreFace.checked,
         controlnet: {
           mode: row.controls.controlnetMode.value,
           model: row.controls.controlnetModel.value,
@@ -418,7 +429,6 @@ export function createADetailerEditor(options) {
     row.controls.vaeName.disabled = !row.controls.useVae.checked;
     row.controls.samplerName.disabled = !row.controls.useSampler.checked;
     row.controls.schedulerName.disabled = !row.controls.useSampler.checked;
-    row.controls.noiseMultiplier.disabled = !row.controls.useNoiseMultiplier.checked;
     row.controls.clipSkip.disabled = !row.controls.useClipSkip.checked;
     // A field whose switch is off is not drawn; it keeps its value and stays in the payload.
     Object.entries(row.separateFields).forEach(([switchName, fields]) => {
@@ -592,20 +602,12 @@ export function createADetailerEditor(options) {
       useSampler: createCheckbox(`${idPrefix}-use-sampler-${index}`, unitState.use_sampler),
       samplerName: createSelect(`${idPrefix}-sampler-name-${index}`, samplerChoices, unitState.sampler_name),
       schedulerName: createSelect(`${idPrefix}-scheduler-name-${index}`, schedulerChoices, unitState.scheduler_name),
-      useNoiseMultiplier: createCheckbox(`${idPrefix}-use-noise-multiplier-${index}`, unitState.use_noise_multiplier),
-      noiseMultiplier: createInput("number", `${idPrefix}-noise-multiplier-${index}`, String(unitState.noise_multiplier), {
-        step: 0.01,
-        min: 0.5,
-        max: 1.5,
-        inputMode: "decimal",
-      }),
       useClipSkip: createCheckbox(`${idPrefix}-use-clip-skip-${index}`, unitState.use_clip_skip),
       clipSkip: createInput("number", `${idPrefix}-clip-skip-${index}`, String(unitState.clip_skip), {
         step: 1,
         min: 1,
         max: 12,
       }),
-      restoreFace: createCheckbox(`${idPrefix}-restore-face-${index}`, unitState.restore_face),
       controlnetMode: createSelect(`${idPrefix}-controlnet-mode-${index}`, controlnetModes, unitState.controlnet.mode),
       controlnetModel: createSelect(`${idPrefix}-controlnet-model-${index}`, controlnetModels, unitState.controlnet.model),
       controlnetModule: createSelect(`${idPrefix}-controlnet-module-${index}`, controlnetModules, unitState.controlnet.module),
@@ -706,8 +708,6 @@ export function createADetailerEditor(options) {
       ["Use separate width/height", controls.useInpaintSize],
       ["Use separate CFG scale", controls.useCfgScale],
       ["Use separate VAE", controls.useVae],
-      ["Use separate noise multiplier", controls.useNoiseMultiplier],
-      ["Restore faces after ADetailer", controls.restoreFace],
     ].forEach(([labelText, control]) => createInlineCheckboxField(inpaintToggleGrid, labelText, control));
 
     const separateFields = {
@@ -724,7 +724,6 @@ export function createADetailerEditor(options) {
       ],
       useCfgScale: [createSliderRow(inpaintGrid, "ADetailer CFG scale", controls.cfgScale, controls.cfgScaleSlider)],
       useVae: [createField(inpaintGrid, "ADetailer VAE", controls.vaeName)],
-      useNoiseMultiplier: [createField(inpaintGrid, "Noise multiplier for img2img", controls.noiseMultiplier)],
     };
 
     const controlnetGrid = createSectionDetails(panel, "ControlNet", `${idPrefix}-controlnet-section-${index}`, appendTextElement);
@@ -779,6 +778,7 @@ export function createADetailerEditor(options) {
       return parseJsonObjectField(hiddenInput.value, buildDefaultPayload(catalog, surface));
     },
     setValue(nextPayload) {
+      reportIgnoredSwitch(nextPayload);
       state = normalizePayload(nextPayload, catalog, surface);
       topEnabled.checked = state.enabled;
       skipImg2Img.checked = surface === "img2img" ? state.skip_img2img : false;
@@ -822,11 +822,8 @@ export function createADetailerEditor(options) {
         row.controls.useSampler.checked = unit.use_sampler;
         row.controls.samplerName.value = unit.sampler_name;
         row.controls.schedulerName.value = unit.scheduler_name;
-        row.controls.useNoiseMultiplier.checked = unit.use_noise_multiplier;
-        row.controls.noiseMultiplier.value = String(unit.noise_multiplier);
         row.controls.useClipSkip.checked = unit.use_clip_skip;
         row.controls.clipSkip.value = String(unit.clip_skip);
-        row.controls.restoreFace.checked = unit.restore_face;
         row.controls.controlnetMode.value = unit.controlnet.mode;
         row.controls.controlnetModel.value = unit.controlnet.model;
         row.controls.controlnetModule.value = unit.controlnet.module;

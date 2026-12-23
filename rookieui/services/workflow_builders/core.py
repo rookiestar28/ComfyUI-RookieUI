@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 
 from rookieui.contracts.generation import (
     NormalizedImg2ImgRequest,
     NormalizedTxt2ImgRequest,
 )
+from rookieui.contracts.prompt_dsl import PromptLoraActivation
 
 
 class NodeIdAllocator:
@@ -242,7 +244,7 @@ def _resolve_diffusion_model_sources(
     return model_source, clip_source, vae_source
 
 
-def _resolve_model_sources(
+def _resolve_base_model_sources(
     workflow: dict[str, object],
     request: NormalizedTxt2ImgRequest | NormalizedImg2ImgRequest,
     *,
@@ -251,50 +253,84 @@ def _resolve_model_sources(
     primary_model_category = str(request.primary_model_category or "checkpoints").strip().lower()
     # CRITICAL: loader routing must follow normalized primary_model_category; inferring from base_family/profile reintroduces preset-switch path drift.
     if primary_model_category == "diffusion_models":
-        model_source, clip_source, vae_source = _resolve_diffusion_model_sources(
+        return _resolve_diffusion_model_sources(
             workflow,
             request=request,
             allocator=allocator,
         )
-    else:
-        checkpoint_id = allocator.next()
-        workflow[checkpoint_id] = _build_checkpoint_loader_node(request.checkpoint_name)
-        model_source = [checkpoint_id, 0]
-        clip_source = [checkpoint_id, 1]
-        vae_source = [checkpoint_id, 2]
+    checkpoint_id = allocator.next()
+    workflow[checkpoint_id] = _build_checkpoint_loader_node(request.checkpoint_name)
+    return [checkpoint_id, 0], [checkpoint_id, 1], [checkpoint_id, 2]
 
+
+def _page_lora_activations(
+    request: NormalizedTxt2ImgRequest | NormalizedImg2ImgRequest,
+) -> list[PromptLoraActivation]:
     lora_activations = list(request.lora_activations)
     if not lora_activations and request.lora_name:
         lora_activations = [
-            {
-                "name": request.lora_name,
-                "strength_model": request.lora_strength_model,
-                "strength_clip": request.lora_strength_clip,
-            }
+            PromptLoraActivation(
+                name=request.lora_name,
+                strength_model=request.lora_strength_model,
+                strength_clip=request.lora_strength_clip,
+                source="selector",
+            )
         ]
+    return lora_activations
 
-    if lora_activations:
-        # IMPORTANT: prompt-side inline LoRA and sidebar-selected LoRA must converge here; collapsing back to one decorative prompt token would break the A1111 extra-network seam.
-        for activation in lora_activations:
-            node_id = allocator.allocate_from(90)
-            workflow[node_id] = {
-                "class_type": "LoraLoader",
-                "inputs": {
-                    "model": model_source,
-                    "clip": clip_source,
-                    "lora_name": activation["name"] if isinstance(activation, dict) else activation.name,
-                    "strength_model": activation["strength_model"]
-                    if isinstance(activation, dict)
-                    else activation.strength_model,
-                    "strength_clip": activation["strength_clip"]
-                    if isinstance(activation, dict)
-                    else activation.strength_clip,
-                },
-            }
-            model_source = [node_id, 0]
-            clip_source = [node_id, 1]
 
-    return model_source, clip_source, vae_source
+def _append_lora_loader_chain(
+    workflow: dict[str, object],
+    *,
+    allocator: NodeIdAllocator,
+    model_source: list[object],
+    clip_source: list[object],
+    activations: list[PromptLoraActivation],
+) -> tuple[list[object], list[object]]:
+    # IMPORTANT: prompt-side inline LoRA and sidebar-selected LoRA must converge here; collapsing back to one decorative prompt token would break the A1111 extra-network seam.
+    for activation in activations:
+        node_id = allocator.allocate_from(90)
+        workflow[node_id] = {
+            "class_type": "LoraLoader",
+            "inputs": {
+                "model": model_source,
+                "clip": clip_source,
+                "lora_name": activation.name,
+                "strength_model": activation.strength_model,
+                "strength_clip": activation.strength_clip,
+            },
+        }
+        model_source = [node_id, 0]
+        clip_source = [node_id, 1]
+    return model_source, clip_source
+
+
+def _resolve_model_sources(
+    workflow: dict[str, object],
+    request: NormalizedTxt2ImgRequest | NormalizedImg2ImgRequest,
+    *,
+    allocator: NodeIdAllocator,
+) -> tuple[
+    list[object],
+    list[object],
+    list[object],
+    Callable[[list[PromptLoraActivation]], tuple[list[object], list[object]]],
+]:
+    """Return the page's model, CLIP and VAE, and a callable that builds another LoRA chain on the same loaders."""
+
+    base_model, base_clip, vae_source = _resolve_base_model_sources(workflow, request, allocator=allocator)
+
+    def lora_chain(activations: list[PromptLoraActivation]) -> tuple[list[object], list[object]]:
+        return _append_lora_loader_chain(
+            workflow,
+            allocator=allocator,
+            model_source=base_model,
+            clip_source=base_clip,
+            activations=activations,
+        )
+
+    model_source, clip_source = lora_chain(_page_lora_activations(request))
+    return model_source, clip_source, vae_source, lora_chain
 
 
 def _append_img2img_resize_node(

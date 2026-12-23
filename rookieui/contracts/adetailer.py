@@ -5,6 +5,7 @@ from typing import Any
 
 from rookieui.contracts.controlnet import NormalizedControlNetAdvancedRequest
 from rookieui.contracts.controlnet_integrated import build_controlnet_integrated_contract_meta
+from rookieui.contracts.prompt_dsl import PromptLoraActivation
 
 ADETAILER_INTEGRATED_CONTRACT_VERSION = "r74f77-20260414"
 ADETAILER_INTEGRATED_UI_VARIANT = "a1111_integrated_detailer"
@@ -147,6 +148,7 @@ class NormalizedADetailerUnitRequest:
     prompt_uses_main: bool = True
     negative_prompt_uses_main: bool = True
     refinement_context_id: str = ""
+    lora_activations: list[PromptLoraActivation] = field(default_factory=list)
     controlnet: NormalizedADetailerControlNetRequest = field(default_factory=NormalizedADetailerControlNetRequest)
 
     def to_payload(self) -> dict[str, Any]:

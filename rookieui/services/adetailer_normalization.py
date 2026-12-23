@@ -8,10 +8,13 @@ from rookieui.contracts.adetailer import (
 )
 from rookieui.services.model_inventory import resolve_primary_model_selector_context
 from rookieui.services.adetailer_refinement import (
+    attach_adetailer_unit_loras,
     build_normalized_unit_request,
     finalize_adetailer_warnings_and_diagnostics,
+    is_adetailer_unit_active,
 )
 from rookieui.services.adetailer_warnings import (
+    ADETAILER_WARNING_OPTION_NOT_SUPPORTED,
     ADETAILER_WARNING_SKIP_IMG2IMG_IGNORED,
     ADETAILER_WARNING_UNIT_LIMIT_TRUNCATED,
 )
@@ -96,6 +99,16 @@ def normalize_adetailer_payload(
         )
         for index in range(ADETAILER_INTEGRATED_DEFAULT_UNIT_COUNT)
     ]
+    # Only a unit that will run is checked: a tag in a switched-off unit refuses nothing and warns about nothing.
+    running = [enabled and not skip_img2img and is_adetailer_unit_active(unit) for unit in units]
+    units = [
+        attach_adetailer_unit_loras(unit, inventory=context.inventory, strict_match=strict_inventory_match)
+        if runs
+        else unit
+        for unit, runs in zip(units, running)
+    ]
+    if any(runs and (unit.use_noise_multiplier or unit.restore_face) for unit, runs in zip(units, running)):
+        warning_codes.append(ADETAILER_WARNING_OPTION_NOT_SUPPORTED)
 
     warning_codes, diagnostics = finalize_adetailer_warnings_and_diagnostics(
         enabled=enabled,

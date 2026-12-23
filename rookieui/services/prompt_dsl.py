@@ -902,6 +902,25 @@ def merge_lora_activations(
     return merged
 
 
+def merge_unit_lora_activations(
+    page_activations: list[PromptLoraActivation],
+    unit_activations: list[PromptLoraActivation],
+) -> list[PromptLoraActivation]:
+    """The page's list with a unit's own on top: a file the unit names takes the unit's strengths, in its place."""
+
+    merged: list[PromptLoraActivation] = []
+    placed: set[str] = set()
+    for activation in page_activations:
+        own = [entry for entry in unit_activations if entry.name == activation.name]
+        if not own:
+            merged.append(activation)
+        elif activation.name not in placed:
+            merged.extend(own)
+            placed.add(activation.name)
+    merged.extend(entry for entry in unit_activations if entry.name not in placed)
+    return merged
+
+
 def collect_model_only_lora_drift_warnings(
     activations: list[PromptLoraActivation],
 ) -> tuple[list[str], list[str]]:

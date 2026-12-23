@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import re
 from collections.abc import Callable
 
 from rookieui.contracts.adetailer import NormalizedADetailerUnitRequest
@@ -9,19 +8,26 @@ from rookieui.contracts.generation import (
     NormalizedImg2ImgRequest,
     NormalizedTxt2ImgRequest,
 )
+from rookieui.contracts.prompt_dsl import PromptLoraActivation
+from rookieui.services.adetailer_refinement import (
+    is_adetailer_unit_active as _is_adetailer_unit_active,
+    resolve_adetailer_prompt_text,
+)
 from rookieui.services.model_inventory import discover_model_inventory
 from rookieui.services.parity_matrix import (
     get_parity_profile,
     normalize_sampler_name,
     normalize_scheduler_name,
 )
-from rookieui.services.prompt_dsl import preprocess_prompt_bundle
+from rookieui.services.prompt_dsl import merge_unit_lora_activations, preprocess_prompt_bundle
 from rookieui.services.workflow_builders.controlnet import _apply_controlnet_unit_entries
 from rookieui.services.workflow_builders.core import (
     NodeIdAllocator,
+    _append_lora_loader_chain,
     _build_checkpoint_loader_node,
     _build_sampler_node,
     _build_vae_loader_node,
+    _page_lora_activations,
 )
 from rookieui.services.workflow_builders.output import (
     _append_decode_node,
@@ -34,24 +40,6 @@ from rookieui.services.workflow_builders.prompt_conditioning import (
     _uses_literal_prompt,
     _uses_sd_family_prompt_parity,
 )
-
-
-def _is_adetailer_unit_active(unit: NormalizedADetailerUnitRequest) -> bool:
-    detector = str(unit.detector or "").strip().lower()
-    return bool(unit.enabled and detector and detector != "none")
-
-
-def _resolve_adetailer_prompt_text(unit_prompt: str, main_prompt: str) -> str:
-    raw_prompt = str(unit_prompt or "").strip()
-    main = str(main_prompt or "").strip()
-    if not raw_prompt:
-        return main
-    segments = [segment.strip() for segment in re.split(r"\s*\[SEP\]\s*", raw_prompt)]
-    for segment in segments:
-        if not segment or "[SKIP]" in segment:
-            continue
-        return segment.replace("[PROMPT]", main).strip() or main
-    return main
 
 
 def _resolve_adetailer_sampler_override(
@@ -105,8 +93,8 @@ def _append_adetailer_unit_conditioning(
     width: int,
     height: int,
 ) -> tuple[str, str]:
-    prompt_text = _resolve_adetailer_prompt_text(unit.prompt, request.prompt)
-    negative_text = _resolve_adetailer_prompt_text(unit.negative_prompt, request.negative_prompt)
+    prompt_text = resolve_adetailer_prompt_text(unit.prompt, request.prompt)
+    negative_text = resolve_adetailer_prompt_text(unit.negative_prompt, request.negative_prompt)
     inventory = discover_model_inventory()
     prompt_bundle = preprocess_prompt_bundle(
         prompt_text,
@@ -195,6 +183,7 @@ def _append_adetailer_units(
     width: int,
     height: int,
     model_for_unit: Callable[[NormalizedADetailerUnitRequest, list[object]], list[object]] | None = None,
+    lora_sources: Callable[[list[PromptLoraActivation]], tuple[list[object], list[object]]] | None = None,
 ) -> list[object]:
     if not request.adetailer.enabled:
         return base_image_ref
@@ -210,7 +199,10 @@ def _append_adetailer_units(
         detail_model_source = model_source
         detail_clip_source = clip_source
         detail_vae_source = vae_source
-        if unit.use_checkpoint and unit.checkpoint_name and unit.checkpoint_name != "Use same checkpoint":
+        own_checkpoint = bool(
+            unit.use_checkpoint and unit.checkpoint_name and unit.checkpoint_name != "Use same checkpoint"
+        )
+        if own_checkpoint:
             checkpoint_id = allocator.next()
             workflow[checkpoint_id] = _build_checkpoint_loader_node(unit.checkpoint_name)
             detail_model_source = [checkpoint_id, 0]
@@ -220,6 +212,22 @@ def _append_adetailer_units(
             vae_id = allocator.next()
             workflow[vae_id] = _build_vae_loader_node(unit.vae_name)
             detail_vae_source = [vae_id, 0]
+
+        # A profile with model_for_unit loads LoRAs on the model only and does it there; its CLIP takes none.
+        if unit.lora_activations and model_for_unit is None:
+            if own_checkpoint:
+                detail_model_source, detail_clip_source = _append_lora_loader_chain(
+                    workflow,
+                    allocator=allocator,
+                    model_source=detail_model_source,
+                    clip_source=detail_clip_source,
+                    activations=unit.lora_activations,
+                )
+            elif lora_sources is not None:
+                # IMPORTANT: built again from the loaders, not on the page's chain, or a file that both name loads twice.
+                detail_model_source, detail_clip_source = lora_sources(
+                    merge_unit_lora_activations(_page_lora_activations(request), unit.lora_activations)
+                )
 
         # The given source is the one before the page's layer node, so each unit gets its own on top of the LoRAs.
         detail_clip_source = _append_clip_skip_node(
@@ -341,6 +349,7 @@ def _append_decode_adetailer_and_save(
     width: int,
     height: int,
     model_for_unit: Callable[[NormalizedADetailerUnitRequest, list[object]], list[object]] | None = None,
+    lora_sources: Callable[[list[PromptLoraActivation]], tuple[list[object], list[object]]] | None = None,
 ) -> None:
     _append_decode_node(
         workflow,
@@ -360,6 +369,7 @@ def _append_decode_adetailer_and_save(
         width=width,
         height=height,
         model_for_unit=model_for_unit,
+        lora_sources=lora_sources,
     )
     _append_save_node(
         workflow,

@@ -19,6 +19,7 @@ from rookieui.contracts.model_family_registry import (
 )
 from rookieui.contracts.prompt_dsl import PromptLoraActivation
 from rookieui.services.ideogram4 import IDEOGRAM4_MODE_CONTRACTS
+from rookieui.services.prompt_dsl import merge_unit_lora_activations
 from rookieui.services.workflow_builders.adetailer import (
     _append_decode_adetailer_and_save,
     _is_adetailer_unit_active,
@@ -1968,15 +1969,26 @@ def _build_z_image_workflow(request: NormalizedTxt2ImgRequest, *, turbo: bool) -
         return workflow
 
     def model_for_unit(detail_unit: NormalizedADetailerUnitRequest, image_ref: list[object]) -> list[object]:
+        unit_source = plain_source
+        if detail_unit.lora_activations:
+            # From the loader, not on top of the page's LoRAs, or a file that both name loads twice.
+            unit_source = _append_model_only_lora_chain(
+                workflow,
+                allocator=allocator,
+                model_source=[unet_id, 0],
+                inline_lora_activations=merge_unit_lora_activations(
+                    list(request.lora_activations), detail_unit.lora_activations
+                ),
+            )
         if str(detail_unit.controlnet.mode or "none").strip().lower() != "passthrough":
-            return plain_model
+            return with_shift(unit_source) if detail_unit.lora_activations else plain_model
         # The support check lets a repeat through with a Canny primary unit only. The map is made from the picture
         # being refined, at its own size; weight and mask are the primary unit's.
         canny_id = _append_canny_node(workflow, allocator=allocator, image_source=image_ref, unit=unit)
         source = _append_z_image_controlnet_model_patch_node(
             workflow,
             allocator=allocator,
-            model_source=plain_source,
+            model_source=unit_source,
             vae_source=[vae_id, 0],
             control_image_source=[canny_id, 0],
             mask_source=mask_ref,

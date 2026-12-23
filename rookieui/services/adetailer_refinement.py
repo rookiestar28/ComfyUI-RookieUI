@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import re
+from dataclasses import replace
+
 from rookieui.contracts.adetailer import (
     ADETAILER_CONTROLNET_MODES,
     ADETAILER_MASK_FILTER_METHODS,
@@ -14,6 +17,7 @@ from rookieui.services.coercion import coerce_bool as _coerce_bool
 from rookieui.services.coercion import coerce_float as _coerce_float
 from rookieui.services.coercion import coerce_int as _coerce_int
 from rookieui.services.controlnet import _normalize_controlnet_advanced_block
+from rookieui.services.prompt_dsl import preprocess_prompt_bundle
 from rookieui.services.adetailer_catalog import (
     DEFAULT_ADETAILER_CONTROLNET_MODULE,
     DEFAULT_ADETAILER_DETECTOR,
@@ -34,6 +38,42 @@ _ADETAILER_CHECKPOINT_SENTINELS = {"", "__host_default__", "Use same checkpoint"
 _ADETAILER_VAE_SENTINELS = {"", "Automatic", "Use same VAE"}
 _ADETAILER_SCHEDULER_SENTINELS = {"", "Use same scheduler"}
 _ADETAILER_SAMPLER_COMPATIBILITY_LABELS = {"DPM++ 2M Karras"}
+
+
+def is_adetailer_unit_active(unit: NormalizedADetailerUnitRequest) -> bool:
+    detector = str(unit.detector or "").strip().lower()
+    return bool(unit.enabled and detector and detector != "none")
+
+
+def resolve_adetailer_prompt_text(unit_prompt: str, main_prompt: str) -> str:
+    raw_prompt = str(unit_prompt or "").strip()
+    main = str(main_prompt or "").strip()
+    if not raw_prompt:
+        return main
+    segments = [segment.strip() for segment in re.split(r"\s*\[SEP\]\s*", raw_prompt)]
+    for segment in segments:
+        if not segment or "[SKIP]" in segment:
+            continue
+        return segment.replace("[PROMPT]", main).strip() or main
+    return main
+
+
+def attach_adetailer_unit_loras(
+    unit: NormalizedADetailerUnitRequest,
+    *,
+    inventory: object,
+    strict_match: bool,
+) -> NormalizedADetailerUnitRequest:
+    # IMPORTANT: read the same segment as the builder, with an empty main prompt, so only the unit's own tags count.
+    # The page's tags are already in the request; counting them here would load them twice.
+    bundle = preprocess_prompt_bundle(
+        resolve_adetailer_prompt_text(unit.prompt, ""),
+        resolve_adetailer_prompt_text(unit.negative_prompt, ""),
+        inventory_loras=getattr(inventory, "loras", None),
+        inventory_embeddings=getattr(inventory, "embeddings", None),
+        strict_match=strict_match,
+    )
+    return replace(unit, lora_activations=list(bundle.lora_activations))
 
 
 def normalize_choice(value: object, field_name: str, valid_values: tuple[str, ...], default_value: str) -> str:

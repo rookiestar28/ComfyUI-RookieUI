@@ -5,6 +5,7 @@ from rookieui.contracts.generation import (
     NormalizedTxt2ImgRequest,
 )
 from rookieui.contracts.model_family_registry import get_model_family_registry_entry
+from rookieui.contracts.prompt_dsl import PromptLoraActivation
 from rookieui.services.workflow_builders import prompt_conditioning
 from rookieui.services.workflow_builders.adetailer import _append_decode_adetailer_and_save
 from rookieui.services.workflow_builders.controlnet import _build_controlnet_pass_references
@@ -21,7 +22,7 @@ from rookieui.services.workflow_builders.non_sd_templates import _append_model_s
 def _build_sd15_txt2img_graph(request: NormalizedTxt2ImgRequest) -> dict[str, object]:
     allocator = NodeIdAllocator(start=1)
     workflow: dict[str, object] = {}
-    model_source, clip_source, vae_source = _resolve_model_sources(
+    model_source, clip_source, vae_source, lora_chain = _resolve_model_sources(
         workflow,
         request,
         allocator=allocator,
@@ -103,6 +104,7 @@ def _build_sd15_txt2img_graph(request: NormalizedTxt2ImgRequest) -> dict[str, ob
         vae_source=vae_source,
         width=request.width,
         height=request.height,
+        lora_sources=lora_chain,
     )
     return workflow
 
@@ -136,12 +138,18 @@ def _append_profile_sampling_shift(
 def _build_sdxl_txt2img_graph(request: NormalizedTxt2ImgRequest) -> dict[str, object]:
     allocator = NodeIdAllocator(start=1)
     workflow: dict[str, object] = {}
-    model_source, clip_source, vae_source = _resolve_model_sources(
+    model_source, clip_source, vae_source, lora_chain = _resolve_model_sources(
         workflow,
         request,
         allocator=allocator,
     )
     model_source = _append_profile_sampling_shift(workflow, request, allocator=allocator, model_source=model_source)
+
+    def unit_sources(activations: list[PromptLoraActivation]) -> tuple[list[object], list[object]]:
+        # The page's order: LoRAs, then the profile's shift.
+        model, clip = lora_chain(activations)
+        return _append_profile_sampling_shift(workflow, request, allocator=allocator, model_source=model), clip
+
     positive_id, negative_id = prompt_conditioning._build_sdxl_conditioning(
         workflow,
         request,
@@ -220,6 +228,7 @@ def _build_sdxl_txt2img_graph(request: NormalizedTxt2ImgRequest) -> dict[str, ob
         vae_source=vae_source,
         width=request.width,
         height=request.height,
+        lora_sources=unit_sources,
     )
     return workflow
 
@@ -227,7 +236,7 @@ def _build_sdxl_txt2img_graph(request: NormalizedTxt2ImgRequest) -> dict[str, ob
 def _build_sd15_img2img_graph(request: NormalizedImg2ImgRequest) -> dict[str, object]:
     allocator = NodeIdAllocator(start=1)
     workflow: dict[str, object] = {}
-    model_source, clip_source, vae_source = _resolve_model_sources(
+    model_source, clip_source, vae_source, lora_chain = _resolve_model_sources(
         workflow,
         request,
         allocator=allocator,
@@ -330,6 +339,7 @@ def _build_sd15_img2img_graph(request: NormalizedImg2ImgRequest) -> dict[str, ob
         vae_source=vae_source,
         width=request.width,
         height=request.height,
+        lora_sources=lora_chain,
     )
     return workflow
 
@@ -337,7 +347,7 @@ def _build_sd15_img2img_graph(request: NormalizedImg2ImgRequest) -> dict[str, ob
 def _build_sdxl_img2img_graph(request: NormalizedImg2ImgRequest) -> dict[str, object]:
     allocator = NodeIdAllocator(start=1)
     workflow: dict[str, object] = {}
-    model_source, clip_source, vae_source = _resolve_model_sources(
+    model_source, clip_source, vae_source, lora_chain = _resolve_model_sources(
         workflow,
         request,
         allocator=allocator,
@@ -442,6 +452,7 @@ def _build_sdxl_img2img_graph(request: NormalizedImg2ImgRequest) -> dict[str, ob
         vae_source=vae_source,
         width=request.width,
         height=request.height,
+        lora_sources=lora_chain,
     )
     return workflow
 
@@ -449,7 +460,7 @@ def _build_sdxl_img2img_graph(request: NormalizedImg2ImgRequest) -> dict[str, ob
 def _build_sd15_inpaint_graph(request: NormalizedImg2ImgRequest) -> dict[str, object]:
     allocator = NodeIdAllocator(start=1)
     workflow: dict[str, object] = {}
-    model_source, clip_source, vae_source = _resolve_model_sources(
+    model_source, clip_source, vae_source, lora_chain = _resolve_model_sources(
         workflow,
         request,
         allocator=allocator,
@@ -578,6 +589,7 @@ def _build_sd15_inpaint_graph(request: NormalizedImg2ImgRequest) -> dict[str, ob
         vae_source=vae_source,
         width=request.width,
         height=request.height,
+        lora_sources=lora_chain,
     )
     return workflow
 
@@ -585,7 +597,7 @@ def _build_sd15_inpaint_graph(request: NormalizedImg2ImgRequest) -> dict[str, ob
 def _build_sdxl_inpaint_graph(request: NormalizedImg2ImgRequest) -> dict[str, object]:
     allocator = NodeIdAllocator(start=1)
     workflow: dict[str, object] = {}
-    model_source, clip_source, vae_source = _resolve_model_sources(
+    model_source, clip_source, vae_source, lora_chain = _resolve_model_sources(
         workflow,
         request,
         allocator=allocator,
@@ -716,5 +728,6 @@ def _build_sdxl_inpaint_graph(request: NormalizedImg2ImgRequest) -> dict[str, ob
         vae_source=vae_source,
         width=request.width,
         height=request.height,
+        lora_sources=lora_chain,
     )
     return workflow
