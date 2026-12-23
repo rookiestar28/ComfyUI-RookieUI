@@ -33,7 +33,13 @@ async function openEditorWithPicture(page) {
   await expect(page.locator(`${EDITOR}-status`)).toHaveText("Source image ready for mask drawing.");
 }
 
+// Centred, so that neither the fold nor the title bar over the panel lies on the canvas.
+async function centre(page) {
+  await page.locator(CANVAS).evaluate((node) => node.scrollIntoView({ block: "center" }));
+}
+
 async function stroke(page, fraction) {
+  await centre(page);
   const box = await page.locator(CANVAS).boundingBox();
   const x = box.x + box.width * fraction;
   await page.mouse.move(x, box.y + box.height * 0.3);
@@ -45,9 +51,8 @@ async function stroke(page, fraction) {
 
 // What the user sees at the two places: read from a screenshot, not from the canvas.
 async function seen(page) {
-  const canvas = page.locator(CANVAS);
-  await canvas.scrollIntoViewIfNeeded();
-  const shot = (await canvas.screenshot()).toString("base64");
+  await centre(page);
+  const shot = (await page.locator(CANVAS).screenshot()).toString("base64");
   return page.evaluate(
     async ({ data, points }) => {
       const image = new Image();
