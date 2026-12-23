@@ -73,6 +73,22 @@ EXPECTED = {
     "z_image": ("qwen3_4b.safetensors", "ae.safetensors"),
     "z_image_turbo": ("qwen3_4b.safetensors", "ae.safetensors"),
 }
+HIDREAM = "clip_l_hidream.safetensors|clip_g_hidream.safetensors|t5xxl_fp8_e4m3fn_scaled.safetensors|" \
+    "llama_3.1_8b_instruct_fp8_scaled.safetensors"
+# The files the official templates name, where the installation above has another one or none.
+OFFICIAL = {
+    "anima": ("qwen_3_06b_base.safetensors", QWEN_VAE),
+    "chroma": ("t5xxl_fp8_e4m3fn_scaled.safetensors", "ae.safetensors"),
+    "flux": ("clip_l.safetensors|t5xxl_fp16.safetensors", "ae.safetensors"),
+    "flux2_dev": ("mistral_3_small_flux2_bf16.safetensors", "full_encoder_small_decoder.safetensors"),
+    "ideogram4": ("qwen3vl_8b_fp8_scaled.safetensors", "flux2-vae.safetensors"),
+    "klein_4b": ("qwen_3_4b.safetensors", "flux2-vae.safetensors"),
+    "klein_9b": ("qwen_3_8b_fp8mixed.safetensors", "full_encoder_small_decoder.safetensors"),
+    "hidream_i1_full": (HIDREAM, "ae.safetensors"),
+    "flux_kontext_dev_edit": ("clip_l.safetensors|t5xxl_fp8_e4m3fn_scaled.safetensors", "ae.safetensors"),
+    "z_image": ("qwen_3_4b.safetensors", "ae.safetensors"),
+    "z_image_turbo": ("qwen_3_4b.safetensors", "ae.safetensors"),
+}
 # Other spellings that must keep giving a file when the official name is not installed.
 OTHER_SPELLINGS = {
     "anima": ("qwen_3_06b_base.safetensors", "qwen-image\\qwen_image_vae_fp16.safetensors"),
@@ -97,13 +113,12 @@ class DefaultModelFileTests(unittest.TestCase):
             with self.subTest(profile_id=profile_id):
                 self.assertEqual(_defaults(profile_id, TEXT_ENCODERS, VAE), expected)
 
-    def test_the_order_of_the_inventory_does_not_change_an_official_file(self) -> None:
-        for profile_id, expected in EXPECTED.items():
-            with self.subTest(profile_id=profile_id):
-                # ideogram4's official encoder is not in this list, so its word hints decide by order.
-                if profile_id == "ideogram4":
-                    continue
-                self.assertEqual(_defaults(profile_id, TEXT_ENCODERS[::-1], VAE[::-1]), expected)
+    def test_the_official_files_win_in_any_order(self) -> None:
+        for profile_id, (text_encoders, vae) in OFFICIAL.items():
+            installed = (TEXT_ENCODERS + text_encoders.split("|"), VAE + [vae])
+            for encoders, vaes in (installed, (installed[0][::-1], installed[1][::-1])):
+                with self.subTest(profile_id=profile_id, first=encoders[0]):
+                    self.assertEqual(_defaults(profile_id, encoders, vaes), (text_encoders, vae))
 
     def test_files_of_other_families_are_never_the_default(self) -> None:
         for profile_id in EXPECTED:
