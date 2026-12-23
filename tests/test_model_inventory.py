@@ -5,7 +5,9 @@ import types
 import unittest
 from unittest import mock
 
+from rookieui.contracts.family_template_manifest import list_family_template_manifest_entries
 from rookieui.services.model_inventory import (
+    ModelInventorySnapshot,
     _HOST_MODEL_FOLDERS,
     _reset_inventory_cache_for_tests,
     discover_model_inventory,
@@ -704,6 +706,20 @@ class ModelInventoryTests(unittest.TestCase):
                 self.assertEqual(resolve_text_encoder_selector_context(profile_id, snapshot), expectation["text_encoder"])
                 self.assertEqual(resolve_vae_selector_context(profile_id, snapshot), expectation["vae"])
                 self.assertEqual(resolve_template_lora_selector_context(profile_id, snapshot), expectation["template_lora"])
+
+    def test_a_family_folder_name_alone_does_not_make_a_lora_the_template_lora(self) -> None:
+        labels = {
+            entry.id: entry.official_template_lora_label
+            for entry in list_family_template_manifest_entries()
+            if entry.official_template_lora_label
+        }
+        foreign = [f"{folder}\\synthetic_style.safetensors" for folder in ("Flux", "Flux2", "Krea2", "Qwen", "FireRed")]
+        for profile_id, label in labels.items():
+            with self.subTest(profile_id=profile_id):
+                others = ModelInventorySnapshot(source="host", loras=foreign)
+                self.assertEqual(resolve_template_lora_selector_context(profile_id, others), "")
+                official = ModelInventorySnapshot(source="host", loras=[*foreign, f"synthetic\\{label}"])
+                self.assertEqual(resolve_template_lora_selector_context(profile_id, official), f"synthetic\\{label}")
 
     def test_resolve_template_lora_selector_context_requires_official_template_variants(self) -> None:
         module = types.SimpleNamespace(

@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import {
   buildImg2ImgPayloadFromElements,
   buildTxt2ImgPayloadFromElements,
+  buildTxt2ImgSubmissionPayloadFromElements,
   parseJsonObjectArrayField,
   parseJsonObjectField,
   parseStringArrayField,
@@ -104,6 +105,26 @@ describe("generation payload state helpers", () => {
     expect(readOptionalNumericValue(input("  "))).toBeNull();
     expect(readOptionalNumericValue(input("3.25"))).toBe(3.25);
   });
+
+  test.each(["sdxl", "krea2_turbo", "flux2_dev", "ideogram4", "moss_image_base"])(
+    "Generate sends every field of the full txt2img payload for %s",
+    (profile) => {
+      const elements = createTxt2ImgElements({
+        profileState: input(profile),
+        templateLoraEnabled: checkbox(profile === "flux2_dev"),
+        editMegapixels: input("1.5"),
+        mossSlgEnabled: checkbox(false),
+      });
+      const full = buildTxt2ImgPayloadFromElements(elements);
+      const sent = buildTxt2ImgSubmissionPayloadFromElements(elements);
+      for (const [key, value] of Object.entries(full)) {
+        expect([key, sent[key]]).toEqual([key, value]);
+      }
+      expect(Object.keys(sent).filter((key) => !(key in full))).toEqual(
+        profile === "moss_image_base" ? [] : ["edit_megapixels"],
+      );
+    },
+  );
 
   test("builds txt2img payloads from DOM-like element snapshots", () => {
     const payload = buildTxt2ImgPayloadFromElements(createTxt2ImgElements({ profileState: input("sdxl") }));
