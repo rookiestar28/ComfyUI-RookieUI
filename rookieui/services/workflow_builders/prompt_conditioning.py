@@ -341,6 +341,30 @@ def _resolve_conditioning_prompt_encoder(
     return "sdxl"
 
 
+def _append_clip_skip_node(
+    workflow: dict[str, object],
+    *,
+    allocator: NodeIdAllocator,
+    clip_source: list[object],
+    clip_skip: int,
+) -> list[object]:
+    """Stop CLIP ``clip_skip`` layers before the end; a value of 1 leaves the source as it is."""
+
+    if clip_skip <= 1:
+        return clip_source
+    clip_node_id = allocator.next()
+    # CRITICAL: the node takes the CLIP it was given. A fixed loader id skips every LoRA in between and drops their
+    # CLIP weights without an error.
+    workflow[clip_node_id] = {
+        "class_type": "CLIPSetLastLayer",
+        "inputs": {
+            "clip": clip_source,
+            "stop_at_clip_layer": -clip_skip,
+        },
+    }
+    return [clip_node_id, 0]
+
+
 def _build_sd15_conditioning(
     workflow: dict[str, object],
     request: NormalizedTxt2ImgRequest | NormalizedImg2ImgRequest,
@@ -349,18 +373,12 @@ def _build_sd15_conditioning(
     clip_source: list[object],
 ) -> tuple[str, str]:
     use_rookieui_prompt_encoder = _uses_sd_family_prompt_parity(request)
-    if request.clip_skip > 1:
-        clip_node_id = allocator.next()
-        # CRITICAL: the node takes the CLIP it was given. A fixed loader id skips every LoRA in between and drops their
-        # CLIP weights without an error.
-        workflow[clip_node_id] = {
-            "class_type": "CLIPSetLastLayer",
-            "inputs": {
-                "clip": clip_source,
-                "stop_at_clip_layer": -request.clip_skip,
-            },
-        }
-        clip_source = [clip_node_id, 0]
+    clip_source = _append_clip_skip_node(
+        workflow,
+        allocator=allocator,
+        clip_source=clip_source,
+        clip_skip=request.clip_skip,
+    )
     positive_id = _compile_prompt_semantic_conditioning(
         workflow,
         allocator=allocator,

@@ -11,6 +11,7 @@ from rookieui.contracts.generation import (
 )
 from rookieui.services.model_inventory import discover_model_inventory
 from rookieui.services.parity_matrix import (
+    get_parity_profile,
     normalize_sampler_name,
     normalize_scheduler_name,
 )
@@ -27,6 +28,7 @@ from rookieui.services.workflow_builders.output import (
     _append_save_node,
 )
 from rookieui.services.workflow_builders.prompt_conditioning import (
+    _append_clip_skip_node,
     _compile_prompt_semantic_conditioning,
     _resolve_conditioning_prompt_encoder,
     _uses_literal_prompt,
@@ -79,6 +81,17 @@ def _resolve_adetailer_sampler_override(
             default_scheduler=request.scheduler_name,
         )
     return normalized_sampler, normalized_scheduler
+
+
+def _resolve_adetailer_clip_skip(
+    unit: NormalizedADetailerUnitRequest,
+    request: NormalizedTxt2ImgRequest | NormalizedImg2ImgRequest,
+) -> int:
+    """A unit takes the page's Clip Skip unless it asks for its own, on profiles that support it."""
+
+    if not get_parity_profile(request.profile).supports_clip_skip:
+        return 1
+    return unit.clip_skip if unit.use_clip_skip else request.clip_skip
 
 
 def _append_adetailer_unit_conditioning(
@@ -207,6 +220,14 @@ def _append_adetailer_units(
             vae_id = allocator.next()
             workflow[vae_id] = _build_vae_loader_node(unit.vae_name)
             detail_vae_source = [vae_id, 0]
+
+        # The given source is the one before the page's layer node, so each unit gets its own on top of the LoRAs.
+        detail_clip_source = _append_clip_skip_node(
+            workflow,
+            allocator=allocator,
+            clip_source=detail_clip_source,
+            clip_skip=_resolve_adetailer_clip_skip(unit, request),
+        )
 
         positive_id, negative_id = _append_adetailer_unit_conditioning(
             workflow,
