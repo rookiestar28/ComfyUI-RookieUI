@@ -18,6 +18,8 @@ from rookieui.contracts.family_template_manifest import (
     build_text_encoder_priority_hints_by_profile,
     build_text_encoder_sequence_hints_by_profile,
     build_vae_deny_hints_by_profile,
+    build_official_text_encoder_names_by_profile,
+    build_official_vae_names_by_profile,
     build_vae_hints_by_profile,
     build_vae_priority_hints_by_profile,
 )
@@ -74,6 +76,8 @@ _PROFILE_TEMPLATE_LORA_PRIORITY_HINTS = build_template_lora_priority_hints_by_pr
 _PROFILE_VAE_HINTS = build_vae_hints_by_profile()
 _PROFILE_VAE_PRIORITY_HINTS = build_vae_priority_hints_by_profile()
 _PROFILE_VAE_DENY_HINTS = build_vae_deny_hints_by_profile()
+_PROFILE_OFFICIAL_TEXT_ENCODER_NAMES = build_official_text_encoder_names_by_profile()
+_PROFILE_OFFICIAL_VAE_NAMES = build_official_vae_names_by_profile()
 _NATIVE_ULTRALYTICS_MODEL_FOLDERS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("ultralytics", ("ultralytics",)),
     ("ultralytics_bbox", ("ultralytics", "bbox")),
@@ -338,6 +342,17 @@ def _normalize_selector_token(value: str) -> str:
     return str(value or "").replace("\\", "/").strip().lower()
 
 
+def _find_official_selectors(selectors: list[str], names: tuple[str, ...]) -> list[str]:
+    # IMPORTANT: official file names before any word hint. A word like "ae" or "qwen" is in the names of other
+    # families, and a wrong file only shows at the sampler, as a tensor size error.
+    return [
+        selector
+        for name in names
+        for selector in selectors
+        if _normalize_selector_token(selector).rsplit("/", 1)[-1] == name.lower()
+    ]
+
+
 def _canonicalize_profile_id(profile_id: str) -> str:
     normalized_profile_id = str(profile_id or "").strip().lower()
     if not normalized_profile_id:
@@ -462,6 +477,11 @@ def _resolve_profile_text_encoder_default(
     if not candidate_selectors:
         return ""
 
+    official = _find_official_selectors(
+        candidate_selectors, _PROFILE_OFFICIAL_TEXT_ENCODER_NAMES.get(normalized_profile_id, ())
+    )
+    if official:
+        return official[0]
     matched_by_priority = _find_selector_by_priority(
         candidate_selectors,
         _PROFILE_TEXT_ENCODER_PRIORITY_HINTS.get(normalized_profile_id, ()),
@@ -486,6 +506,9 @@ def _find_text_encoder_sequence(
     candidate_selectors = _filter_explicit_diffusion_selectors(selectors)
     if not candidate_selectors:
         return []
+    # Official files first, so each slot takes one of them when it is installed.
+    official = _find_official_selectors(candidate_selectors, _PROFILE_OFFICIAL_TEXT_ENCODER_NAMES.get(profile_id, ()))
+    candidate_selectors = official + [value for value in candidate_selectors if value not in official]
 
     normalized_candidates = [
         (_normalize_selector_token(selector), selector)
@@ -589,6 +612,9 @@ def _resolve_profile_vae_default(
     if not candidate_selectors:
         return ""
 
+    official = _find_official_selectors(candidate_selectors, _PROFILE_OFFICIAL_VAE_NAMES.get(normalized_profile_id, ()))
+    if official:
+        return official[0]
     candidate_selectors = _filter_selectors_by_deny_hints(
         candidate_selectors,
         _PROFILE_VAE_DENY_HINTS.get(normalized_profile_id, ()),
