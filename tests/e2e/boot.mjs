@@ -1109,6 +1109,13 @@ async function handleE2EFetch(url, options = {}) {
   }
 
   if (route.startsWith("/rookieui/queue")) {
+    // A queue that changed after the page loaded; a test sets it.
+    if (window.__rookieuiQueue) {
+      return new Response(JSON.stringify(window.__rookieuiQueue), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
     // The five jobs the Queue board draws, for the measured comparison with it.
     if (params.get("queueBoard") === "1") {
       const jobs = [
