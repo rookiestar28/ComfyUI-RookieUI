@@ -208,6 +208,62 @@ class PromptDslTests(unittest.TestCase):
                 strict_match=True,
             )
 
+    def test_preprocess_prompt_bundle_finds_inline_lora_without_file_extension(self) -> None:
+        inventory = ["detail_tweaker.safetensors", "detail_v1.5.safetensors", "Flux\\CinematicBoost.safetensors", "old.ckpt"]
+        for typed, expected in (
+            ("detail_tweaker", "detail_tweaker.safetensors"),
+            ("Detail_Tweaker", "detail_tweaker.safetensors"),
+            ("detail_v1.5", "detail_v1.5.safetensors"),
+            ("old", "old.ckpt"),
+            ("CinematicBoost", "Flux\\CinematicBoost.safetensors"),
+            ("Flux/CinematicBoost", "Flux\\CinematicBoost.safetensors"),
+            ("Flux\\CinematicBoost", "Flux\\CinematicBoost.safetensors"),
+        ):
+            for network in ("lora", "lyco"):
+                for strict_match in (True, False):
+                    with self.subTest(typed=typed, network=network, strict_match=strict_match):
+                        try:
+                            result = preprocess_prompt_bundle(
+                                f"skyline <{network}:{typed}:0.8>",
+                                "",
+                                inventory_loras=inventory,
+                                strict_match=strict_match,
+                            )
+                        except ValueError as exc:
+                            self.fail(str(exc))
+                        self.assertEqual([entry.name for entry in result.lora_activations], [expected])
+
+    def test_preprocess_prompt_bundle_never_guesses_between_inline_lora_files(self) -> None:
+        inventory = ["Flux/detail.safetensors", "SDXL/detail.safetensors", "glow.safetensors", "glow.pt"]
+
+        def names(prompt: str, *, strict_match: bool = True) -> list[str]:
+            result = preprocess_prompt_bundle(prompt, "", inventory_loras=inventory, strict_match=strict_match)
+            return [entry.name for entry in result.lora_activations]
+
+        with self.assertRaisesRegex(ValueError, "Flux/detail.safetensors, SDXL/detail.safetensors"):
+            names("skyline <lora:detail:0.8>")
+        with self.assertRaisesRegex(ValueError, "glow.safetensors, glow.pt"):
+            names("skyline <lora:glow:0.8>")
+        self.assertEqual(names("skyline <lora:SDXL/detail:0.8>"), ["SDXL/detail.safetensors"])
+        self.assertEqual(names("skyline <lora:glow.pt:0.8>"), ["glow.pt"])
+        self.assertEqual(names("skyline <lora:detail:0.8>", strict_match=False), ["detail"])
+
+    def test_merge_lora_activations_recognizes_the_short_inline_name(self) -> None:
+        preprocessed = preprocess_prompt_bundle(
+            "cinematic skyline <lora:detail_tweaker:0.8>",
+            "",
+            inventory_loras=["detail_tweaker.safetensors"],
+        )
+
+        merged = merge_lora_activations(
+            preprocessed.lora_activations,
+            explicit_lora_name="detail_tweaker.safetensors",
+            explicit_strength_model=0.65,
+            explicit_strength_clip=0.55,
+        )
+
+        self.assertEqual([(entry.name, entry.source) for entry in merged], [("detail_tweaker.safetensors", "selector")])
+
     def test_normalize_prompt_attention_for_weighted_encode_rewrites_square_brackets(self) -> None:
         normalized = normalize_prompt_attention_for_weighted_encode("portrait [soft light]")
 

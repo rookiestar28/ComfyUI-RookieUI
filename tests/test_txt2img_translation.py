@@ -722,6 +722,14 @@ class Txt2ImgTranslationTests(unittest.TestCase):
         self.assertEqual(normalized.lora_activations[0].strength_model, 0.8)
         self.assertEqual(normalized.lora_activations[0].strength_clip, 0.8)
 
+    def test_translate_txt2img_request_loads_the_full_file_name_for_a_short_inline_lora(self) -> None:
+        normalized = normalize_txt2img_request({"prompt": "city skyline <lora:detail_tweaker:0.8>"})
+
+        workflow = translate_txt2img_request(normalized).to_payload()["workflow"]
+
+        loaders = [node["inputs"]["lora_name"] for node in workflow.values() if node["class_type"] == "LoraLoader"]
+        self.assertEqual(loaders, ["detail_tweaker.safetensors"])
+
     def test_normalize_txt2img_request_exposes_prompt_semantics_and_warning_codes(self) -> None:
         normalized = normalize_txt2img_request(
             {

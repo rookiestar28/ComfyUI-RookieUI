@@ -769,6 +769,36 @@ def _build_prompt_semantic_plan(
     return plan, list(dict.fromkeys(warnings))
 
 
+def _resolve_inline_lora_name(raw_name: str, *, inventory_selectors: list[str] | None, strict_match: bool) -> str:
+    name = resolve_inventory_selector(
+        raw_name,
+        "inline_lora_name",
+        default_value="",
+        inventory_selectors=inventory_selectors,
+    )
+    selectors = [value for value in (inventory_selectors or []) if isinstance(value, str) and value.strip()]
+    if not name or name in selectors:
+        return name
+
+    # A1111 prompts leave out the file extension, and often the folder. IMPORTANT: strip the extension from the host
+    # entries only; stripping the typed name would turn "detail_v1.5" into "detail_v1".
+    typed = name.lower()
+    short_names = [(value, os.path.splitext(build_host_selector_key(value))[0].lower()) for value in selectors]
+    matches = [value for value, short_name in short_names if short_name == typed]
+    if not matches and "/" not in typed:
+        matches = [value for value, short_name in short_names if short_name.rsplit("/", 1)[-1] == typed]
+    if len(matches) == 1:
+        return matches[0]
+    if strict_match and matches:
+        listed = ", ".join(matches[:3]) + (", ..." if len(matches) > 3 else "")
+        raise ValueError(
+            f"inline_lora_name '{name}' fits several LoRA files: {listed}. Write the folder and the file extension."
+        )
+    if strict_match and selectors:
+        raise ValueError("inline_lora_name must match a host inventory entry.")
+    return name
+
+
 def _build_inline_lora_activation(
     params: _ExtraNetworkParams,
     *,
@@ -778,10 +808,8 @@ def _build_inline_lora_activation(
     if not params.positional or not params.positional[0]:
         raise ValueError("inline LoRA syntax requires a model name.")
 
-    lora_name = resolve_inventory_selector(
+    lora_name = _resolve_inline_lora_name(
         params.positional[0],
-        "inline_lora_name",
-        default_value="",
         inventory_selectors=inventory_selectors,
         strict_match=strict_match,
     )
