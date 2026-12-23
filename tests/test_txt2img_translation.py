@@ -2929,7 +2929,7 @@ class Txt2ImgTranslationTests(unittest.TestCase):
             ],
         )
 
-    def test_adetailer_unit_lora_on_z_image_turbo_is_model_only(self) -> None:
+    def test_adetailer_unit_lora_on_z_image_turbo(self) -> None:
         patch = "Z-Image\\Z-Image-Turbo-Fun-Controlnet-Union.safetensors"
         inventory = _unit_lora_inventory(
             diffusion_models=["zimage\\z_image_turbo_bf16.safetensors"],
@@ -2939,19 +2939,22 @@ class Txt2ImgTranslationTests(unittest.TestCase):
             default_vae="ae.safetensors",
             default_text_encoder="qwen_3_4b.safetensors",
         )
-        loaders = [
-            f"LoraLoaderModelOnly {_UNIT_LORA} 0.7",
-            f"LoraLoaderModelOnly {_PAGE_LORA} 0.8",
-            "UNETLoader zimage\\z_image_turbo_bf16.safetensors",
-        ]
+        shift = "ModelSamplingAuraFlow"
+        loader = "UNETLoader zimage\\z_image_turbo_bf16.safetensors"
+        model_only = [f"LoraLoaderModelOnly {_UNIT_LORA} 0.7", f"LoraLoaderModelOnly {_PAGE_LORA} 0.8", loader]
+        with_clip = [f"LoraLoader {_UNIT_LORA} 0.7", f"LoraLoader {_PAGE_LORA} 0.8", loader]
         control = {"enabled": True, "module": "canny", "model": patch, "image_asset": "source-image"}
-        for name, extra, unit, patches in (
-            ("alone", {}, {}, []),
+        controlled = {"controlnet_units": [control]}
+        # Beside a ControlNet unit Turbo keeps its own template and loads LoRAs on the model only; without one the
+        # graph is the SDXL-style one.
+        for name, page, unit, expected in (
+            ("without ControlNet", {}, {}, [shift, *with_clip]),
+            ("beside ControlNet", controlled, {}, [shift, *model_only]),
             (
                 "repeating the ControlNet unit",
-                {"controlnet_units": [control]},
+                controlled,
                 {"controlnet": {"mode": "passthrough"}},
-                ["QwenImageDiffsynthControlnet"],
+                [shift, "QwenImageDiffsynthControlnet", *model_only],
             ),
         ):
             with self.subTest(name):
@@ -2960,11 +2963,12 @@ class Txt2ImgTranslationTests(unittest.TestCase):
                     inventory=inventory,
                     profile="z_image_turbo",
                     prompt="master portrait <lora:page_a:0.8>",
-                    **extra,
+                    **page,
                 )
 
-                self.assertEqual(model_chains(workflow)[-1], ["ModelSamplingAuraFlow", *patches, *loaders])
-                self.assertNotIn("LoraLoader", [node["class_type"] for node in workflow.values()])
+                self.assertEqual(model_chains(workflow)[-1], expected)
+                if page:
+                    self.assertNotIn("LoraLoader", [node["class_type"] for node in workflow.values()])
 
     def test_adetailer_unit_lora_name_is_refused_like_a_page_lora_name(self) -> None:
         for name, message in (
