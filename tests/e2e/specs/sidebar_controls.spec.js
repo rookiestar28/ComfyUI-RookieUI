@@ -241,8 +241,12 @@ for (const { theme, ink, off, value, chevron } of DISABLED_FIELDS) {
 }
 
 // The disabled controls on screen, and those of them that are not drawn in the disabled ink.
-const inksOfDisabled = (page, ink) =>
-  page.evaluate((off) => {
+const inksOfDisabled = async (page, ink) => {
+  // A colour read in the middle of a transition is neither the old nor the new one.
+  await page.evaluate(() => Promise.allSettled(document.getAnimations()
+    .filter((animation) => animation instanceof CSSTransition)
+    .map((animation) => animation.finished)));
+  return page.evaluate((off) => {
     const fields = "button, select, textarea, input:not([type=checkbox], [type=radio], [type=file])";
     const checked = [];
     const wrong = [];
@@ -263,20 +267,19 @@ const inksOfDisabled = (page, ink) =>
     }
     return { checked, wrong };
   }, ink);
+};
 
 for (const { theme, off } of DISABLED_FIELDS) {
   test(`whatever is switched off reads as off in the ${theme} theme`, async ({ page }) => {
     await openShell(page, theme);
-    const soft = expect.configure({ soft: true });
     const seen = new Set();
-    const check = (view) =>
-      soft
-        .poll(async () => {
-          const { checked, wrong } = await inksOfDisabled(page, off);
-          checked.forEach((name) => seen.add(name));
-          return wrong;
-        }, { message: view })
-        .toEqual([]);
+    const strays = new Set();
+    // Collected over all views and asserted once, so that one failing view does not hide the next.
+    const check = async () => {
+      const { checked, wrong } = await inksOfDisabled(page, off);
+      checked.forEach((name) => seen.add(name));
+      wrong.forEach((line) => strays.add(line));
+    };
 
     for (const tab of ["txt2img", "img2img", "extras", "pnginfo", "queue"]) {
       await page.locator(`#rookieui-tab-${tab}`).click();
@@ -285,14 +288,14 @@ for (const { theme, off } of DISABLED_FIELDS) {
       }));
       const workbench = page.locator(`#rookieui-${tab}-workbench-toggle`);
       if (await workbench.isVisible()) await workbench.click();
-      await check(tab);
+      await check();
       const units = page.locator(
         ".rookieui-shell__controlnet-tabs > .rookieui-shell__subtab:visible, "
           + ".rookieui-shell__adetailer-tabs > .rookieui-shell__subtab:visible",
       );
       for (let index = 0; index < (await units.count()); index += 1) {
         await units.nth(index).click();
-        await check(`${tab}, unit tab ${index}`);
+        await check();
       }
     }
 
@@ -300,8 +303,9 @@ for (const { theme, off } of DISABLED_FIELDS) {
     await page.locator("#rookieui-tab-img2img").click();
     await page.locator("#rookieui-img2img-preset").selectOption("qwen_image_edit");
     await expect(page.locator("#rookieui-img2img-generation-mode-inpaint")).toBeDisabled();
-    await check("img2img with an image-edit profile");
+    await check();
 
+    expect([...strays]).toEqual([]);
     // The sweep means nothing unless it met the controls it was written for.
     expect([...seen]).toEqual(expect.arrayContaining([
       "rookieui-img2img-source-remove",
