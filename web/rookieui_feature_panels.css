@@ -292,7 +292,7 @@
 
 .rookieui-shell__prompt-workbench-card {
   align-content: start;
-  gap: 0;
+  gap: 2px;
   padding: 8px 12px;
   border: 0;
   border-radius: var(--rookieui-radius-plate);
