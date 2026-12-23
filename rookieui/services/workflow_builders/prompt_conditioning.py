@@ -351,10 +351,12 @@ def _build_sd15_conditioning(
     use_rookieui_prompt_encoder = _uses_sd_family_prompt_parity(request)
     if request.clip_skip > 1:
         clip_node_id = allocator.next()
+        # CRITICAL: the node takes the CLIP it was given. A fixed loader id skips every LoRA in between and drops their
+        # CLIP weights without an error.
         workflow[clip_node_id] = {
             "class_type": "CLIPSetLastLayer",
             "inputs": {
-                "clip": ["1", 1],
+                "clip": clip_source,
                 "stop_at_clip_layer": -request.clip_skip,
             },
         }
