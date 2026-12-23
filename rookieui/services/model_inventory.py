@@ -572,12 +572,18 @@ def _generation_text_encoder_selectors(inventory: ModelInventorySnapshot) -> lis
 
 def missing_selector_message(field_name: str, profile_id: str) -> str:
     """Why a diffusion profile cannot run without this file, naming one to install: the field may be hidden."""
-    official = {
-        "text_encoder_name": _PROFILE_OFFICIAL_TEXT_ENCODER_NAMES,
-        "vae_name": _PROFILE_OFFICIAL_VAE_NAMES,
-    }[field_name].get(profile_id, ())
     message = f"{field_name} requires a family-specific host selector for profile '{profile_id}'."
-    return f"{message} Install '{official[0]}' or another file of the same model." if official else message
+    if field_name == "vae_name":
+        # Several VAE names are alternatives of one model; several encoder names are all needed together.
+        names = _PROFILE_OFFICIAL_VAE_NAMES.get(profile_id, ())[:1]
+    else:
+        names = _PROFILE_OFFICIAL_TEXT_ENCODER_NAMES.get(profile_id, ())
+    if not names:
+        return message
+    quoted = [f"'{name}'" for name in names]
+    if len(quoted) == 1:
+        return f"{message} Install {quoted[0]} or another file of the same model."
+    return f"{message} Install {', '.join(quoted[:-1])} and {quoted[-1]}, or other files of the same models."
 
 
 def resolve_text_encoder_selector_context(
