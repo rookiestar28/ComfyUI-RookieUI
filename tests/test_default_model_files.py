@@ -215,6 +215,13 @@ class MissingFileMessageTests(unittest.TestCase):
                         f"Install '{official}' or another file of the same model.",
                     )
 
+    def test_a_profile_that_needs_several_encoders_names_each(self) -> None:
+        self.assertEqual(
+            self._message("txt2img", "flux", "flux\\flux1-dev.safetensors", FOREIGN_TEXT_ENCODERS, FOREIGN_VAE),
+            "text_encoder_name requires a family-specific host selector for profile 'flux'. "
+            "Install 'clip_l.safetensors' and 't5xxl_fp16.safetensors', or other files of the same models.",
+        )
+
     def test_a_profile_without_an_official_name_keeps_the_message(self) -> None:
         model = "qwen_image_2.1_int8_convrot.safetensors"
         for surface, profile_id in (("txt2img", "qwen_image_21"), ("img2img", "qwen_image_21_edit")):
