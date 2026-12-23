@@ -89,7 +89,7 @@ describe("icon catalogue", () => {
 });
 
 describe("shipped scripts", () => {
-  test("use every catalogue name but the four drawn for the feature panels", () => {
+  test("use every name of the catalogue except its fallback", () => {
     const sources = shippedScripts()
       .filter((file) => file !== "rookieui_icons.js")
       .map(read)
