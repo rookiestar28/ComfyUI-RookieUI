@@ -17,6 +17,40 @@ function normalizeSelectionRect(startX, startY, endX, endY, canvasWidth, canvasH
   };
 }
 
+const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
+// #b49aff at half strength where the mask is white, nothing where it is black: the alpha is half the brightness.
+const MASK_TINT_MATRIX = [
+  [0, 0, 0, 0, 180 / 255],
+  [0, 0, 0, 0, 154 / 255],
+  [0, 0, 0, 0, 1],
+  [0.1063, 0.3576, 0.0361, 0, 0],
+];
+let maskTintCount = 0;
+
+/*
+ * The mask canvas holds black and white pixels, which are what Apply Mask sends. Only its face is a tint, so that the
+ * picture stays visible: a colour matrix on the element, which changes no pixel.
+ * IMPORTANT: the holder has no size and is out of flow, never display:none, which can drop the filter.
+ */
+function createMaskTint(idPrefix) {
+  maskTintCount += 1;
+  const holder = document.createElementNS(SVG_NAMESPACE, "svg");
+  holder.setAttribute("width", "0");
+  holder.setAttribute("height", "0");
+  holder.setAttribute("aria-hidden", "true");
+  holder.setAttribute("focusable", "false");
+  holder.style.position = "absolute";
+  const filter = document.createElementNS(SVG_NAMESPACE, "filter");
+  filter.id = `${idPrefix}-tint-${maskTintCount}`;
+  filter.setAttribute("color-interpolation-filters", "sRGB");
+  const matrix = document.createElementNS(SVG_NAMESPACE, "feColorMatrix");
+  matrix.setAttribute("type", "matrix");
+  matrix.setAttribute("values", MASK_TINT_MATRIX.flat().join(" "));
+  filter.appendChild(matrix);
+  holder.appendChild(filter);
+  return { holder, reference: `url("#${filter.id}")` };
+}
+
 function createEditorButton(id, text, title, options = {}) {
   const button = document.createElement("button");
   button.type = "button";
@@ -233,6 +267,11 @@ export function createImg2ImgMaskCanvasEditor({
   const canvas = document.createElement("canvas");
   canvas.className = "rookieui-shell__mask-editor-canvas";
   stage.appendChild(canvas);
+
+  const maskTint = createMaskTint(idPrefix);
+  stage.appendChild(maskTint.holder);
+  canvas.style.filter = maskTint.reference;
+  canvas.dataset.tinted = "true";
 
   const selectionBox = document.createElement("div");
   selectionBox.className = "rookieui-shell__mask-editor-selection";

@@ -716,6 +716,18 @@
   opacity: 0.9;
 }
 
+.rookieui-shell__mask-editor-canvas[data-tinted="true"] {
+  opacity: 1;
+}
+
+/* Where the filter is not applied the mask keeps its plain face. */
+@media (forced-colors: active) {
+  .rookieui-shell__mask-editor-canvas[data-tinted="true"] {
+    filter: none !important;
+    opacity: 0.9;
+  }
+}
+
 .rookieui-shell__mask-editor-selection {
   position: absolute;
   border: 1px dashed color-mix(in srgb, var(--rookieui-accent) 72%, var(--rookieui-mix-light));
