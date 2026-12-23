@@ -316,6 +316,19 @@ for (const { theme, off } of DISABLED_FIELDS) {
   });
 }
 
+// An image-edit profile leaves the other mode keys on screen but off. They must not answer the pointer.
+test("a switched-off mode key keeps its face on hover", async ({ page }) => {
+  await openShell(page);
+  await page.locator("#rookieui-tab-img2img").click();
+  await page.locator("#rookieui-img2img-preset").selectOption("qwen_image_edit");
+  const key = page.locator("#rookieui-img2img-generation-mode-inpaint");
+  await expect(key).toBeDisabled();
+
+  const face = await computed(key, "backgroundImage");
+  await key.hover();
+  expect(await computed(key, "backgroundImage")).toBe(face);
+});
+
 // Only the inpaint graphs read Grow Mask, so it is off in the other modes. What is sent does not change with that.
 test("Grow Mask is off outside inpainting and is still sent", async ({ page }) => {
   await openShell(page);
