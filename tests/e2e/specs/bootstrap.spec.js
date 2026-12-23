@@ -129,15 +129,15 @@ test("loads the RookieUI bootstrap harness", async ({ page }) => {
     const rail = rect(".rookieui-shell__prompt-band > .rookieui-shell__action-rail");
     return {
       topDelta: Math.abs(rect(".rookieui-shell__card").top - rail.top),
-      bottomDelta: Math.abs(rect("#rookieui-prompt").bottom - rect(".rookieui-shell__mini-actions").bottom),
+      tileGap: rect(".rookieui-shell__mini-actions").top - rect("#rookieui-txt2img-submit").bottom,
     };
   });
   expect(alignment.topDelta).toBeLessThanOrEqual(1);
-  expect(alignment.bottomDelta).toBeLessThanOrEqual(1);
+  expect(Math.abs(alignment.tileGap - 12)).toBeLessThanOrEqual(1);
   const txt2imgHeroHeight = await page.locator("#rookieui-txt2img-submit").evaluate((node) => {
     return Math.round(node.getBoundingClientRect().height);
   });
-  expect(txt2imgHeroHeight).toBe(132);
+  expect(txt2imgHeroHeight).toBe(80);
   await expect(page.locator("#rookieui-txt2img-action-target")).toBeVisible();
   await expect(page.locator("#rookieui-txt2img-apply-action-target")).toBeVisible();
   await expect(page.locator("#rookieui-txt2img-open-queue-icon .rookieui-shell__mini-action-icon svg")).toHaveAttribute("data-icon", "queue");

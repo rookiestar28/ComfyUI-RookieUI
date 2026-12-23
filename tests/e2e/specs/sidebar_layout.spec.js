@@ -68,12 +68,16 @@ for (const surface of ["txt2img", "img2img"]) {
 
     near(prompt.height, 160);
     near(negative.height, 124);
-    near(hero.height, 132);
+    near(hero.height, 80);
     near(rail.y, card.y);
-    near(tiles.y + tiles.height, prompt.y + prompt.height);
+    near(tiles.y, hero.y + hero.height + 12);
+    near(tiles.width, hero.width);
     near(rail.width, 272);
     const negativeCard = await box(page, `${pane} .rookieui-shell__card >> nth=1`);
     near(rail.y + rail.height, negativeCard.y + negativeCard.height);
+
+    await page.locator("#rookieui-tab-extras").click();
+    expect((await box(page, "#rookieui-extras-submit")).height).toBe(hero.height);
   });
 }
 

@@ -511,6 +511,10 @@ describe("prompt workbench shell", () => {
     expect(document.getElementById("inline-negative-workbench-inline-translate")?.getAttribute("aria-label")).toBe("Translate");
     expect(document.getElementById("inline-negative-workbench-inline-settings")?.getAttribute("aria-label")).toBe("Prefs");
     expect(document.getElementById("inline-negative-workbench-inline-settings")?.hasAttribute("title")).toBe(false);
+    const settingsCaption = document.getElementById("inline-negative-workbench-inline-settings-caption");
+    expect(settingsCaption?.textContent).toBe("Preferences");
+    expect(settingsCaption?.parentElement?.firstElementChild).toBe(settingsCaption);
+    expect(settingsCaption?.parentElement?.getAttribute("aria-labelledby")).toBe(settingsCaption?.id);
     expect(document.getElementById("inline-negative-workbench-inline-settings-hoverbox")?.dataset.pwUi).toBe(
       "inline-settings-hoverbox",
     );
@@ -663,6 +667,7 @@ describe("prompt workbench shell", () => {
     await flushPromises();
 
     expect(document.getElementById("inline-language-workbench-inline-language")?.textContent).toBe("ZH-TW / 正向");
+    expect(document.getElementById("inline-language-workbench-inline-settings-caption")?.textContent).toBe("偏好設定");
     expect(document.getElementById("inline-language-workbench-assist-language")?.value).toBe("zh-TW");
     expect(bootstrapState.updatePromptWorkbenchConfigRequest).toHaveBeenCalledWith(
       expect.objectContaining({ language: "zh-TW" }),

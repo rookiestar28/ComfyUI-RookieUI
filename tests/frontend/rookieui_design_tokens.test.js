@@ -128,6 +128,7 @@ const SURFACES = ["bg-root", "bg-panel", "bg-panel-soft", "bg-elevated", "bg-inp
 const PLATES = ["bg-root", "bg-panel", "bg-panel-soft"];
 const ICON_TONES = [
   "tone-metadata", "tone-inpaint", "tone-extras", "tone-queue", "tone-transfer", "tone-danger", "tone-neutral",
+  "tone-info", "tone-warn",
 ];
 const CHIP_TONES = ["tone-ok", "tone-info", "tone-warn", "tone-bad", "tone-idle"];
 // The white label on the orange face is kept by choice, knowing it is below 4.5:1.
