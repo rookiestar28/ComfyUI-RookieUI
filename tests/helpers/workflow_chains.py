@@ -27,3 +27,31 @@ def clip_chains(workflow: dict[str, dict]) -> list[list[str]]:
             link = source["inputs"].get("clip")
         chains.append(chain)
     return chains
+
+
+def model_chains(workflow: dict[str, dict]) -> list[list[str]]:
+    """For every sampler, list the nodes its ``model`` input passes through, nearest first.
+
+    Samplers keep the order in which the graph was built: the page's first, then one for each ADetailer unit.
+    A LoRA loader is listed with its file and model strength.
+    """
+
+    chains: list[list[str]] = []
+    for node in workflow.values():
+        if "latent_image" not in node["inputs"]:
+            continue
+        chain: list[str] = []
+        link = node["inputs"]["model"]
+        while link is not None:
+            source = workflow[link[0]]
+            inputs = source["inputs"]
+            step = source["class_type"]
+            for key in ("lora_name", "ckpt_name", "unet_name"):
+                if key in inputs:
+                    step = f"{step} {inputs[key]}"
+            if "lora_name" in inputs:
+                step = f"{step} {inputs['strength_model']}"
+            chain.append(step)
+            link = inputs.get("model")
+        chains.append(chain)
+    return chains

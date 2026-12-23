@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -9,7 +10,7 @@ from rookieui.api import routes
 from rookieui.contracts.models import ModelInventorySnapshot
 from rookieui.services.img2img import normalize_img2img_request
 from rookieui.services.workflow_translation import translate_img2img_request
-from tests.helpers.workflow_chains import clip_chains
+from tests.helpers.workflow_chains import clip_chains, model_chains
 
 
 class _FakeJsonRequest:
@@ -757,6 +758,62 @@ class Img2ImgTranslationTests(unittest.TestCase):
 
     def test_translate_img2img_inpaint_request_keeps_the_lora_under_clip_skip(self) -> None:
         self._assert_clip_skip_keeps_the_lora({"mask_asset": "portrait-mask", "mode": "inpaint"})
+
+    def _unit_lora_host(self) -> contextlib.ExitStack:
+        inventory = ModelInventorySnapshot(
+            source="host",
+            checkpoints=["SD15\\base.safetensors"],
+            loras=["page_a.safetensors", "Unit\\unit_b.safetensors"],
+            ultralytics_bbox=["face_yolov8n.pt"],
+            default_checkpoint="SD15\\base.safetensors",
+            default_vae="Automatic",
+            default_text_encoder="Automatic",
+        )
+        patches = contextlib.ExitStack()
+        for module in ("img2img", "adetailer", "workflow_builders.adetailer"):
+            patches.enter_context(
+                mock.patch(f"rookieui.services.{module}.discover_model_inventory", return_value=inventory)
+            )
+        return patches
+
+    def test_translate_img2img_adetailer_unit_loads_the_lora_of_its_prompt(self) -> None:
+        with self._unit_lora_host():
+            normalized = normalize_img2img_request(
+                {
+                    "prompt": "portrait cleanup <lora:page_a:0.8>",
+                    "image_asset": "portrait-input",
+                    "adetailer": {
+                        "enabled": True,
+                        "units": [
+                            {"enabled": True, "detector": "face_yolov8n.pt", "prompt": "face <lora:unit_b:0.7>"}
+                        ],
+                    },
+                }
+            )
+            workflow = translate_img2img_request(normalized).to_payload()["workflow"]
+
+        checkpoint = "CheckpointLoaderSimple SD15\\base.safetensors"
+        page = ["LoraLoader page_a.safetensors 0.8", checkpoint]
+        self.assertEqual(model_chains(workflow), [page, ["LoraLoader Unit\\unit_b.safetensors 0.7", *page]])
+
+    def test_img2img_adetailer_unit_lora_is_not_checked_when_img2img_skips_the_pass(self) -> None:
+        with self._unit_lora_host():
+            normalized = normalize_img2img_request(
+                {
+                    "prompt": "portrait cleanup",
+                    "image_asset": "portrait-input",
+                    "adetailer": {
+                        "enabled": True,
+                        "skip_img2img": True,
+                        "units": [
+                            {"enabled": True, "detector": "face_yolov8n.pt", "prompt": "face <lora:missing:1>"}
+                        ],
+                    },
+                }
+            )
+            workflow = translate_img2img_request(normalized).to_payload()["workflow"]
+
+        self.assertEqual(len(model_chains(workflow)), 1)
 
     def test_translate_img2img_adetailer_unit_takes_the_page_clip_skip(self) -> None:
         normalized = normalize_img2img_request(

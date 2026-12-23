@@ -12,7 +12,8 @@ from rookieui.api import routes
 from rookieui.contracts.models import ModelInventorySnapshot
 from rookieui.services.txt2img import normalize_txt2img_request
 from rookieui.services.workflow_translation import translate_txt2img_request
-from tests.helpers.workflow_chains import clip_chains
+from tests.helpers.workflow_chains import clip_chains, model_chains
+from tests.test_profile_feature_support import SUPPORT, _inventory as _profile_inventory
 
 _ENHANCED_PROFILES = ("krea2_turbo", "ernie_image", "ernie_image_turbo")
 
@@ -77,6 +78,39 @@ def _host_nodes(mappings: dict[str, object] | None) -> Iterator[None]:
             sys.modules.pop("nodes", None)
         else:
             sys.modules["nodes"] = mock.Mock(NODE_CLASS_MAPPINGS=mappings)
+        yield
+
+
+_BASE_CKPT = "SD15\\base.safetensors"
+_DETAIL_CKPT = "SD15\\detailer.safetensors"
+_PAGE_LORA = "page_a.safetensors"
+_UNIT_LORA = "Unit\\unit_b.safetensors"
+_UNKNOWN_LORA = "inline_lora_name must match a host inventory entry."
+_OPTION_CODE = "ADETAILER_OPTION_NOT_SUPPORTED"
+
+
+def _unit_lora_inventory(**extra: object) -> ModelInventorySnapshot:
+    values: dict[str, object] = {
+        "source": "host",
+        "checkpoints": [_BASE_CKPT, _DETAIL_CKPT],
+        "loras": [_PAGE_LORA, _UNIT_LORA, "Unit\\twin.safetensors", "Other\\twin.safetensors"],
+        "ultralytics_bbox": ["face_yolov8n.pt", "hand_yolov8n.pt"],
+        "default_checkpoint": _BASE_CKPT,
+        "default_vae": "Automatic",
+        "default_text_encoder": "Automatic",
+        **extra,
+    }
+    return ModelInventorySnapshot(**values)
+
+
+@contextlib.contextmanager
+def _unit_lora_host(inventory: ModelInventorySnapshot) -> Iterator[None]:
+    """One host list for the request, the ADetailer normalizer and the ADetailer builder."""
+    with contextlib.ExitStack() as patches:
+        for module in ("txt2img", "adetailer", "workflow_builders.adetailer"):
+            patches.enter_context(
+                mock.patch(f"rookieui.services.{module}.discover_model_inventory", return_value=inventory)
+            )
         yield
 
 
@@ -2789,6 +2823,219 @@ class Txt2ImgTranslationTests(unittest.TestCase):
 
                 self.assertEqual(skipped, plain)
                 self.assertNotIn("CLIPSetLastLayer", [node["class_type"] for node in skipped.values()])
+
+    def _translate_unit_loras(
+        self,
+        *units: dict[str, object],
+        inventory: ModelInventorySnapshot | None = None,
+        **payload: object,
+    ) -> dict:
+        with _unit_lora_host(inventory or _unit_lora_inventory()):
+            _, workflow = self._translate_with_adetailer(*units, **payload)
+        return workflow
+
+    def _sd_model(self, *loras: str, checkpoint: str = _BASE_CKPT) -> list[str]:
+        return [*(f"LoraLoader {entry}" for entry in loras), f"CheckpointLoaderSimple {checkpoint}"]
+
+    def _sd_clip(self, *files: str, checkpoint: str = _BASE_CKPT) -> list[str]:
+        return [*(f"LoraLoader[1] {name}" for name in files), f"CheckpointLoaderSimple[1] {checkpoint}"]
+
+    def test_adetailer_unit_loads_the_lora_of_its_own_prompt(self) -> None:
+        workflow = self._translate_unit_loras(
+            {"prompt": "detailed face <lora:unit_b:0.7>"}, prompt="master portrait <lora:page_a:0.8>"
+        )
+
+        page = self._sd_model(f"{_PAGE_LORA} 0.8")
+        unit = self._sd_model(f"{_UNIT_LORA} 0.7", f"{_PAGE_LORA} 0.8")
+        self.assertEqual(model_chains(workflow), [page, unit])
+        page_clip = self._sd_clip(_PAGE_LORA)
+        unit_clip = self._sd_clip(_UNIT_LORA, _PAGE_LORA)
+        self.assertEqual(clip_chains(workflow), [page_clip, page_clip, unit_clip, unit_clip])
+
+    def test_adetailer_unit_strength_replaces_the_page_strength_of_the_same_file(self) -> None:
+        workflow = self._translate_unit_loras(
+            {"prompt": "face <lora:page_a:0.3>"}, prompt="master portrait <lora:page_a:0.8>"
+        )
+
+        self.assertEqual(
+            model_chains(workflow),
+            [self._sd_model(f"{_PAGE_LORA} 0.8"), self._sd_model(f"{_PAGE_LORA} 0.3")],
+        )
+
+    def test_adetailer_unit_without_a_tag_keeps_the_page_sources(self) -> None:
+        workflow = self._translate_unit_loras(
+            {"prompt": "face <lora:unit_b:0.7>"},
+            {"detector": "hand_yolov8n.pt", "prompt": "hands"},
+            prompt="master portrait <lora:page_a:0.8>",
+        )
+
+        page = self._sd_model(f"{_PAGE_LORA} 0.8")
+        unit = self._sd_model(f"{_UNIT_LORA} 0.7", f"{_PAGE_LORA} 0.8")
+        self.assertEqual(model_chains(workflow), [page, unit, page])
+        samplers = [node["inputs"]["model"] for node in workflow.values() if "latent_image" in node["inputs"]]
+        self.assertEqual(samplers[0], samplers[2])
+
+    def test_adetailer_unit_on_its_own_checkpoint_loads_only_its_own_lora(self) -> None:
+        workflow = self._translate_unit_loras(
+            {"prompt": "face <lora:unit_b:0.7>", "use_checkpoint": True, "checkpoint_name": _DETAIL_CKPT},
+            prompt="master portrait <lora:page_a:0.8>",
+        )
+
+        self.assertEqual(
+            model_chains(workflow),
+            [
+                self._sd_model(f"{_PAGE_LORA} 0.8"),
+                self._sd_model(f"{_UNIT_LORA} 0.7", checkpoint=_DETAIL_CKPT),
+            ],
+        )
+        self.assertEqual(clip_chains(workflow)[2:], [self._sd_clip(_UNIT_LORA, checkpoint=_DETAIL_CKPT)] * 2)
+
+    def test_adetailer_unit_lora_stays_below_the_clip_skip_layer(self) -> None:
+        workflow = self._translate_unit_loras(
+            {"prompt": "face <lora:unit_b:0.7>"}, prompt="master portrait <lora:page_a:0.8>", clip_skip=2
+        )
+
+        layer = "CLIPSetLastLayer[0] -2"
+        self.assertEqual(clip_chains(workflow)[2:], [[layer, *self._sd_clip(_UNIT_LORA, _PAGE_LORA)]] * 2)
+
+    def test_adetailer_unit_loads_the_lora_of_its_negative_prompt(self) -> None:
+        workflow = self._translate_unit_loras({"negative_prompt": "blurry <lora:unit_b:0.5>"})
+
+        self.assertEqual(model_chains(workflow), [self._sd_model(), self._sd_model(f"{_UNIT_LORA} 0.5")])
+
+    def test_adetailer_unit_lora_takes_the_profile_sampling_shift(self) -> None:
+        inventory = _unit_lora_inventory(
+            diffusion_models=["zimage\\z_image_bf16.safetensors"],
+            vae=["ae.safetensors"],
+            text_encoders=["qwen_3_4b.safetensors"],
+            default_vae="ae.safetensors",
+            default_text_encoder="qwen_3_4b.safetensors",
+        )
+
+        workflow = self._translate_unit_loras(
+            {"prompt": "face <lora:unit_b:0.7>"},
+            inventory=inventory,
+            profile="z_image",
+            prompt="master portrait <lora:page_a:0.8>",
+        )
+
+        shift = "ModelSamplingAuraFlow"
+        loader = "UNETLoader zimage\\z_image_bf16.safetensors"
+        self.assertEqual(
+            model_chains(workflow),
+            [
+                [shift, f"LoraLoader {_PAGE_LORA} 0.8", loader],
+                [shift, f"LoraLoader {_UNIT_LORA} 0.7", f"LoraLoader {_PAGE_LORA} 0.8", loader],
+            ],
+        )
+
+    def test_adetailer_unit_lora_on_z_image_turbo_is_model_only(self) -> None:
+        patch = "Z-Image\\Z-Image-Turbo-Fun-Controlnet-Union.safetensors"
+        inventory = _unit_lora_inventory(
+            diffusion_models=["zimage\\z_image_turbo_bf16.safetensors"],
+            vae=["ae.safetensors"],
+            text_encoders=["qwen_3_4b.safetensors"],
+            model_patches=[patch],
+            default_vae="ae.safetensors",
+            default_text_encoder="qwen_3_4b.safetensors",
+        )
+        loaders = [
+            f"LoraLoaderModelOnly {_UNIT_LORA} 0.7",
+            f"LoraLoaderModelOnly {_PAGE_LORA} 0.8",
+            "UNETLoader zimage\\z_image_turbo_bf16.safetensors",
+        ]
+        control = {"enabled": True, "module": "canny", "model": patch, "image_asset": "source-image"}
+        for name, extra, unit, patches in (
+            ("alone", {}, {}, []),
+            (
+                "repeating the ControlNet unit",
+                {"controlnet_units": [control]},
+                {"controlnet": {"mode": "passthrough"}},
+                ["QwenImageDiffsynthControlnet"],
+            ),
+        ):
+            with self.subTest(name):
+                workflow = self._translate_unit_loras(
+                    {"prompt": "face <lora:unit_b:0.7>", **unit},
+                    inventory=inventory,
+                    profile="z_image_turbo",
+                    prompt="master portrait <lora:page_a:0.8>",
+                    **extra,
+                )
+
+                self.assertEqual(model_chains(workflow)[-1], ["ModelSamplingAuraFlow", *patches, *loaders])
+                self.assertNotIn("LoraLoader", [node["class_type"] for node in workflow.values()])
+
+    def test_adetailer_unit_lora_name_is_refused_like_a_page_lora_name(self) -> None:
+        for name, message in (
+            ("missing", _UNKNOWN_LORA),
+            ("twin", "inline_lora_name 'twin' fits several LoRA files"),
+        ):
+            for field in ("prompt", "negative_prompt"):
+                with self.subTest(name=name, field=field):
+                    with self.assertRaisesRegex(ValueError, message):
+                        self._translate_unit_loras({field: f"face <lora:{name}:1>"})
+
+    def test_adetailer_unit_that_does_not_run_may_name_any_lora(self) -> None:
+        wrong = {"prompt": "face <lora:missing:1>"}
+        for name, unit, block in (
+            ("unit switched off", {**wrong, "enabled": False}, True),
+            ("no detector", {**wrong, "detector": "None"}, True),
+            ("block switched off", wrong, False),
+        ):
+            with self.subTest(name), _unit_lora_host(_unit_lora_inventory()):
+                normalized = normalize_txt2img_request(
+                    {
+                        "prompt": "master portrait",
+                        "adetailer": {
+                            "enabled": block,
+                            "units": [{"enabled": True, "detector": "face_yolov8n.pt", **unit}],
+                        },
+                    }
+                )
+
+                self.assertEqual(translate_txt2img_request(normalized).to_payload()["workflow_kind"], "txt2img-sd15")
+
+    def test_adetailer_controls_without_effect_are_warned_about_once(self) -> None:
+        def normalize(*units: dict[str, object]):
+            return normalize_txt2img_request(
+                {
+                    "prompt": "master portrait",
+                    "adetailer": {
+                        "enabled": True,
+                        "units": [{"enabled": True, "detector": "face_yolov8n.pt", **unit} for unit in units],
+                    },
+                }
+            ).adetailer
+
+        plain = normalize({}, {})
+        block = normalize({"use_noise_multiplier": True}, {"restore_face": True})
+
+        self.assertEqual(block.warning_codes.count(_OPTION_CODE), 1)
+        self.assertIn(
+            "ADetailer noise multiplier and face restoration are not supported; the setting was ignored.",
+            block.warnings,
+        )
+        self.assertEqual(block.diagnostics["degraded"], plain.diagnostics["degraded"])
+        self.assertNotIn(_OPTION_CODE, normalize({}, {"enabled": False, "restore_face": True}).warning_codes)
+
+    def test_every_profile_with_adetailer_loads_a_page_lora(self) -> None:
+        # A new profile with ADetailer but without LoRA loading would drop a unit's tag without a word.
+        for profile, features in SUPPORT.items():
+            if "adetailer" not in features:
+                continue
+            with self.subTest(profile=profile):
+                inventory = _profile_inventory(profile)
+                with mock.patch("rookieui.services.txt2img.discover_model_inventory", return_value=inventory):
+                    normalized = normalize_txt2img_request(
+                        {
+                            "profile": profile,
+                            "prompt": "master portrait <lora:synthetic_detail.safetensors:1>",
+                        }
+                    )
+                workflow = translate_txt2img_request(normalized).to_payload()["workflow"]
+
+                self.assertRegex(str(model_chains(workflow)[0]), "LoraLoader(ModelOnly)? synthetic_detail")
 
     def test_translate_txt2img_request_builds_sdxl_workflow(self) -> None:
         normalized = normalize_txt2img_request(
