@@ -557,6 +557,20 @@ async function handleE2EFetch(url, options = {}) {
     );
   }
 
+  if (route === "/rookieui/controlnet/control_types") {
+    // The depth preprocessors take no thresholds (_NO_THRESHOLD_BASES in rookieui/services/controlnet_profiles.py).
+    // IMPORTANT: answer the profiles only. A control_types entry replaces the module list the sidebar holds, and an
+    // "All" entry with a short list leaves the pickers without their modules.
+    const depth = ["depth", "depth_anything_v2", "depth_anything", "depth_midas", "depth_zoe", "depth_leres"];
+    const profiles = Object.fromEntries(
+      depth.map((key) => [key, { option_key: key, ui_fields: ["processor_res", "pixel_perfect"] }]),
+    );
+    return new Response(JSON.stringify({ preprocessor_profiles: profiles }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+
   if (route === "/rookieui/controlnet/detect") {
     return new Response(
       JSON.stringify({
