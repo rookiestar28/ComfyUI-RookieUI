@@ -98,6 +98,29 @@ OTHER_SPELLINGS = {
     "flux": ("clip_l.safetensors|t5xxl_fp16.safetensors", "Flux\\ae.safetensors"),
 }
 
+# Spellings that already gave a file before official names were looked for. The encoder field is hidden on most of
+# these profiles, so a user could not repair a default that is lost.
+FLUX1_VAE_PROFILES = (
+    "z_image", "z_image_turbo", "chroma", "longcat_image", "longcat_image_edit",
+    "hidream_i1_dev_fp8", "hidream_i1_fast", "hidream_i1_full",
+)
+QWEN_VL_PROFILES = (
+    "qwen_image", "qwen_image_edit", "qwen_image_edit_multi_lora", "qwen_image_edit_2511", "firered_image_edit",
+    "firered_image_edit_lightning", "longcat_image", "longcat_image_edit",
+)
+VAE_SPELLINGS = (
+    (FLUX1_VAE_PROFILES, ("Flux-Krea-vae.safetensors", "flux_vae.safetensors", "flux1-ae.safetensors")),
+    ((*FLUX1_VAE_PROFILES, "flux", "flux_krea_dev", "flux_kontext_dev_edit"), ("ae_fp16.safetensors",)),
+    (("klein_4b",), ("flux-2-vae.safetensors",)),
+)
+TEXT_ENCODER_SPELLINGS = (
+    (("z_image", "z_image_turbo", "klein_4b"), ("Qwen3-4B.safetensors",)),
+    (("klein_9b",), ("Qwen3-8B.safetensors",)),
+    (("anima",), ("Qwen3-0.6B.safetensors", "qwen3_0.6b.safetensors")),
+    (QWEN_VL_PROFILES, ("qwen2.5_vl_7b.safetensors", "qwen_2.5-vl-7b.safetensors")),
+    (("chroma",), ("t5-v1_1-xxl.safetensors",)),
+)
+
 
 def _defaults(profile_id: str, text_encoders: list[str], vae: list[str]) -> tuple[str, str]:
     inventory = ModelInventorySnapshot(source="host", text_encoders=text_encoders, vae=vae)
@@ -129,6 +152,29 @@ class DefaultModelFileTests(unittest.TestCase):
         for profile_id, (text_encoders, vae) in OTHER_SPELLINGS.items():
             with self.subTest(profile_id=profile_id):
                 self.assertEqual(_defaults(profile_id, text_encoders.split("|"), [vae]), (text_encoders, vae))
+
+    def test_spellings_that_gave_a_file_still_do(self) -> None:
+        for profiles, names in VAE_SPELLINGS:
+            for profile_id in profiles:
+                for name in names:
+                    with self.subTest(profile_id=profile_id, name=name):
+                        self.assertEqual(_defaults(profile_id, [], [name])[1], name)
+        for profiles, names in TEXT_ENCODER_SPELLINGS:
+            for profile_id in profiles:
+                for name in names:
+                    with self.subTest(profile_id=profile_id, name=name):
+                        self.assertEqual(_defaults(profile_id, [name], [])[0], name)
+
+    def test_the_looser_spelling_rule_lets_no_other_family_in(self) -> None:
+        for profile_id in (*FLUX1_VAE_PROFILES, "flux", "flux_krea_dev", "flux_kontext_dev_edit"):
+            with self.subTest(profile_id=profile_id):
+                flux2 = ["flux2-vae.safetensors", "flux-2-klein-vae.safetensors"]
+                self.assertEqual(_defaults(profile_id, [], flux2)[1], "")
+        # "int8_bf16" is not an 8B model, and UMT5 is not T5.
+        self.assertEqual(_defaults("ideogram4", ["qwen3vl_4b_int8_bf16.safetensors"], [])[0], "")
+        for profile_id in ("chroma", "flux"):
+            with self.subTest(profile_id=profile_id):
+                self.assertEqual(_defaults(profile_id, ["umt5_xxl_fp16.safetensors"], [])[0], "")
 
 
 if __name__ == "__main__":
