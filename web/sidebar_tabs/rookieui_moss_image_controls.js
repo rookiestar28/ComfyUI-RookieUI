@@ -86,8 +86,10 @@ export function createMossImageController({ elements, form, submitButton, profil
         disabledBefore.delete(input);
       }
     });
+    // IMPORTANT: applySizeLimits owns the size step and runs on every model change, before this. Write only MOSS's own:
+    // a value written here for the other models replaced theirs, and the arrows then made sizes the backend refuses.
     [elements.width, elements.widthSlider, elements.height, elements.heightSlider].filter(Boolean)
-      .forEach(input => { input.step = active ? "16" : "8"; });
+      .forEach(input => { if (active) input.step = "16"; });
     const capability = capabilities?.moss_image?.profiles?.[id];
     const slg = elements.mossSlgEnabled.checked;
     const hostAvailable = capability?.[slg ? "slg_available" : "without_slg_available"] === true;

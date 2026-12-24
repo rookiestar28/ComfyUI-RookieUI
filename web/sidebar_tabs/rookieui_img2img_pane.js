@@ -833,6 +833,7 @@ export function buildImg2ImgPane(parent, bootstrapState, formRegistry, context) 
   statusNode.id = "rookieui-img2img-status";
   statusNode.className = "rookieui-shell__status rookieui-shell__status--inline";
   statusNode.textContent = "Idle";
+  let announcedSizeNote = "";
   actionRail.appendChild(statusNode);
 
   const img2imgMaskCanvasContract = createImg2ImgMaskCanvasContract({
@@ -1818,7 +1819,9 @@ export function buildImg2ImgPane(parent, bootstrapState, formRegistry, context) 
           maskCanvasContract: img2imgMaskCanvasContract,
           resolveExecutionMode: resolveImg2ImgExecutionMode,
           onStatusMessage: (message) => {
-            statusNode.textContent = message;
+            // IMPORTANT: a picture finishes loading after applyPayload wrote the size note; its report must not hide it.
+            const noteShown = announcedSizeNote && statusNode.textContent === announcedSizeNote;
+            statusNode.textContent = noteShown ? `${announcedSizeNote} ${message}` : message;
           },
           syncBoundControls,
         });
@@ -2409,8 +2412,8 @@ export function buildImg2ImgPane(parent, bootstrapState, formRegistry, context) 
       // A restored or transferred size can pass what this model takes; a preset's own size never does.
       // CRITICAL: fit before capture(). The state lock puts its snapshot back when the page is opened, so a size
       // fitted after the capture is undone there, after it was announced, and Generate is refused.
-      const sizeNote = fitSizeToProfile(profileLookup.get(elements.profileState.value), elements.width, elements.height);
-      if (sizeNote) statusNode.textContent = sizeNote;
+      announcedSizeNote = fitSizeToProfile(profileLookup.get(elements.profileState.value), elements.width, elements.height);
+      if (announcedSizeNote) statusNode.textContent = announcedSizeNote;
       img2imgStateLock.capture();
     },
     maskCanvas: {

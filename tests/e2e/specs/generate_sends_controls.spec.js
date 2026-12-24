@@ -142,6 +142,21 @@ test("gives the size controls the limits of the chosen model", async ({ page }) 
   await expect(page.locator("#rookieui-width")).toHaveValue("512");
 });
 
+test("keeps a model's own size step, before and after MOSS", async ({ page }) => {
+  await open(page);
+  const inputs = ["width", "width-slider", "height", "height-slider"].map((id) => page.locator(`#rookieui-${id}`));
+
+  await page.locator("#rookieui-preset").selectOption("minimax_h3_image");
+  for (const input of inputs) {
+    await expect(input).toHaveAttribute("step", "32");
+    await expect(input).toHaveAttribute("max", "6272");
+  }
+  await page.locator("#rookieui-preset").selectOption("moss_image_base");
+  await expect(inputs[0]).toHaveAttribute("step", "16");
+  await page.locator("#rookieui-preset").selectOption("sdxl");
+  for (const input of inputs) await expect(input).toHaveAttribute("step", "8");
+});
+
 // A page that was not open when the values arrived puts its saved state back when it opens.
 async function expectFittedSize(page, prefix) {
   await expect(page.locator(`#rookieui-${prefix}width`)).toHaveValue("2048");
