@@ -61,10 +61,11 @@ export function buildImg2ImgPane(parent, bootstrapState, formRegistry, context) 
     buildEmbeddingLibrary,
     buildLoraLibrary,
     bindSliderPair,
+    createAdvancedParameterControls,
+    announceFittedSize,
     appendTextElement,
     populateList,
     applyPayloadToElements,
-    fitSizeToProfile,
     applyCrossPanePayload,
     createList,
     appendPromptToken,
@@ -542,20 +543,9 @@ export function buildImg2ImgPane(parent, bootstrapState, formRegistry, context) 
   elements.imageAsset.placeholder = "required";
   elements.maskAsset.placeholder = "optional";
   const advancedParameterControls = {
-    schedulerField: null,
-    schedulerInput: elements.scheduler,
-    negativePromptField: null,
-    negativePromptInput: elements.negativePrompt,
-    negativePromptWorkbench: null,
-    shiftField: null,
-    shiftInput: elements.shift,
-    fluxGuidanceField: null,
-    fluxGuidanceInput: elements.fluxGuidance,
-    promptEnhancementField: null,
-    promptEnhancementInput: elements.promptEnhancementEnabled,
+    ...createAdvancedParameterControls(elements),
     editMegapixelsField: null,
     editMegapixelsInput: elements.editMegapixels,
-    sizeInputs: [elements.width, elements.widthSlider, elements.height, elements.heightSlider],
   };
   const modeAwareFieldControls = {
     widthField: null,
@@ -2409,11 +2399,8 @@ export function buildImg2ImgPane(parent, bootstrapState, formRegistry, context) 
         Number(elements.maxDirectReferences.value ?? 0) || 0,
       );
       features.sync();
-      // A restored or transferred size can pass what this model takes; a preset's own size never does.
-      // CRITICAL: fit before capture(). The state lock puts its snapshot back when the page is opened, so a size
-      // fitted after the capture is undone there, after it was announced, and Generate is refused.
-      announcedSizeNote = fitSizeToProfile(profileLookup.get(elements.profileState.value), elements.width, elements.height);
-      if (announcedSizeNote) statusNode.textContent = announcedSizeNote;
+      // Before capture(): see announceFittedSize.
+      announcedSizeNote = announceFittedSize(profileLookup, elements, statusNode);
       img2imgStateLock.capture();
     },
     maskCanvas: {

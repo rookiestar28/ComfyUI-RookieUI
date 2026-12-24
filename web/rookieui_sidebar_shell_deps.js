@@ -71,6 +71,11 @@ export const {
   readImg2ImgReferencePayload,
   syncBoundControls,
   syncEffectiveControls,
+  readEffectivePromptControls,
+  readOptionalNumericControl,
+  formatGenerationWarnings,
+  createAdvancedParameterControls,
+  announceFittedSize,
   applySizeLimits,
   fitSizeToProfile,
 } = utilsModule;

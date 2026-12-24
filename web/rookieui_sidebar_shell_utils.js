@@ -126,6 +126,52 @@ export function fitSizeToProfile(profile, widthInput, heightInput) {
   return `Size set to ${fittedWidth} x ${fittedHeight}: ${profile.title} allows up to ${maximum} a side${areaNote}, in steps of ${step}.`;
 }
 
+// The controls both generation panes hand to the visibility sync; a pane fills in the field nodes as it builds them.
+export function createAdvancedParameterControls(elements) {
+  return {
+    schedulerField: null,
+    schedulerInput: elements.scheduler,
+    negativePromptField: null,
+    negativePromptInput: elements.negativePrompt,
+    negativePromptWorkbench: null,
+    shiftField: null,
+    shiftInput: elements.shift,
+    fluxGuidanceField: null,
+    fluxGuidanceInput: elements.fluxGuidance,
+    promptEnhancementField: null,
+    promptEnhancementInput: elements.promptEnhancementEnabled,
+    sizeInputs: [elements.width, elements.widthSlider, elements.height, elements.heightSlider],
+  };
+}
+
+// A restored or transferred size can pass what this model takes; a preset's own size never does.
+// CRITICAL: fit before capture(). The state lock puts its snapshot back when the page is opened, so a size
+// fitted after the capture is undone there, after it was announced, and Generate is refused.
+export function announceFittedSize(profileLookup, elements, statusNode) {
+  const note = fitSizeToProfile(profileLookup.get(elements.profileState.value), elements.width, elements.height);
+  if (note) statusNode.textContent = note;
+  return note;
+}
+
+export function formatGenerationWarnings(resultData) {
+  const warnings = resultData?.normalized_request?.prompt_warnings ?? resultData?.warnings ?? [];
+  const firstWarning = Array.isArray(warnings) ? String(warnings.find(Boolean) ?? "").trim() : "";
+  return firstWarning ? `Warning: ${firstWarning}` : "";
+}
+
+export function readOptionalNumericControl(input) {
+  const rawValue = String(input?.value ?? "").trim();
+  return rawValue ? Number(rawValue) : null;
+}
+
+export function readEffectivePromptControls(elements) {
+  return {
+    // CRITICAL: a hidden Negative Prompt keeps its text; a disabled control must add nothing to a request.
+    negative_prompt: elements.negativePrompt.disabled ? "" : elements.negativePrompt.value,
+    scheduler_name: elements.scheduler.disabled ? "" : elements.scheduler.value,
+  };
+}
+
 export function syncEffectiveControls(profile, controls) {
   const syncControl = (fieldNode, inputNode, mode, supportedMode, companionNode = null, keepsValue = false) => {
     if (!fieldNode || !inputNode) return;
