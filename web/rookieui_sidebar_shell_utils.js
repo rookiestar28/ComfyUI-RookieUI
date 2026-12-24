@@ -57,6 +57,10 @@ export function buildProfileLookup(capabilities) {
       controlnet_unit_limit: Number(entry.controlnet_unit_limit ?? 0),
       adetailer_checkpoint_category: typeof entry.adetailer_checkpoint_category === "string"
         ? entry.adetailer_checkpoint_category : undefined,
+      max_dimension: Number(entry.max_dimension) || 2048,
+      dimension_step: Number(entry.dimension_step) || 8,
+      max_area_megapixels: Number(entry.max_area_megapixels) || 0,
+      max_edit_megapixels: Number(entry.max_edit_megapixels) || 8,
       experimental: Boolean(entry.experimental),
       compatibility_summary: entry.compatibility_summary || "",
       image_edit_profile: Boolean(entry.image_edit_profile),

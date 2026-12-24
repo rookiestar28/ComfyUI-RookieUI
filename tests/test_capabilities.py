@@ -12,7 +12,7 @@ from rookieui.contracts.workflow_template_surface_disposition_contract import (
     load_surface_disposition_contract,
 )
 from rookieui.services.controlnet_advanced_runtime import CONTROLNET_ADVANCED_RUNTIME_STATE
-from rookieui.services.capabilities import build_capabilities_payload
+from rookieui.services.capabilities import _normalize_model_family_registry_payload, build_capabilities_payload
 from rookieui.services.version import resolve_runtime_build_fingerprint, resolve_shell_version
 
 
@@ -229,6 +229,18 @@ class CapabilitySnapshotTests(unittest.TestCase):
         profile_ids = [profile["id"] for profile in payload["parity"]["profiles"]]
         self.assertIn("sd15", profile_ids)
         self.assertIn("pony", profile_ids)
+
+    def test_the_size_limits_of_a_family_survive_the_payload_normalization(self) -> None:
+        limits = {"max_dimension": 6272, "dimension_step": 32, "max_area_megapixels": 20.0, "max_edit_megapixels": 20.0}
+
+        stated = _normalize_model_family_registry_payload({"entries": [{"id": "roomy", **limits}]})["entries"][0]
+        silent = _normalize_model_family_registry_payload({"entries": [{"id": "plain"}]})["entries"][0]
+
+        self.assertEqual({name: stated[name] for name in limits}, limits)
+        self.assertEqual(
+            {name: silent[name] for name in limits},
+            {"max_dimension": 2048, "dimension_step": 8, "max_area_megapixels": 0.0, "max_edit_megapixels": 8.0},
+        )
 
     def test_capabilities_snapshot_exposes_model_family_registry(self) -> None:
         payload = build_capabilities_snapshot()

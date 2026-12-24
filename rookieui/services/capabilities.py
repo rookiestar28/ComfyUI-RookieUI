@@ -156,6 +156,12 @@ def _normalize_model_family_registry_payload(payload: dict[str, object]) -> dict
                 ),
                 "support_tier": normalize_metadata_text(entry.get("support_tier", "")),
                 "compatibility_summary": normalize_metadata_text(entry.get("compatibility_summary", "")),
+                # IMPORTANT: this list is copied field by field, here and in the page's profile lookup; a field left
+                # out of either never reaches a real host.
+                "max_dimension": int(entry.get("max_dimension") or 2048),
+                "dimension_step": int(entry.get("dimension_step") or 8),
+                "max_area_megapixels": float(entry.get("max_area_megapixels") or 0.0),
+                "max_edit_megapixels": float(entry.get("max_edit_megapixels") or 8.0),
                 "experimental": bool(entry.get("experimental", False)),
                 "aliases": _normalize_metadata_list(entry.get("aliases", [])),
                 "notes": _normalize_metadata_list(entry.get("notes", [])),

@@ -75,6 +75,33 @@ describe("effective parameter modes", () => {
     expect(lookup.get("flux.2 dev")).toMatchObject({ scheduler_control_mode: "flux2", negative_prompt_mode: "unused" });
   });
 
+  test("carries the size limits of a family, and today's limits for one that states none", () => {
+    const stated = buildProfileLookup(
+      hostCapabilities({
+        id: "roomy",
+        title: "Roomy",
+        max_dimension: 6272,
+        dimension_step: 32,
+        max_area_megapixels: 20,
+        max_edit_megapixels: 20,
+      }),
+    );
+    const silent = buildProfileLookup(hostCapabilities({ id: "sd15", title: "SD1.5" }));
+
+    expect(stated.get("roomy")).toMatchObject({
+      max_dimension: 6272,
+      dimension_step: 32,
+      max_area_megapixels: 20,
+      max_edit_megapixels: 20,
+    });
+    expect(silent.get("sd15")).toMatchObject({
+      max_dimension: 2048,
+      dimension_step: 8,
+      max_area_megapixels: 0,
+      max_edit_megapixels: 8,
+    });
+  });
+
   test("reads a family that states no mode as encoded and generic", () => {
     const lookup = buildProfileLookup(hostCapabilities({ id: "sd15", title: "SD1.5" }));
 
