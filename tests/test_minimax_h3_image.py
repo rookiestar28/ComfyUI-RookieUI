@@ -24,6 +24,46 @@ VAE = "minimax_h3_image_vae_fp16.safetensors"
 VIDEO_MODEL = "minimax_h3_fl2va_pruned_int8_convrot.safetensors"
 VIDEO_VAE = "minimax_h3_video_vae_fp16.safetensors"
 LORA = "h3_style.safetensors"
+# Every field the page's Generate sends for this model, with the values its controls hold.
+PAGE_REQUEST = {
+    "prompt": "A small fishing harbour at dawn, calm water, wooden boats, soft mist, natural light.",
+    "negative_prompt": "",
+    "profile": "minimax_h3_image",
+    "dtype_profile": "automatic",
+    "checkpoint_name": "minimax_h3_image_pruned_int8_convrot.safetensors",
+    "vae_name": "minimax_h3_image_vae_fp16.safetensors",
+    "text_encoder_name": "qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+    "width": 2048,
+    "height": 2048,
+    "steps": 6,
+    "cfg_scale": 1,
+    "shift": None,
+    "flux_guidance": None,
+    "edit_megapixels": None,
+    "sampler_name": "euler",
+    "scheduler_name": "simple",
+    "ideogram_mode": "default",
+    "prompt_enhancement_enabled": False,
+    "seed": -1,
+    "seed_extra": False,
+    "batch_size": 1,
+    "batch_count": 1,
+    "clip_skip": 1,
+    "hires_enabled": False,
+    "hires_scale": 1.5,
+    "hires_steps": 14,
+    "hires_denoise": 0.35,
+    "hires_upscale_method": "bislerp",
+    "template_lora_name": "",
+    "template_lora_enabled": False,
+    "template_lora_strength": 1,
+    "template_lora_trigger_word": "",
+    "lora_name": "",
+    "lora_strength_model": 1,
+    "lora_strength_clip": 1,
+    "adetailer": {},
+    "controlnet_units": [],
+}
 
 
 def _inventory(**values: object) -> ModelInventorySnapshot:
@@ -83,6 +123,14 @@ class MiniMaxH3ImageGraphTests(unittest.TestCase):
             (6, 1.0, "euler", "simple", 1.0),
         )
 
+    def test_the_pages_complete_request_is_accepted(self) -> None:
+        inventory = _inventory(diffusion_models=[PAGE_REQUEST["checkpoint_name"]])
+        with mock.patch("rookieui.services.txt2img.discover_model_inventory", return_value=inventory):
+            request = normalize_txt2img_request(dict(PAGE_REQUEST))
+
+        self.assertEqual((request.width, request.height, request.steps, request.cfg_scale), (2048, 2048, 6, 1.0))
+        self.assertEqual(_only(_graph(request), "UNETLoader")[1]["unet_name"], PAGE_REQUEST["checkpoint_name"])
+
     def test_a_chosen_template_lora_loads_on_the_model_only(self) -> None:
         workflow = _graph(_request(template_lora_enabled=True, template_lora_name=LORA))
 
@@ -102,7 +150,11 @@ class MiniMaxH3ImageGraphTests(unittest.TestCase):
     def test_refusals(self) -> None:
         cases = (
             ({"batch_size": 2}, "use Batch count"),
-            ({"prompt": "harbour <lora:h3_style:1>"}, "only through the Template LoRA field"),
+            ({"lora_name": LORA}, "chosen in the Lora tab"),
+            ({"prompt": "harbour <lora:h3_style:1>"}, "remove the tag from the prompt"),
+            ({"dtype_profile": "fp4"}, "Diffusion in Low Bits: set it to Automatic"),
+            ({"prompt_enhancement_enabled": True}, "switch Prompt Enhancement off"),
+            ({"template_lora_trigger_word": "synthetic trigger"}, "does not add a Trigger Word"),
             ({"template_lora_enabled": True}, "none is chosen"),
             ({"hires_enabled": True}, "Hires not available"),
         )

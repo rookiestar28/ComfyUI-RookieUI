@@ -678,14 +678,30 @@ def normalize_txt2img_request(payload: dict[str, object]) -> NormalizedTxt2ImgRe
             raise ValueError("Qwen Image 2.1 requires raw prompts and automatic dtype selection.")
 
     if profile.id in MINIMAX_H3_IMAGE_PROFILE_IDS:
-        if lora_name or lora_activations or "<lora:" in prompt.lower():
-            raise ValueError("MiniMax H3-Image takes a LoRA only through the Template LoRA field, not from the prompt.")
+        # The Lora tab and Diffusion in Low Bits stay usable for this model: name the control, never drop its value.
+        if lora_name or lora_activations:
+            raise ValueError(
+                "MiniMax H3-Image does not take the LoRA chosen in the Lora tab: clear it there (Clear LoRA), "
+                "or choose it as Template LoRA."
+            )
+        if "<lora:" in prompt.lower():
+            raise ValueError(
+                "MiniMax H3-Image does not read <lora:...> tags: remove the tag from the prompt "
+                "and choose the file as Template LoRA."
+            )
+        if template_lora_trigger_word:
+            raise ValueError(
+                "MiniMax H3-Image does not add a Trigger Word to the prompt: leave it empty "
+                "and write the word in the prompt."
+            )
         if template_lora_enabled and not template_lora_name:
             raise ValueError("Template LoRA is on but none is chosen: choose one or switch it off.")
         if shift is not None or flux_guidance is not None or edit_megapixels is not None:
             raise ValueError("MiniMax H3-Image does not use shift, guidance or edit-megapixels controls.")
-        if prompt_enhancement_enabled or dtype_profile != "automatic":
-            raise ValueError("MiniMax H3-Image requires raw prompts and automatic dtype selection.")
+        if prompt_enhancement_enabled:
+            raise ValueError("MiniMax H3-Image sends the prompt as typed: switch Prompt Enhancement off.")
+        if dtype_profile != "automatic":
+            raise ValueError("MiniMax H3-Image does not use Diffusion in Low Bits: set it to Automatic.")
 
     if profile.id in MOSS_IMAGE_PROFILE_IDS:
         if lora_name or lora_activations or template_lora_enabled or template_lora_name:

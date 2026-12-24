@@ -33,6 +33,57 @@ test("sends the Template LoRA switch, strength and trigger word as they are set"
   });
 });
 
+test("sends MiniMax H3-Image without the hidden values another model left behind", async ({ page }) => {
+  await open(page);
+  await page.locator("#rookieui-preset").selectOption("sdxl");
+  await page.locator("#rookieui-negative-prompt").fill("synthetic negative");
+
+  await page.locator("#rookieui-preset").selectOption("krea2_turbo");
+  await page.locator("#rookieui-txt2img-workspace-tab-lora").click();
+  await page.locator("#rookieui-template-lora-enabled").check();
+  await page.locator("#rookieui-template-lora-trigger-word").fill("synthetic trigger");
+  await page.locator("#rookieui-txt2img-workspace-tab-generation").click();
+  await page.locator("#rookieui-prompt-enhancement-enabled").check();
+  await page.locator("#rookieui-preset").selectOption("flux2_dev");
+  await page.locator("#rookieui-flux-guidance").fill("3.5");
+
+  await page.locator("#rookieui-preset").selectOption("minimax_h3_image");
+  await expect(page.locator("#rookieui-negative-prompt")).toBeHidden();
+  expect(await generate(page)).toMatchObject({
+    profile: "minimax_h3_image",
+    width: 2048,
+    height: 2048,
+    steps: 6,
+    cfg_scale: 1,
+    shift: null,
+    flux_guidance: null,
+    edit_megapixels: null,
+    dtype_profile: "automatic",
+    prompt_enhancement_enabled: false,
+    lora_name: "",
+    template_lora_name: "",
+    template_lora_enabled: false,
+    template_lora_trigger_word: "",
+    negative_prompt: "",
+    batch_size: 1,
+    hires_enabled: false,
+  });
+
+  await page.locator("#rookieui-preset").selectOption("sdxl");
+  await expect(page.locator("#rookieui-negative-prompt")).toHaveValue("synthetic negative");
+});
+
+test("sends a LoRA chosen in the Lora tab to MiniMax H3-Image, which refuses it by name", async ({ page }) => {
+  await open(page);
+  await page.locator("#rookieui-txt2img-workspace-tab-lora").click();
+  await page.locator("#rookieui-txt2img-lora-item-select").selectOption("detail_tweaker.safetensors");
+  await page.locator("#rookieui-txt2img-lora-item-apply").click();
+  await page.locator("#rookieui-preset").selectOption("minimax_h3_image");
+
+  // The control is visible and enabled, so its value goes out: a silent drop would give a picture without the LoRA.
+  expect((await generate(page)).lora_name).toBe("detail_tweaker.safetensors");
+});
+
 test("sends the chosen Ideogram mode", async ({ page }) => {
   await open(page);
   await page.locator("#rookieui-preset").selectOption("ideogram4");
