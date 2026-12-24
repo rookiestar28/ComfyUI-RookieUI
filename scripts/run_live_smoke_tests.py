@@ -233,6 +233,12 @@ class AuxiliaryPipelineContext:
     checkpoint_name: str
     workflow_family: str
 
+    @property
+    def expected_profile(self) -> str:
+        """The profile PNG Info must name: the checkpoint's name decides before its folder or the picture size."""
+        name = self.checkpoint_name.lower()
+        return next((family for family in ("pony", "illustrious", "noob") if family in name), self.workflow_family)
+
 
 @dataclass(frozen=True)
 class LivePNGInfoCase:
@@ -704,7 +710,7 @@ def _build_pnginfo_live_cases(context: AuxiliaryPipelineContext) -> list[LivePNG
             expected_apply_targets=("txt2img", "img2img"),
             expected_prompt="harbor dusk",
             expected_negative_prompt="blurry",
-            expected_profile=context.workflow_family,
+            expected_profile=context.expected_profile,
             expected_checkpoint_name=context.checkpoint_name,
             apply_back_route="/rookieui/generate/txt2img",
             expected_workflow_kind=f"txt2img-{context.workflow_family}",
@@ -730,7 +736,7 @@ def _build_pnginfo_live_cases(context: AuxiliaryPipelineContext) -> list[LivePNG
             expected_apply_targets=("txt2img", "img2img"),
             expected_prompt="portrait cleanup",
             expected_negative_prompt="bad hands",
-            expected_profile=context.workflow_family,
+            expected_profile=context.expected_profile,
             expected_checkpoint_name=context.checkpoint_name,
             expected_missing_inputs=("mask_asset",),
             expected_warning_fragment="Mask asset must be selected manually",

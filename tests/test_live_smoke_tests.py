@@ -6,6 +6,7 @@ import sys
 import unittest
 from unittest import mock
 
+from rookieui.services import pnginfo
 from scripts import run_live_smoke_tests as live_smoke
 
 
@@ -1411,6 +1412,35 @@ class LiveSmokeAuxiliaryPipelineTests(unittest.TestCase):
 
         self.assertEqual(context.checkpoint_name, "SD15\\BravNew.safetensors")
         self.assertEqual(context.workflow_family, "sd15")
+
+    _PICKED_CHECKPOINTS = (
+        ("SDXL\\ponyDiffusionV6.safetensors", "pony", 1024),
+        ("SDXL\\illustriousXL.safetensors", "illustrious", 1024),
+        ("SDXL\\noobaiXL.safetensors", "noob", 1024),
+        ("SDXL\\realvisxl.safetensors", "sdxl", 1024),
+        ("SD15\\dreamshaper.safetensors", "sd15", 512),
+    )
+
+    def test_pnginfo_cases_expect_the_profile_of_the_picked_checkpoint(self) -> None:
+        for checkpoint, profile, _size in self._PICKED_CHECKPOINTS:
+            with self.subTest(checkpoint=checkpoint):
+                context = live_smoke._build_auxiliary_pipeline_context({"checkpoints": [checkpoint]})
+
+                cases = {case.case_id: case for case in live_smoke._build_pnginfo_live_cases(context)}
+
+                self.assertEqual(cases["pnginfo_a1111_txt2img"].expected_profile, profile)
+                self.assertEqual(cases["pnginfo_a1111_inpaint"].expected_profile, profile)
+                # The folder still decides the graph: these names are all SDXL or SD1.5 workflows.
+                self.assertIn(context.workflow_family, {"sdxl", "sd15"})
+
+    def test_smoke_profile_rule_agrees_with_png_info_inference(self) -> None:
+        for checkpoint, _profile, size in self._PICKED_CHECKPOINTS:
+            with self.subTest(checkpoint=checkpoint):
+                context = live_smoke._build_auxiliary_pipeline_context({"checkpoints": [checkpoint]})
+
+                inferred = pnginfo._infer_profile({"Model": checkpoint, "Size-1": size, "Size-2": size})
+
+                self.assertEqual(context.expected_profile, inferred)
 
     def test_validate_extras_execution_response_accepts_valid_payload(self) -> None:
         errors = live_smoke._validate_extras_execution_response(

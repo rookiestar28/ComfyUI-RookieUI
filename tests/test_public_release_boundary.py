@@ -12,6 +12,7 @@ from scripts.check_public_release_boundary import (
     find_forbidden_tracked_content,
     find_forbidden_tracked_entries,
     inspect_boundary,
+    inspect_commit_range,
 )
 
 
@@ -222,6 +223,94 @@ class PublicReleaseBoundaryTests(unittest.TestCase):
             report["violations"],
             [{"path": "renamed.py", "reason": "internal-item-code"}],
         )
+
+    def _commit_file(self, root: Path, name: str, text: str | None, message: str) -> str:
+        target = root / name
+        if text is None:
+            self._git(root, "rm", "-q", name)
+        else:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(text, encoding="utf-8")
+            self._git(root, "add", "-f", name)
+        self._git(root, "commit", "-qm", message)
+        completed = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, check=True, capture_output=True, text=True)
+        return completed.stdout.strip()
+
+    def _repo_with_base(self) -> tuple[Path, str]:
+        root = self._new_repo()
+        base = self._commit_file(root, "public.py", 'feature_name = "public"\n', "initial")
+        return root, base
+
+    def test_commits_since_fails_on_a_bad_commit_that_head_no_longer_shows(self) -> None:
+        root, base = self._repo_with_base()
+        private_code = "F" + "999"
+        bad = self._commit_file(root, "public.py", f'# {private_code}\n', "leak")
+        self._commit_file(root, "public.py", 'feature_name = "clean again"\n', "clean")
+        (root / "scripts").mkdir()
+        checker = Path(__file__).resolve().parents[1] / "scripts" / "check_public_release_boundary.py"
+        shutil.copyfile(checker, root / "scripts" / checker.name)
+
+        head_run, head_report = self._run_cli("--tree-ish", "HEAD", root=root)
+        range_run, range_report = self._run_cli("--commits-since", base, root=root)
+
+        self.assertEqual((head_run.returncode, head_report["status"]), (0, "passed"))
+        self.assertEqual(range_run.returncode, 1)
+        self.assertEqual(
+            range_report["violations"],
+            [{"commit": bad, "path": "public.py", "reason": "internal-item-code"}],
+        )
+
+    def test_commits_since_fails_on_a_forbidden_path_added_and_removed(self) -> None:
+        root, base = self._repo_with_base()
+        bad = self._commit_file(root, ".planning/note.md", "private\n", "leak")
+        self._commit_file(root, ".planning/note.md", None, "remove")
+
+        report = inspect_commit_range(base=base, root=root)
+
+        self.assertEqual(report["status"], "failed")
+        self.assertEqual(report["violations"], [{"commit": bad, "path": ".planning/note.md", "reason": "internal-path"}])
+
+    def test_commits_since_passes_a_clean_range(self) -> None:
+        root, base = self._repo_with_base()
+        self._commit_file(root, "other.py", 'feature_name = "other"\n', "more")
+
+        report = inspect_commit_range(base=base, root=root)
+
+        self.assertEqual((report["status"], report["commits"], report["violations"]), ("passed", 1, []))
+
+    def test_commits_since_reads_the_given_tip_without_a_checkout(self) -> None:
+        root, base = self._repo_with_base()
+        private_code = "F" + "999"
+        bad = self._commit_file(root, "public.py", f'# {private_code}\n', "leak")
+        self._git(root, "branch", "old-line")
+        self._git(root, "reset", "-q", "--hard", base)
+
+        self.assertEqual(inspect_commit_range(base=base, root=root)["status"], "passed")
+        report = inspect_commit_range(base=base, tip="old-line", root=root)
+
+        self.assertEqual([entry["commit"] for entry in report["violations"]], [bad])
+
+    def test_commits_since_says_when_the_range_is_not_checked(self) -> None:
+        root, _base = self._repo_with_base()
+        self._commit_file(root, "other.py", 'feature_name = "other"\n', "more")
+        unknown = inspect_commit_range(base="origin/main", root=root)
+        clone_parent = tempfile.TemporaryDirectory()
+        self.addCleanup(clone_parent.cleanup)
+        clone = Path(clone_parent.name) / "shallow"
+        self._git(root, "clone", "-q", "--depth", "1", root.as_uri(), str(clone))
+        shallow = inspect_commit_range(base="HEAD", root=clone)
+
+        self.assertEqual((unknown["status"], unknown["reason"]), ("range-not-checked", "unknown-base"))
+        self.assertEqual((shallow["status"], shallow["reason"]), ("range-not-checked", "shallow-repository"))
+        self.assertFalse(unknown["boundary_checked"])
+
+    def test_full_gate_wrappers_check_every_commit_since_origin_main(self) -> None:
+        root = Path(__file__).resolve().parents[1]
+
+        for wrapper in ("run_full_tests_windows.ps1", "pre_push_checks.sh"):
+            with self.subTest(wrapper=wrapper):
+                text = (root / "scripts" / wrapper).read_text(encoding="utf-8")
+                self.assertIn("check_public_release_boundary.py --commits-since origin/main", text)
 
 
 if __name__ == "__main__":

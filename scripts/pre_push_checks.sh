@@ -358,6 +358,11 @@ run_public_boundary_checks() {
   for commit in "${PUSH_COMMITS[@]}"; do
     "$VENV_PY" scripts/check_public_release_boundary.py --tree-ish "$commit"
   done
+  # IMPORTANT: a full gate is given HEAD only. A later commit that removes a violation does not take it out of
+  # history. Where the range cannot be listed (a shallow CI clone), the checker says so and passes.
+  if [ "$RUN_MODE" = "--full-gate" ]; then
+    "$VENV_PY" scripts/check_public_release_boundary.py --commits-since origin/main
+  fi
 }
 
 if [ "$PUSH_SCOPE" = "docs" ]; then

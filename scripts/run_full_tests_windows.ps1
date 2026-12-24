@@ -205,8 +205,27 @@ if ($preCommitExit -ne 0) {
 }
 Assert-PreCommitDidNotMutateRepo -BeforeWorktree $worktreeBefore -BeforeIndex $indexBefore
 
-Write-Host "[tests] 5/10 public release boundary (committed HEAD)"
+Write-Host "[tests] 5/10 public release boundary (committed HEAD, then every commit since origin/main)"
 Invoke-Checked "public release boundary" { & $venvPython scripts/check_public_release_boundary.py --tree-ish HEAD }
+# IMPORTANT: a later commit that removes a violation does not take it out of history, so HEAD alone is not enough.
+$rangeOutput = @(& $venvPython scripts/check_public_release_boundary.py --commits-since origin/main)
+$rangeExitCode = $LASTEXITCODE
+foreach ($outputLine in $rangeOutput) { Write-Host $outputLine }
+if ($rangeExitCode -ne 0) {
+  throw "[tests] ERROR: public release boundary (commits since origin/main) failed with exit code $rangeExitCode"
+}
+$rangeNotChecked = ""
+$rangeReport = @($rangeOutput) -match '^\[public-release-boundary\] ' | Select-Object -Last 1
+if ($rangeReport) {
+  $parsedRange = ($rangeReport -replace '^\[public-release-boundary\] ', '') | ConvertFrom-Json
+  if ($parsedRange.status -eq "range-not-checked") { $rangeNotChecked = $parsedRange.reason }
+}
+else {
+  $rangeNotChecked = "no report line"
+}
+if ($rangeNotChecked) {
+  Write-Host "[tests] WARNING: public boundary range NOT checked ($rangeNotChecked)"
+}
 
 Write-Host "[tests] 6/10 semantic architecture conformance"
 Invoke-Checked "semantic architecture conformance" { & $venvPython scripts/check_architecture_conformance.py }
@@ -233,4 +252,10 @@ else {
   Write-Host "[tests] 10/10 optional host-embedded E2E lane skipped (set ROOKIEUI_RUN_LIVE_SMOKE=1 to enable)"
 }
 
-Write-Host "[tests] PASS: full test gate completed."
+if ($rangeNotChecked) {
+  # The line a gate log is summed up by must not read like a full pass.
+  Write-Host "[tests] PASS: full test gate completed (public boundary range NOT checked: $rangeNotChecked)"
+}
+else {
+  Write-Host "[tests] PASS: full test gate completed."
+}
