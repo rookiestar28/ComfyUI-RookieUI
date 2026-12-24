@@ -3,7 +3,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from typing import Any
 
-from rookieui.contracts.minimax_h3_image_assets import MINIMAX_H3_IMAGE_FILES
+from rookieui.contracts.minimax_h3_image_assets import (
+    MINIMAX_H3_IMAGE_NOTES, MINIMAX_H3_IMAGE_SELECTORS, MINIMAX_H3_IMAGE_SUMMARY,
+)
 from rookieui.contracts.host_source_basis import (
     HOST_SOURCE_BASIS,
     WORKFLOW_TEMPLATE_DELTA_0_11_2_TO_0_11_6,
@@ -1267,17 +1269,9 @@ _ALL_MANIFEST_ENTRIES: tuple[FamilyTemplateManifestEntry, ...] = (
         default_cfg_scale=1.0,
         default_sampler="euler",
         default_scheduler="simple",
-        compatibility_summary="Native MiniMax H3-Image text to image, as the official template builds it.",
+        compatibility_summary=MINIMAX_H3_IMAGE_SUMMARY,
         aliases=("minimax h3-image", "h3-image"),
-        notes=(
-            "MiniMax-H3-Image community licence: it does not cover use in the EU, the UK, South Korea or the USA; "
-            "read it before use: https://huggingface.co/MiniMaxAI/MiniMax-H3-Image/blob/main/LICENSE",
-            "The official template works at 16 MP and gives about 4 to 20 MP as the useful range; "
-            "the default here is 2048 x 2048.",
-            "The prompt is sent as typed; the official prompt enhancer is not included.",
-            "Tested on ComfyUI 0.49 with minimax_h3_image_pruned_int8_convrot, qwen3vl_32b_minimax_h3_int8_convrot and "
-            "minimax_h3_image_vae_fp16: 2048 x 2048 and 2720 x 1536. Other accepted files are untested.",
-        ),
+        notes=MINIMAX_H3_IMAGE_NOTES,
         template_lora_visible=True,
         template_lora_override_allowed=True,
         default_template_lora_enabled=False,
@@ -1285,14 +1279,7 @@ _ALL_MANIFEST_ENTRIES: tuple[FamilyTemplateManifestEntry, ...] = (
         encoder_family="minimax_h3_image",
         runtime_adapter_id="minimax_h3_image",
         official_template_path="comfyui-workflow-templates==0.11.145:image_minimax_h3_image_t2i.json",
-        diffusion_model_hints=("minimax_h3_image",),
-        diffusion_model_priority_hints=tuple((name,) for name in MINIMAX_H3_IMAGE_FILES["diffusion_models"]),
-        official_text_encoder_names=MINIMAX_H3_IMAGE_FILES["text_encoders"][:1],
-        official_vae_names=MINIMAX_H3_IMAGE_FILES["vae"],
-        text_encoder_hints=("qwen3vl_32b_minimax_h3",),
-        text_encoder_priority_hints=tuple((name,) for name in MINIMAX_H3_IMAGE_FILES["text_encoders"]),
-        vae_hints=("minimax_h3_image_vae",),
-        vae_priority_hints=tuple((name,) for name in MINIMAX_H3_IMAGE_FILES["vae"]),
+        **MINIMAX_H3_IMAGE_SELECTORS,
         max_dimension=6272,
         dimension_step=32,
         max_area_megapixels=20.0,
