@@ -816,6 +816,40 @@ def _extract_node_input_schema(node_cls: type[Any]) -> tuple[dict[str, object], 
     )
 
 
+def _unit_float_bounds(schema_entry: object) -> tuple[float, float] | None:
+    if not isinstance(schema_entry, (list, tuple)) or len(schema_entry) < 2 or schema_entry[0] != "FLOAT":
+        return None
+    options = schema_entry[1]
+    if not isinstance(options, dict):
+        return None
+    upper = options.get("max")
+    if not isinstance(upper, (int, float)) or upper > 1:
+        return None
+    return float(options.get("min", 0.0)), float(upper)
+
+
+def _fit_edge_thresholds_to_node(
+    inputs: dict[str, object],
+    schema: dict[str, object],
+    *,
+    threshold_a: float,
+    threshold_b: float,
+) -> None:
+    """Turn the page's 0-255 edge thresholds into the range of a node that declares a unit FLOAT for them."""
+    # CRITICAL: the node's declared input decides, not its name. Core's `Canny` takes FLOAT 0.01-0.99 and its filter
+    # refuses a value outside (0, 1) or low > high; auxiliary nodes take 0-255 integers under the same two names.
+    scaled = 0
+    for name, value in (("low_threshold", threshold_a), ("high_threshold", threshold_b)):
+        bounds = _unit_float_bounds(schema.get(name))
+        if name not in inputs or bounds is None:
+            continue
+        lower, upper = bounds
+        inputs[name] = round(max(lower, min(upper, float(value) / 255.0)), 4)
+        scaled += 1
+    if scaled == 2 and inputs["low_threshold"] > inputs["high_threshold"]:
+        inputs["low_threshold"], inputs["high_threshold"] = inputs["high_threshold"], inputs["low_threshold"]
+
+
 def _extract_default_from_schema(schema_entry: object) -> object:
     if isinstance(schema_entry, (list, tuple)) and len(schema_entry) > 1 and isinstance(schema_entry[1], dict):
         if "default" in schema_entry[1]:
@@ -1020,6 +1054,13 @@ def _run_host_node_preprocessor_payload(
         if resolved is not _MISSING:
             inputs[str(optional_name)] = resolved
 
+    _fit_edge_thresholds_to_node(
+        inputs,
+        {**required_schema, **optional_schema},
+        threshold_a=threshold_a,
+        threshold_b=threshold_b,
+    )
+
     instance = node_cls()
     function = _resolve_node_function(instance)
     if function is None:
@@ -1075,6 +1116,13 @@ def _extract_primary_node_output_payload(result: object) -> object:
             if not payload:
                 raise RuntimeError("Host preprocessor returned an empty result container.")
             payload = payload[0]
+            continue
+        # CRITICAL: a V3 node, such as Core's `Canny`, returns a `NodeOutput` object, neither tuple nor dict. Passed
+        # on as the image it fails the tensor check, and the preprocessor falls back to the internal filter.
+        if hasattr(payload, "result"):
+            payload = payload.result
+            if payload is None:
+                raise RuntimeError("Host preprocessor returned an empty node output.")
             continue
         return payload
     raise RuntimeError("Unable to resolve host preprocessor image payload.")

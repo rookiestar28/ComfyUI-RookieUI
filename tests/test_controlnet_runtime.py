@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import ast
 import types
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from rookieui.services import controlnet_runtime as runtime
@@ -86,7 +88,164 @@ class _FakeOpenPoseJsonNode:
         }
 
 
+class _FakeNodeOutput:
+    """Stands for the output of a V3 node: neither a tuple nor a dict."""
+
+    def __init__(self, *args: object) -> None:
+        self.args = args
+
+    @property
+    def result(self) -> object:
+        return self.args if self.args else None
+
+
+def _fake_core_canny() -> tuple[type, list[tuple[float, float]]]:
+    """Core's `Canny` as RookieUI sees it, refusing what its edge filter refuses."""
+    calls: list[tuple[float, float]] = []
+
+    class _CoreCanny:
+        FUNCTION = "EXECUTE_NORMALIZED"
+
+        @classmethod
+        def INPUT_TYPES(cls) -> dict[str, object]:
+            limits = {"min": 0.01, "max": 0.99, "step": 0.01}
+            return {
+                "required": {
+                    "image": ("IMAGE", {}),
+                    "low_threshold": ("FLOAT", {"default": 0.4, **limits}),
+                    "high_threshold": ("FLOAT", {"default": 0.8, **limits}),
+                }
+            }
+
+        def EXECUTE_NORMALIZED(self, image: object, low_threshold: float, high_threshold: float) -> _FakeNodeOutput:
+            if not (0 < low_threshold < 1 and 0 < high_threshold < 1 and low_threshold <= high_threshold):
+                raise ValueError("Invalid input thresholds.")
+            calls.append((low_threshold, high_threshold))
+            return _FakeNodeOutput(image)
+
+    return _CoreCanny, calls
+
+
 class ControlNetRuntimeHeuristicsTests(unittest.TestCase):
+    def _run_canny_node(self, node_cls: type, threshold_a: float, threshold_b: float, image: object) -> object:
+        with mock.patch.object(runtime, "_coerce_image_tensor", side_effect=lambda value: value):
+            return runtime._run_host_node_preprocessor(
+                node_name="Canny",
+                node_cls=node_cls,
+                image_tensor=image,
+                mask_tensor=None,
+                module_key="canny",
+                processor_res=512,
+                threshold_a=threshold_a,
+                threshold_b=threshold_b,
+                aio_preprocessor_name=None,
+            )
+
+    def test_core_canny_gets_thresholds_in_its_own_range(self) -> None:
+        node_cls, calls = _fake_core_canny()
+        image = object()
+
+        output = self._run_canny_node(node_cls, 100.0, 200.0, image)
+
+        self.assertIs(output, image)
+        self.assertEqual(calls, [(0.3922, 0.7843)])
+
+    def test_core_canny_thresholds_are_clamped_and_ordered(self) -> None:
+        node_cls, calls = _fake_core_canny()
+
+        for threshold_a, threshold_b in ((0.0, 255.0), (200.0, 100.0), (64.0, 64.0)):
+            self._run_canny_node(node_cls, threshold_a, threshold_b, object())
+
+        self.assertEqual(calls, [(0.01, 0.99), (0.3922, 0.7843), (0.251, 0.251)])
+
+    def test_a_node_output_object_is_unpacked(self) -> None:
+        image = object()
+
+        payload = runtime._extract_primary_node_output_payload(_FakeNodeOutput(image))
+
+        self.assertIs(payload, image)
+
+    def test_an_empty_node_output_object_is_refused(self) -> None:
+        with self.assertRaises(RuntimeError):
+            runtime._extract_primary_node_output_payload(_FakeNodeOutput())
+
+    def test_a_tensor_passes_the_unpacking_untouched(self) -> None:
+        # A tensor where torch is installed, else a stand-in without a `result` attribute.
+        image = runtime.torch.zeros((1, 4, 4, 3)) if runtime.torch is not None else object()
+
+        self.assertIs(runtime._extract_primary_node_output_payload(image), image)
+
+    def test_canny_on_a_host_without_aux_uses_core_without_fallback(self) -> None:
+        node_cls, calls = _fake_core_canny()
+        image = object()
+        with mock.patch.object(runtime, "_require_runtime_dependencies", return_value=None):
+            with mock.patch.object(runtime, "_coerce_image_tensor", side_effect=lambda value: value):
+                with mock.patch.object(runtime, "_resolve_host_node_class_mappings", return_value={"Canny": node_cls}):
+                    with mock.patch.object(runtime, "_is_visually_empty_image_tensor", return_value=False):
+                        with mock.patch.object(runtime, "_apply_fallback_filters", return_value=object()):
+                            with self.assertNoLogs(runtime._LOGGER, level="WARNING"):
+                                result = runtime.preprocess_controlnet_tensor(
+                                    image_tensor=image,
+                                    module="canny",
+                                    processor_res=512,
+                                    threshold_a=64.0,
+                                    threshold_b=64.0,
+                                    mask_tensor=None,
+                                )
+
+        self.assertFalse(result.used_fallback)
+        self.assertEqual(result.processor_name, "Canny")
+        self.assertIs(result.image, image)
+        self.assertEqual(calls, [(0.251, 0.251)])
+
+    def test_integer_threshold_preprocessors_get_the_page_values(self) -> None:
+        seen: list[tuple[int, int]] = []
+
+        class _AuxCanny:
+            FUNCTION = "execute"
+
+            @classmethod
+            def INPUT_TYPES(cls) -> dict[str, object]:
+                limits = {"min": 0, "max": 255}
+                return {
+                    "required": {"image": ("IMAGE",)},
+                    "optional": {
+                        "low_threshold": ("INT", {"default": 100, **limits}),
+                        "high_threshold": ("INT", {"default": 200, **limits}),
+                    },
+                }
+
+            def execute(self, image: object, low_threshold: int, high_threshold: int) -> tuple[object, ...]:
+                seen.append((low_threshold, high_threshold))
+                return (image,)
+
+        self._run_canny_node(_AuxCanny, 100.0, 200.0, object())
+        self._run_canny_node(_AuxCanny, 200.0, 100.0, object())
+
+        self.assertEqual(seen, [(100, 200), (200, 100)])
+
+    def test_core_canny_range_matches_the_reference_definition(self) -> None:
+        source = Path(__file__).resolve().parents[1] / "reference" / "ComfyUI" / "comfy_extras" / "nodes_canny.py"
+        if not source.is_file():
+            self.skipTest("the local Core reference is not present")
+        declared: dict[str, tuple[str, float, float]] = {}
+        for node in ast.walk(ast.parse(source.read_text(encoding="utf-8"))):
+            if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute) or node.func.attr != "Input":
+                continue
+            limits = {keyword.arg: keyword.value for keyword in node.keywords}
+            if "min" not in limits or "max" not in limits or not isinstance(node.func.value, ast.Attribute):
+                continue
+            declared[ast.literal_eval(node.args[0])] = (
+                node.func.value.attr,
+                ast.literal_eval(limits["min"]),
+                ast.literal_eval(limits["max"]),
+            )
+
+        schema = _fake_core_canny()[0].INPUT_TYPES()["required"]
+
+        for name in ("low_threshold", "high_threshold"):
+            self.assertEqual(declared[name], ("Float", schema[name][1]["min"], schema[name][1]["max"]))
+
     def test_normalize_preprocessor_option_key_preserves_lineart_variant(self) -> None:
         normalized = runtime.normalize_preprocessor_option_key("lineart_anime_denoise")
         self.assertEqual(normalized, "lineart_anime_denoise")
