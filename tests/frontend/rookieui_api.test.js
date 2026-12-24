@@ -96,7 +96,7 @@ describe("fetchRookieUICapabilities", () => {
     expect(ernieEntry.default_prompt_enhancement_enabled).toBe(true);
     expect(fluxEntry.template_lora_visible).toBe(true);
     expect(fluxEntry.template_lora_override_allowed).toBe(true);
-    expect(fluxEntry.official_template_lora_label).toBe("Flux_2-Turbo-LoRA_comfyui.safetensors");
+    expect(fluxEntry.official_template_lora_label).toBe("");
     expect(flux2Entry.default_steps).toBe(20);
     expect(flux2Entry.default_template_lora_enabled).toBe(false);
     expect(flux2Entry.default_template_lora_strength).toBe(1);

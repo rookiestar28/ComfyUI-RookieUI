@@ -2064,10 +2064,10 @@ describe("registerRookieUIBootstrapExtension", () => {
     document.getElementById("rookieui-preset").value = "flux";
     document.getElementById("rookieui-preset").dispatchEvent(new Event("change", { bubbles: true }));
     expect(document.getElementById("rookieui-template-lora-name").disabled).toBe(false);
-    expect(document.getElementById("rookieui-template-lora-name").value).toBe("Flux_2-Turbo-LoRA_comfyui.safetensors");
-    expect(document.getElementById("rookieui-template-lora-enabled").checked).toBe(true);
+    expect(document.getElementById("rookieui-template-lora-name").value).toBe("");
+    expect(document.getElementById("rookieui-template-lora-enabled").checked).toBe(false);
     expect(document.getElementById("rookieui-txt2img-template-lora-status").textContent).toContain(
-      "Official default active",
+      "Template LoRA is available but inactive",
     );
     document.getElementById("rookieui-preset").value = "qwen_image";
     document.getElementById("rookieui-preset").dispatchEvent(new Event("change", { bubbles: true }));

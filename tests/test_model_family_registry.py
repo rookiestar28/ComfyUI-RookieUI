@@ -324,7 +324,7 @@ class ModelFamilyRegistryTests(unittest.TestCase):
         self.assertEqual(flux_entry.primary_model_category, "diffusion_models")
         self.assertTrue(flux_entry.template_lora_visible)
         self.assertTrue(flux_entry.template_lora_override_allowed)
-        self.assertEqual(flux_entry.official_template_lora_label, "Flux_2-Turbo-LoRA_comfyui.safetensors")
+        self.assertEqual(flux_entry.official_template_lora_label, "")
         self.assertTrue(chroma_entry.shift_visible)
         self.assertEqual(chroma_entry.default_shift, 1.0)
         self.assertTrue(ernie_entry.prompt_enhancement_visible)

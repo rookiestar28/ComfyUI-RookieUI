@@ -1204,7 +1204,8 @@ class Txt2ImgTranslationTests(unittest.TestCase):
                     self.assertEqual(normalized.text_encoder_name, expected_text_encoder)
                     self.assertEqual(normalized.vae_name, expected_vae)
                     if profile_id == "flux":
-                        self.assertEqual(normalized.template_lora_name, "Flux\\Flux_2-Turbo-LoRA_comfyui.safetensors")
+                        self.assertFalse(normalized.template_lora_enabled)
+                        self.assertEqual(normalized.template_lora_name, "")
                     if profile_id == "flux_krea_dev":
                         self.assertEqual(normalized.template_lora_name, "")
                     if profile_id == "flux2_dev":
@@ -1515,6 +1516,29 @@ class Txt2ImgTranslationTests(unittest.TestCase):
 
         self.assertEqual(request.checkpoint_name, "SD15\\beautifulRealistic_v40.safetensors")
 
+    def test_flux_dev_takes_no_template_lora_by_default(self) -> None:
+        with mock.patch(
+            "rookieui.services.txt2img.discover_model_inventory",
+            return_value=mock.Mock(
+                source="host",
+                checkpoints=["SDXL\\realvisxl.safetensors"],
+                diffusion_models=["flux\\flux1-dev.safetensors"],
+                vae=["flux_vae.safetensors"],
+                text_encoders=["clip_l.safetensors", "t5xxl_fp16.safetensors"],
+                loras=["Flux\\Flux_2-Turbo-LoRA_comfyui.safetensors"],
+                default_checkpoint="SDXL\\realvisxl.safetensors",
+                default_vae="flux_vae.safetensors",
+                default_text_encoder="clip_l.safetensors",
+                controlnet=[],
+            ),
+        ):
+            request = normalize_txt2img_request({"prompt": "fashion editorial", "profile": "flux"})
+
+        self.assertFalse(request.template_lora_enabled)
+        self.assertEqual(request.template_lora_name, "")
+        workflow = translate_txt2img_request(request).to_payload()["workflow"]
+        self.assertNotIn("LoraLoaderModelOnly", {node["class_type"] for node in workflow.values()})
+
     def test_normalize_txt2img_request_resolves_profile_mapped_diffusion_model_selector(self) -> None:
         with mock.patch(
             "rookieui.services.txt2img.discover_model_inventory",
@@ -1543,7 +1567,7 @@ class Txt2ImgTranslationTests(unittest.TestCase):
         self.assertEqual(request.primary_model_category, "diffusion_models")
         self.assertEqual(request.vae_name, "flux_vae.safetensors")
         self.assertEqual(request.text_encoder_name, "clip_l.safetensors|t5xxl_fp16.safetensors")
-        self.assertEqual(request.template_lora_name, "Flux\\Flux_2-Turbo-LoRA_comfyui.safetensors")
+        self.assertEqual(request.template_lora_name, "")
 
     def test_translate_txt2img_request_uses_unet_loader_for_diffusion_model_category(self) -> None:
         with mock.patch(
@@ -1575,7 +1599,7 @@ class Txt2ImgTranslationTests(unittest.TestCase):
         self.assertIn("UNETLoader", class_types)
         self.assertIn("DualCLIPLoader", class_types)
         self.assertIn("VAELoader", class_types)
-        self.assertIn("LoraLoaderModelOnly", class_types)
+        self.assertNotIn("LoraLoaderModelOnly", class_types)
         self.assertIn("CLIPTextEncode", class_types)
         self.assertIn("ConditioningZeroOut", class_types)
         self.assertNotIn("RookieUIA1111CLIPTextEncode", class_types)
@@ -2512,6 +2536,7 @@ class Txt2ImgTranslationTests(unittest.TestCase):
             normalized = normalize_txt2img_request(
                 {
                     "prompt": "fashion editorial <lora:Flux/CinematicBoost.safetensors:0.55>",
+                    "template_lora_name": "Flux/Flux_2-Turbo-LoRA_comfyui.safetensors",
                     "profile": "flux",
                     "checkpoint_name": "flux/flux1-dev.safetensors",
                     "vae_name": "flux_vae.safetensors",

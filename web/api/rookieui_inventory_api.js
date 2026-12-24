@@ -951,8 +951,8 @@ const DEFAULT_TEMPLATE_PARAMETER_OVERRIDES = Object.freeze({
   flux: {
     template_lora_visible: true,
     template_lora_override_allowed: true,
-    official_template_lora_label: "Flux_2-Turbo-LoRA_comfyui.safetensors",
-    default_template_lora_enabled: true,
+    official_template_lora_label: "",
+    default_template_lora_enabled: false,
   },
   flux2_dev: {
     flux_guidance_visible: true,

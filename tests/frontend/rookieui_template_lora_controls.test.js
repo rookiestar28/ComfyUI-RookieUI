@@ -116,4 +116,30 @@ describe("template LoRA controls", () => {
     expect(elements.steps.value).toBe("8");
     expect(elements.stepsSlider.value).toBe("8");
   });
+
+  test("says a LoRA is chosen by hand where the preset has no official one", () => {
+    const elements = {
+      preset: input("flux"),
+      profileState: input("flux"),
+      templateLoraName: input("Flux/My-Own-LoRA.safetensors"),
+      templateLoraEnabled: checkbox(true),
+      templateLoraStrength: input("1"),
+      templateLoraTriggerWord: input(""),
+    };
+    const statusNode = { textContent: "", hidden: false };
+    const controller = createTemplateLoraController({
+      profileLookup: new Map([
+        ["flux", { template_lora_visible: true, template_lora_override_allowed: true, official_template_lora_label: "" }],
+      ]),
+      presetLookup: new Map([["flux", { template_lora_name: "" }]]),
+      elements,
+      controls: { statusNode },
+    });
+
+    controller.sync();
+
+    expect(statusNode.textContent).toBe(
+      "Template LoRA chosen by hand: Flux/My-Own-LoRA.safetensors. This preset has no official one.",
+    );
+  });
 });

@@ -318,10 +318,7 @@ class ModelInventoryTests(unittest.TestCase):
 
         preset_lookup = {preset["id"]: preset for preset in payload["presets"]}
         self.assertEqual(preset_lookup["flux"]["checkpoint_name"], "flux1-dev.safetensors")
-        self.assertEqual(
-            preset_lookup["flux"]["template_lora_name"],
-            "Flux_2-Turbo-LoRA_comfyui.safetensors",
-        )
+        self.assertEqual(preset_lookup["flux"]["template_lora_name"], "")
         self.assertEqual(preset_lookup["qwen_image"]["checkpoint_name"], "qwen_image_2512_fp8_e4m3fn.safetensors")
         self.assertEqual(preset_lookup["z_image"]["checkpoint_name"], "z_image_bf16.safetensors")
         self.assertEqual(
@@ -635,14 +632,25 @@ class ModelInventoryTests(unittest.TestCase):
             resolve_aux_text_encoder_selector_context("ernie_image", snapshot),
             "ernie-image-prompt-enhancer.safetensors",
         )
-        self.assertEqual(
-            resolve_template_lora_selector_context("flux", snapshot),
-            "Flux\\Flux_2-Turbo-LoRA_comfyui.safetensors",
-        )
+        self.assertEqual(resolve_template_lora_selector_context("flux", snapshot), "")
         self.assertEqual(
             resolve_template_lora_selector_context("qwen_image", snapshot),
             "Qwen-Image-2512-Lightning-4steps-V1.0-fp32.safetensors",
         )
+
+    def test_krea2_turbo_picks_only_its_own_template_lora(self) -> None:
+        module = types.SimpleNamespace(
+            get_filename_list=lambda folder_name: {
+                "loras": [
+                    "Flux\\Flux_2-Turbo-LoRA_comfyui.safetensors",
+                    "Qwen-Image-2512-Lightning-4steps-V1.0-fp32.safetensors",
+                    "Krea\\krea2_style_reference.safetensors",
+                ],
+            }.get(folder_name, [])
+        )
+        snapshot = discover_model_inventory(folder_paths_module=module)
+
+        self.assertEqual(resolve_template_lora_selector_context("krea2_turbo", snapshot), "")
 
     def test_profile_matrix_uses_family_aligned_defaults_for_first_wave_image_edit_profiles(self) -> None:
         module = types.SimpleNamespace(
@@ -747,7 +755,7 @@ class ModelInventoryTests(unittest.TestCase):
         snapshot = discover_model_inventory(folder_paths_module=module)
 
         self.assertEqual(
-            resolve_template_lora_selector_context("flux", snapshot),
+            resolve_template_lora_selector_context("flux2_dev", snapshot),
             "Flux\\Flux_2-Turbo-LoRA_comfyui.safetensors",
         )
         self.assertEqual(

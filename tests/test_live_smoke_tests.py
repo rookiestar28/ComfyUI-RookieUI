@@ -590,7 +590,7 @@ class LiveSmokeCatalogTests(unittest.TestCase):
 
         self.assertEqual(payload["text_encoder_name"], "")
         self.assertEqual(payload["vae_name"], "ae.safetensors")
-        self.assertEqual(payload["template_lora_name"], "Flux\\Flux_2-Turbo-LoRA_comfyui.safetensors")
+        self.assertEqual(payload["template_lora_name"], "")
 
     def test_validate_catalog_contract_accepts_ernie_image_with_blank_text_encoder_selector(self) -> None:
         errors, presets_by_id = live_smoke._validate_catalog_contract(
@@ -717,7 +717,6 @@ class LiveSmokeCatalogTests(unittest.TestCase):
                         "checkpoint_name": "Flux\\flux1-dev.safetensors",
                         "vae_name": "ae.safetensors",
                         "text_encoder_name": "clip_l.safetensors|t5xxl_fp8_e4m3fn.safetensors",
-                        "template_lora_name": "Flux\\Flux_2-Turbo-LoRA_comfyui.safetensors",
                         "prompt_enhancement_enabled": False,
                     }
                 ]
@@ -727,7 +726,31 @@ class LiveSmokeCatalogTests(unittest.TestCase):
 
         self.assertEqual(errors, [])
 
-    def test_validate_catalog_contract_requires_official_flux_template_lora(self) -> None:
+    def test_validate_catalog_contract_requires_an_official_template_lora(self) -> None:
+        errors, _ = live_smoke._validate_catalog_contract(
+            {
+                "diffusion_models": ["Flux\\flux2_dev_fp8mixed.safetensors"],
+                "vae": ["flux2-vae.safetensors"],
+                "text_encoders": ["mistral_3_small_flux2_bf16.safetensors"],
+                "loras": ["Flux\\Flux_2-Lightning-4steps.safetensors"],
+                "catalog": {"primary_model_category_by_family": {"flux2_dev": "diffusion_models"}},
+            },
+            {
+                "presets": [
+                    {
+                        "id": "flux2_dev",
+                        "checkpoint_name": "Flux\\flux2_dev_fp8mixed.safetensors",
+                        "vae_name": "flux2-vae.safetensors",
+                        "text_encoder_name": "mistral_3_small_flux2_bf16.safetensors",
+                    }
+                ]
+            },
+            ["flux2_dev"],
+        )
+
+        self.assertIn("profile 'flux2_dev' host LoRA catalog did not expose the official template-owned LoRA.", errors)
+
+    def test_validate_catalog_contract_accepts_flux_without_a_template_lora(self) -> None:
         errors, _ = live_smoke._validate_catalog_contract(
             {
                 "diffusion_models": ["Flux\\flux1-dev.safetensors"],
@@ -743,13 +766,14 @@ class LiveSmokeCatalogTests(unittest.TestCase):
                         "checkpoint_name": "Flux\\flux1-dev.safetensors",
                         "vae_name": "ae.safetensors",
                         "text_encoder_name": "clip_l.safetensors|t5xxl_fp8_e4m3fn.safetensors",
+                        "prompt_enhancement_enabled": False,
                     }
                 ]
             },
             ["flux"],
         )
 
-        self.assertIn("profile 'flux' host LoRA catalog did not expose the official template-owned LoRA.", errors)
+        self.assertEqual(errors, [])
 
     def test_validate_catalog_contract_accepts_qwen_image_edit_with_official_lora(self) -> None:
         errors, _ = live_smoke._validate_catalog_contract(

@@ -704,11 +704,13 @@ _ALL_MANIFEST_ENTRIES: tuple[FamilyTemplateManifestEntry, ...] = (
         notes=(
             "Matches the official Flux.1 Dev FP8 template defaults.",
             "Text Encoder selector stays hidden because the official template owns the dual-encoder bundle.",
-            "Template LoRA stays explicit and defaults to the official turbo LoRA, but may be overridden with truthful drift messaging.",
+            "No Template LoRA is chosen by default; one picked by hand and switched on is applied.",
         ),
         template_lora_visible=True,
         template_lora_override_allowed=True,
-        official_template_lora_label="Flux_2-Turbo-LoRA_comfyui.safetensors",
+        # CRITICAL: Flux.1 has no official Template LoRA here. The Flux.2 Turbo LoRA named before is another family's
+        # model; naming a label or hints again would apply it to Flux.1 pictures without being asked.
+        default_template_lora_enabled=False,
         negative_prompt_mode="zeroed",
         runtime_adapter_id="flux",
         official_template_path="reference/ComfyUI/blueprints/Text to Image (Flux.1 Dev).json",
@@ -719,11 +721,6 @@ _ALL_MANIFEST_ENTRIES: tuple[FamilyTemplateManifestEntry, ...] = (
         text_encoder_hints=("clip_l", "t5xxl"),
         text_encoder_priority_hints=(("clip_l",), ("clip-l",), ("t5xxl",), ("flux",)),
         text_encoder_sequence_priority_hints=((("clip_l",), ("t5xxl", "fp16")), (("clip_l",), ("t5xxl",))),
-        template_lora_priority_hints=(
-            ("flux", "2", "turbo", "lora", "comfyui"),
-            ("flux_2", "turbo", "lora", "comfyui"),
-            ("flux", "turbo", "lora"),
-        ),
         vae_hints=("flux",),
         vae_priority_hints=(("ae",), ("flux", "vae"), ("flux",)),
         vae_deny_hints=("qwen", "flux2"),

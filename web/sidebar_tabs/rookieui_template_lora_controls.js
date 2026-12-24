@@ -66,8 +66,9 @@ export function createTemplateLoraController({ profileLookup, presetLookup, elem
       controls.statusNode.textContent = "No template-owned LoRA is required for this preset.";
       return;
     }
+    // Neither a preset file nor an official name: the preset has no official LoRA, so none can be missing.
     if (!officialResolved) {
-      controls.statusNode.textContent = `Official template LoRA '${officialLabel || "template-owned LoRA"}' is not available on the current host. Generation can continue; to add a LoRA manually, use <lora:model_name:1> in the prompt.`;
+      controls.statusNode.textContent = `Template LoRA chosen by hand: ${currentValue}. This preset has no official one.`;
       return;
     }
     if (!currentValue || currentValue === presetDefault) {

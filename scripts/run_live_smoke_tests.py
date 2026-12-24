@@ -3142,7 +3142,8 @@ def _validate_catalog_contract(
         expected_template_lora_label = str(getattr(manifest_entry, "official_template_lora_label", "") or "").strip()
         preset_template_lora_name = str(preset.get("template_lora_name", "")).strip()
         if getattr(manifest_entry, "template_lora_visible", False):
-            if not resolved_template_lora:
+            # A profile may offer the control without naming an official LoRA; then none can be missing.
+            if expected_template_lora_label and not resolved_template_lora:
                 errors.append(
                     f"profile '{profile_id}' host LoRA catalog did not expose the official template-owned LoRA."
                 )
