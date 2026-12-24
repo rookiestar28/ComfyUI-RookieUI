@@ -2,7 +2,7 @@
 <br>
 
 <div align="center">
-  <img src="assets/rookieui.gif" width="100%" />
+  <img src="assets/rookieui.gif" width="100%" alt="Animation of the RookieUI sidebar in ComfyUI: a prompt is typed and generated on Txt2Img, and the picture is read back on PNG Info" />
 </div>
 
 <br>
@@ -22,6 +22,34 @@ ComfyUI-RookieUI is a ComfyUI custom node extension that reproduces an A1111-sty
 The core objective of this project is not merely to replicate the classic UI/UX, but to faithfully reproduce A1111's unique prompt parsing capabilities and image generation characteristics for the Stable Diffusion model family to the greatest extent possible. Even so, RookieUI supports more than just the Stable Diffusion family.
 
 <details><summary><h2>Last updates - Click to expand</h2></summary>
+
+<details>
+
+<summary><strong>1.3.0: redesigned sidebar and model-aware controls (new UI/bugfix)</strong></summary>
+
+- The sidebar has a new design in light and dark, with the page keys in a title bar that stays over the page. Switched-off controls look switched off.
+- Prompt Workbench tokens can be switched off and on again, its icons are in colour, and each icon button shows its name on hover.
+- Image-edit reference cards show the picture loaded into them.
+- Hires, ControlNet and ADetailer are greyed on models that do not support them, and API requests that switch one of them on for such a model are now refused.
+- Z-Image Turbo ControlNet now works together with Hires and ADetailer, and an ADetailer unit can use its own diffusion model there.
+- The `Queue` tab updates by itself while it is open.
+- The sidebar follows ComfyUI's light or dark theme; on current frontends 1.2.2 followed the operating system instead.
+- Inline LoRA tags may leave out the file extension and the folder when only one file fits.
+- SD 1.5 with Clip Skip 2 or more: LoRAs now also change how the prompt is read, and ADetailer follows Clip Skip. ADetailer now loads a `<lora:...>` written in a unit's prompt. Such pictures can differ from 1.2.2.
+- `Enable Template LoRA` switched off now really leaves the LoRA out. Krea-2 Turbo and Flux.2 Dev have it off by default, and 1.2.2 applied an installed one anyway. Such pictures can differ from 1.2.2.
+- The Template LoRA strength and trigger word, the Ideogram mode and the Img2Img edit megapixels are now sent with `Generate`.
+- Non-SD presets now pick their model's official text encoder and VAE when installed, not files of another model family. If one is missing, the message names a file to install. Such pictures can differ from 1.2.2.
+- Removed two ADetailer controls that had no effect: "Use separate noise multiplier" and "Restore faces after ADetailer".
+- Extras results are also saved in ComfyUI's output folder.
+- The OpenAI key can be given in `ROOKIEUI_OPENAI_API_KEY`; it is then used instead of a saved key and never stored.
+- Saved provider keys are kept when other settings change. A key saved before this version may have to be entered again.
+- Pictures and requests follow the host's base path and `/api` prefix.
+- Krea-2 and ERNIE prompt enhancement use the newer text generation node when the host provides it.
+- Added source compatibility checks for ComfyUI Core 0.49.0, standalone Frontend 1.63.0, and workflow templates 0.11.142.
+- Checked on a real ComfyUI Core 0.49.0 host with Frontend 1.62.3; the scope is listed under Compatibility.
+- Updated frontend development tools for published advisories; they are not part of the running extension.
+
+</details>
 
 <details>
 
@@ -77,7 +105,7 @@ The core objective of this project is not merely to replicate the classic UI/UX,
 - Translation and AI assist now accept only the official OpenAI and MyMemory HTTPS endpoints.
 - Custom endpoint settings and imports are rejected; provider requests block redirects and unsafe network destinations.
 - Provider connections retain TLS certificate verification and bypass environment proxy routing to keep API credentials bound to the approved service.
-- Existing custom endpoint settings require an explicit switch to the official endpoint before execution. API keys remain masked in exports and browser responses. A saved key is stored unencrypted on this computer; to avoid saving it, set `ROOKIEUI_OPENAI_API_KEY`.
+- Existing custom endpoint settings require an explicit switch to the official endpoint before execution. API keys remain masked in exports and browser responses. A saved key is stored unencrypted on this computer.
 
 </details>
 
@@ -680,18 +708,21 @@ If your host or Manager install path does not automatically install custom-node 
 ### Sidebar UI
 
 <div align="left">
-  <img src="assets/rookiesidebar.png" width="80%" />
+  <img src="assets/rookiesidebar.png" width="90%" alt="The Txt2Img page with the page keys in the title bar, model selectors, prompts, Generate rail, generation settings, the Hires, ADetailer and ControlNet sections and a finished preview" />
 </div>
 <br>
 
-- A1111-like compact tab rail and control panel layout
-- Hero `Generate` rail with compact action icons
+- Page keys (`Txt2Img`, `Img2Img`, `Extras`, `PNG Info`, `Queue`) in the title bar over an A1111-like compact control layout; tab lists also move with the arrow keys, Home and End
+- `Generate` rail with compact action icons
 - Family-aware preset behavior with SD-family parity lanes plus official non-SD template-backed preset/profile lanes
 - Progress text and queue/history integration in sidebar flow
+- The `Queue` tab reads the queue again every two seconds while it is open and the browser tab is visible
 - Live preview panel with prompt-scoped host events, coalesced progress updates, terminal-state handling, and flicker-mitigated rendering
 - Fullscreen preview viewer for generated results, with direct surface activation and zoom-only inspection
 - Preview quick actions for output handoff to `Img2Img`, `Inpaint`, `Extras`, and `PNG Info`, using completed output artifacts and metadata when available
 - Host-aware sidebar registration with stale-tab cleanup on current ComfyUI frontends and a legacy launcher fallback for older hosts
+- Light and dark themes that follow the ComfyUI theme
+- A title bar that stays over the page while you scroll, drawn as frosted glass, and solid when reduced transparency, more contrast or forced colors are requested
 
 ### Generation
 
@@ -704,14 +735,14 @@ If your host or Manager install path does not automatically install custom-node 
 - Official txt2img profiles include `Qwen-Image 2.1` and newer lanes such as `Flux.1 Krea Dev`, `Flux.2 Dev`, `Ideogram v4`, and `Krea-2 Turbo`, with official encoder/model/LoRA prerequisites surfaced through the normal model selector contract
 - `MOSS-Image Base` and `MOSS-Image SFT` add native text-to-image generation, an SLG toggle, and experimental box-based Layout guidance; their supported controls and default differences are described below
 - Krea-2 Turbo prompt enhancement is enabled by default on its local txt2img profile; turning it off preserves and encodes the original prompt without adding the host text-generation stage
-- Z-Image Turbo can use official model-patch ControlNet workflows through host `model_patches` inventory when the required ComfyUI nodes and patch files are available
+- Z-Image Turbo can use official model-patch ControlNet workflows through host `model_patches` inventory when the required ComfyUI nodes and patch files are available, also together with Hires and ADetailer (see the table under Model Controls)
 - ComfyUI-native prompt submission with host API-node usage-source attribution, embedded A1111-style `parameters` metadata, and separate RookieUI origin metadata
 
 ### Image-Edit Workflows
 
 <br>
 <div align="left">
-  <img src="assets/edit.png" width="30%" />
+  <img src="assets/edit.png" width="90%" alt="Image Edit References with three cards: two show their loaded reference pictures, the third is empty" />
 </div>
 <br>
 
@@ -721,6 +752,8 @@ If your host or Manager install path does not automatically install custom-node 
 - `Qwen-Image 2.1 Edit` supports up to ten ordered references, primary-reference selection, reference-resolution control, and source-based or custom output sizing; background removal is an editable instruction preset in this same workflow
 - image-edit flows do not require user masks; mask-oriented SD inpaint controls stay on the normal `img2img` inpaint paths instead of leaking into official edit workflows
 - family-specific edit builders now cover template-owned LoRA chaining, Qwen/Qwen+ edit encoders, Flux/Klein multi-reference latent setup, and Longcat edit guidance on dedicated non-SD runtime paths
+- each reference card shows the picture loaded into it
+- `Qwen-Image 2.1` and `Qwen-Image 2.1 Edit` were tested on ComfyUI 0.37 with `qwen_image_2.1_int8_convrot`, `qwen3vl_8b_int8_convrot` and `qwen_image_2.1_vae_bf16`; other accepted files are untested
 
 ### Prompt Workbench
 
@@ -754,7 +787,7 @@ If your host or Manager install path does not automatically install custom-node 
 
 ### Extras
 
-- single-image/batch postprocessing surface with RookieUI-managed output assets and preview payloads
+- single-image/batch postprocessing surface with preview payloads; each result is also saved in ComfyUI's output folder
 - preview quick action handoff from completed generation outputs
 - scale-by and scale-to resizing through a dedicated extras contract and execution path
 - source transparency is preserved in output PNGs, with alpha resized to the final output dimensions; opaque RGB inputs keep RGB output
@@ -771,6 +804,9 @@ If your host or Manager install path does not automatically install custom-node 
 - RookieUI-native detector/runtime path backed by packaged Python dependencies instead of an external ADetailer node pack
 - ControlNet `none` / `passthrough` / `custom` support inside detailer refinement
 - explicit diagnostics and availability guidance for degraded detector/model states
+- a `<lora:...>` written in a unit's prompt is loaded for that unit
+- on SD1.5, each unit follows Clip Skip: the page's value, or its own with `Use separate CLIP skip`
+- a unit can use its own model: a checkpoint on Stable Diffusion family models, or a diffusion model on Z-Image Turbo, which keeps the page's text encoder and VAE
 
 ### Model Controls
 
@@ -780,6 +816,7 @@ If your host or Manager install path does not automatically install custom-node 
 - Qwen Image 2.1 profiles use the authored prompt directly; dedicated prompt enhancement models cannot be selected as generation text encoders
 - Model inventory includes current ComfyUI postprocessing-related catalog categories such as upscale models, latent upscalers, and background-removal models; some categories are diagnostic-only until a shipped RookieUI surface uses them directly
 - Clip Skip remains editable in UI; some profiles may ignore it at execution time
+- Non-SD presets pick their model's official text encoder and VAE when installed, and no file of another model family; if one is missing, the message names a file to install
 
 Hires, ControlNet and ADetailer depend on the selected model:
 
@@ -820,7 +857,7 @@ ComfyUI Core 0.42; older documented host scopes remain separate.
 - Real GPU checks covered Base/SFT, ordinary generation and Layout, using int8_convrot diffusion
   models, `qwen3.5_9b_int8_convrot.safetensors`, and `flux2-vae.safetensors` on Core 0.42 with
   Frontend 1.59.1 and templates 0.11.96. BF16 and w4a8_gptq selections were not live-qualified;
-  these checks do not reproduce every official default or qualify every admitted model variant.
+  Base was also checked on Core 0.46; these checks do not reproduce every official default or qualify every admitted model variant.
 
 The optional experimental **Layout guidance** control authors up to 32 ordered object, character
 or text boxes. Enter normalized `y0, x0, y1, x1` coordinates from 0 to 1000 with a positive area;
@@ -864,19 +901,19 @@ text rendering or spatial adherence.
   - `Qwen-Image 2512`
   - `Qwen-Image Edit`
   - `FireRed Image Edit Lightning`
-- A visible official image-edit profile may still remain unavailable on a given environment until the exact upstream model, text encoder, VAE, and template-owned LoRA labels required by the official template are installed on that host.
+- A visible official image-edit profile may still remain unavailable on a given environment until its diffusion model, text encoder and VAE are installed on that host. A missing template-owned LoRA brings a warning and generation goes on without it.
 
 ---
 
 ### Official Non-SD Inline LoRA Support
 
 <div align="left">
-  <img src="assets/loras.png" width="75%" />
+  <img src="assets/loras.png" width="90%" alt="A Z-Image Turbo prompt that loads three LoRAs with inline lora tags, beside the Generate rail" />
 </div>
 
 <br>
 
-- Supported official non-SD template workflows accept prompt-inline LoRA syntax such as `<lora:model_name:1>` on their native template runtime path. MOSS-Image profiles do not support LoRAs and reject inline LoRA requests.
+- Supported official non-SD template workflows accept prompt-inline LoRA syntax such as `<lora:model_name:1>` (the file extension and the folder may be left out when only one file fits) on their native template runtime path. MOSS-Image profiles do not support LoRAs and reject inline LoRA requests.
 - RookieUI extracts inline LoRA activations from the prompt, creates model-only `Load LoRA` nodes, and chains them immediately after the official `Load Diffusion Model` path before submitting the final ComfyUI workflow JSON to the host.
 - When a preset has an enabled official template LoRA, RookieUI preserves it first and appends prompt-inline LoRAs after it. This means the effective order is:
   - `Load Diffusion Model`
@@ -912,7 +949,7 @@ Prompt semantics note:
 ### Prompt Workbench
 
 <div align="left">
-  <img src="assets/prompt_workbench.png" width="70%" />
+  <img src="assets/prompt_workbench.png" width="70%" alt="The Prompt Workbench token editor: history chips, weighted tokens with their action buttons and on/off switches, and a translation row" />
 </div>
 
 <br>
@@ -937,6 +974,7 @@ Behavior and compatibility:
 - Changing language refreshes Prompt Workbench UI copy, inline chips, keyword placeholders, Assist language state, language-sensitive catalog/group-tag resources, local translation controls, and token local-language rows.
 - The language selector uses viewport-safe overlay placement with Escape/outside-click dismissal and focus return for ComfyUI-hosted layouts.
 - Catalog surfaces expose group tags, prompt-library entries, embeddings, and LoRA quick-insert helpers on the same workbench seam.
+- Each token can be switched off and on again without leaving the list; a switched-off token is not part of the prompt.
 - Group Tags can be shown or hidden inline and support group/subgroup browsing plus add/remove behavior against the active prompt text.
 - Translation and AI-assist delivery run through the built-in `/rookieui/prompt-tools/*` route family, with explicit truthfulness when a provider is shipped but unconfigured, reference-only, or otherwise unavailable on the current host/setup.
 - Shipped translation execution paths use the official OpenAI chat API or MyMemory public translation; AI assist uses the official OpenAI chat API.
@@ -965,7 +1003,7 @@ Behavior and compatibility:
 ### XYZ Plot
 
 <div align="center">
-  <img src="assets/xyzplot.gif" width="90%" />
+  <img src="assets/xyzplot.gif" width="90%" alt="Animation of an XYZ Plot run sweeping steps and seed, from the plot setup to the result grid" />
 </div>
 
 <br>
@@ -995,17 +1033,17 @@ Behavior and compatibility:
 ### ControlNet Support
 
 <div align="left">
-  <img src="assets/controlnet.png" width="100%" />
+  <img src="assets/controlnet.png" width="55%" alt="A ControlNet unit with a source picture, its Canny preview, the control type keys and the unit's settings" />
 </div>
 <br>
 
 Simple usage:
 
 1. Open `txt2img` or `img2img`, then enable a `ControlNet Unit`.
-2. Upload a source image for that unit.
+2. Click the unit's `Source` frame to choose an image, or drop one onto it.
 3. Choose a `Control Type`; the `Preprocessor` dropdown is automatically filtered to matching options.
-4. Select a `Preprocessor` and (optionally) a `Model`, then click `Run Preprocessor` to update the preview lane.
-5. Keep `Allow Preview` enabled if you want to display preprocessor output side-by-side.
+4. Select a `Preprocessor` and (optionally) a `Model`, then click the `Run Preprocessor` icon button.
+5. Turn on `Allow Preview` (off by default) to see the preprocessor output side by side.
 6. Run generation. The ControlNet model is applied at generation stage, while preprocessor preview comes from the selected annotator/preprocessor.
 
 Behavior and compatibility:
@@ -1035,7 +1073,7 @@ Behavior and compatibility:
 ### ADetailer Support
 
 <div align="left">
-  <img src="assets/adetailer.png" width="40%" />
+  <img src="assets/adetailer.png" width="55%" alt="An ADetailer unit with its detector, prompts and the detection, mask and inpainting settings" />
 </div>
 <br>
 
@@ -1053,7 +1091,7 @@ Behavior and compatibility:
 - Runtime behavior follows a detect-mask-refine pipeline built from native ComfyUI/RookieUI workflow nodes.
 - Detector/runtime support is packaged with RookieUI's own dependency/runtime layer; no separate external ADetailer custom-node pack is required.
 - Up to four ADetailer units are supported in the integrated editor.
-- ControlNet coupling supports `none`, `passthrough`, and `custom` modes inside the refinement context.
+- ControlNet coupling supports `none`, `passthrough`, and `custom` modes inside the refinement context on models that support ControlNet; Z-Image Turbo allows only `passthrough` of a Canny unit.
 - Native detector runtime uses RookieUI's packaged Python dependencies together with host model inventory, so matching detector/model files must still exist in the host environment.
 - Availability guidance and warning diagnostics are exposed when detector/model/runtime dependencies are degraded.
 
@@ -1073,11 +1111,12 @@ Behavior and compatibility:
 - Additional source-contract checks cover Core 0.39.0, standalone frontend 1.57.0, and workflow templates 0.11.76; live compatibility remains scoped to the tested environments described here.
 - An additive source contract covers Core 0.42, standalone frontend 1.59.1, and workflow templates 0.11.96 without replacing the general compatibility basis. MOSS Base/SFT generation and Layout were checked on a real GPU with the int8 model combinations listed above, using an official Frontend 1.59.1 build from its source CI. This is a scoped host/model result, not qualification of every model variant or a statement that all older hosts support MOSS.
 - A further additive source contract covers Core 0.46, its bundled frontend 1.59.11, standalone frontend 1.61.8, and workflow templates 0.11.118. On a real Core 0.46 host, the sidebar, A1111 PNG canvas import, and generation tracking were checked with both frontend versions, and SD, MOSS-Image Base, and Krea-2 Turbo (with prompt enhancement) generated successfully with the tested model files. This is a scoped result and does not change the general compatibility basis.
+- A further additive source contract covers Core 0.49.0, standalone frontend 1.63.0, and workflow templates 0.11.142. On a real Core 0.49.0 host with Frontend 1.62.3, the sidebar was checked in both themes, and SDXL (Img2Img, inline LoRAs, an ADetailer LoRA), Z-Image Turbo (ControlNet, Hires, ADetailer and a unit's own model), Anima with Hires, and Krea-2 with prompt enhancement generated successfully with the tested model files. No other model family was run there; ERNIE and SD 1.5 had no model installed. This is a scoped result, not qualification of every model variant.
 - Existing SD generation and native Flux.2 Klein PNG workflow replay were also checked on the Core 0.42 host. Legacy A1111-form restoration for Klein remains unsupported.
 - SD1.5 default generation and saved PNG prompt readback have also been checked on Core 0.38.0 with CyberRealistic V9 FP16.
 - RookieUI registers its sidebar through the current ComfyUI frontend sidebar-tab surface when available, including cleanup for stale RookieUI tab instances during re-registration.
 - Older or reduced host surfaces can still fall back to the legacy launcher path instead of failing the extension bootstrap.
-- Frontend API calls prefer the host-provided `fetchApi` resolver when available, so RookieUI requests can follow the active ComfyUI frontend routing context while preserving canonical RookieUI routes.
+- Frontend API calls and picture loads go through the host's `fetchApi` and URL resolvers when available, so they follow the host's base path and `/api` prefix while preserving canonical RookieUI routes.
 - The custom-node package declares its web asset directory through current ComfyUI package metadata while retaining the legacy `WEB_DIRECTORY` export used by existing hosts.
 - RookieUI route registration is composed from focused domain specifications, preserving canonical and compatibility aliases while keeping collision handling and multi-user fail-closed checks at the guarded runtime boundary.
 - Family/profile capabilities and fallback metadata are projected from the canonical manifest so backend builders and frontend selectors describe the same supported surface.
@@ -1114,7 +1153,7 @@ Runtime notes:
 - The shipped parity surface is covered by parser, node-level encoder, textual inversion resolver, tensor-summary comparison helper, and translator compatibility checks.
 - Newer/non-SD families remain available in RookieUI, but they continue to use native ComfyUI prompt/runtime semantics instead of claiming A1111 parity.
 
-Other official non-SD or image-edit presets may remain unavailable on a given host until the required diffusion model, encoder bundle, VAE, template-owned LoRA, or other official template asset is installed in that specific ComfyUI environment. RookieUI now treats those as host prerequisites instead of silently claiming fallback parity.
+Other official non-SD or image-edit presets may remain unavailable on a given host until the required diffusion model, encoder bundle, VAE, or other official template asset is installed in that specific ComfyUI environment. A missing template-owned LoRA brings a warning and generation goes on without it; on `Flux.2 Dev` and `Krea-2 Turbo`, `Txt2Img` refuses the request while `Enable Template LoRA` is on. RookieUI now treats those as host prerequisites instead of silently claiming fallback parity.
 
 ### Default Model Read Paths (Host ComfyUI)
 
