@@ -47,6 +47,11 @@ const EXPECTED_SHIPPED_PROFILE_IDS = [
 
 const TESTED_PROFILE_TEXT = [
   [
+    "minimax_h3_image",
+    "Native MiniMax H3-Image text to image, as the official template builds it.",
+    "Tested on ComfyUI 0.49 with minimax_h3_image_pruned_int8_convrot, qwen3vl_32b_minimax_h3_int8_convrot and minimax_h3_image_vae_fp16: 2048 x 2048 and 2720 x 1536. Other accepted files are untested.",
+  ],
+  [
     "moss_image_base",
     "Native MOSS-Image text-to-image with its own generation encoder.",
     "Tested on ComfyUI 0.42 and 0.46 with moss_image_base_int8_convrot, qwen3.5_9b_int8_convrot and flux2-vae. Other accepted files are untested.",

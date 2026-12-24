@@ -661,7 +661,7 @@ const DEFAULT_MODEL_FAMILY_ENTRY_CANDIDATES = [
       "MiniMax-H3-Image community licence: it does not cover use in the EU, the UK, South Korea or the USA; read it before use: https://huggingface.co/MiniMaxAI/MiniMax-H3-Image/blob/main/LICENSE",
       "The official template works at 16 MP and gives about 4 to 20 MP as the useful range; the default here is 2048 x 2048.",
       "The prompt is sent as typed; the official prompt enhancer is not included.",
-      "Not tested on a host.",
+      "Tested on ComfyUI 0.49 with minimax_h3_image_pruned_int8_convrot, qwen3vl_32b_minimax_h3_int8_convrot and minimax_h3_image_vae_fp16: 2048 x 2048 and 2720 x 1536. Other accepted files are untested.",
     ],
   },
   {
