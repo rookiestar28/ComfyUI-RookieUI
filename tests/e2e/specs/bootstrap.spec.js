@@ -1071,7 +1071,7 @@ test("shows Qwen Image 2.1 missing-host-node feedback", async ({ page }) => {
   await expect(page.locator("#rookieui-txt2img-status")).toContainText("TextEncodeQwenImage21");
 });
 
-test("clears unsupported scheduler and negative prompt across specialized profile transitions", async ({ page }) => {
+test("hides and never sends an unsupported scheduler and negative prompt across specialized profile transitions", async ({ page }) => {
   await page.goto("test-harness.html");
   await expect(page.locator("#rookieui-shell-title")).toHaveText("RookieUI");
 
@@ -1085,7 +1085,7 @@ test("clears unsupported scheduler and negative prompt across specialized profil
   await page.locator("#rookieui-preset").selectOption("flux2_dev");
   await expect(page.locator("#rookieui-negative-prompt")).toBeHidden();
   await expect(page.locator("#rookieui-negative-prompt")).toBeDisabled();
-  await expect(page.locator("#rookieui-negative-prompt")).toHaveValue("");
+  await expect(page.locator("#rookieui-negative-prompt")).toHaveValue("stale negative value");
   await expect(page.locator("#rookieui-scheduler")).toBeHidden();
   await expect(page.locator("#rookieui-scheduler")).toBeDisabled();
   await expect(page.locator("#rookieui-scheduler")).toHaveValue("");
@@ -1099,6 +1099,7 @@ test("clears unsupported scheduler and negative prompt across specialized profil
   await page.locator("#rookieui-preset").selectOption("sd15");
   await expect(page.locator("#rookieui-negative-prompt")).toBeVisible();
   await expect(page.locator("#rookieui-negative-prompt")).toBeEnabled();
+  await expect(page.locator("#rookieui-negative-prompt")).toHaveValue("stale negative value");
   await expect(page.locator("#rookieui-scheduler")).toBeVisible();
   await expect(page.locator("#rookieui-scheduler")).toBeEnabled();
   await expect(page.locator("#rookieui-scheduler")).toHaveValue("normal");

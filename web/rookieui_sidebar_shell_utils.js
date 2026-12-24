@@ -30,6 +30,10 @@ export function buildProfileLookup(capabilities) {
       title: entry.title,
       base_family: entry.translation_base_family || entry.public_base_family || "",
       public_base_family: entry.public_base_family || "",
+      // CRITICAL: a real host's parity profiles carry neither mode. Left out here, every model reads as
+      // generic/encoded and the page offers a Schedule Type and a Negative Prompt that the model ignores.
+      scheduler_control_mode: String(entry.scheduler_control_mode || lookup.get(entry.id)?.scheduler_control_mode || "generic"),
+      negative_prompt_mode: String(entry.negative_prompt_mode || lookup.get(entry.id)?.negative_prompt_mode || "encoded"),
       text_encoder_visible: Boolean(entry.text_encoder_visible),
       shift_visible: Boolean(entry.shift_visible),
       default_shift: entry.default_shift ?? null,
@@ -82,7 +86,7 @@ export function buildProfileLookup(capabilities) {
 }
 
 export function syncEffectiveControls(profile, controls) {
-  const syncControl = (fieldNode, inputNode, mode, supportedMode, companionNode = null) => {
+  const syncControl = (fieldNode, inputNode, mode, supportedMode, companionNode = null, keepsValue = false) => {
     if (!fieldNode || !inputNode) return;
     const supported = mode === supportedMode;
     fieldNode.hidden = !supported;
@@ -90,7 +94,9 @@ export function syncEffectiveControls(profile, controls) {
     inputNode.disabled = !supported;
     inputNode.dataset.executionMode = mode;
     if (companionNode) companionNode.hidden = !supported;
-    if (!supported) {
+    // IMPORTANT: typed text stays while its field is hidden, for the way back. Every request builder must therefore
+    // send nothing from a disabled control.
+    if (!supported && !keepsValue) {
       inputNode.value = "";
       inputNode.__syncBinding?.();
     }
@@ -102,6 +108,7 @@ export function syncEffectiveControls(profile, controls) {
     String(profile?.negative_prompt_mode ?? "encoded"),
     "encoded",
     controls.negativePromptWorkbench,
+    true,
   );
 }
 

@@ -170,8 +170,6 @@ const E2E_PARITY_PROFILES = E2E_MODEL_FAMILY_ENTRIES.map((entry) => ({
   default_cfg_scale: entry.default_cfg_scale,
   default_sampler: entry.default_sampler,
   default_scheduler: entry.default_scheduler,
-  scheduler_control_mode: entry.scheduler_control_mode,
-  negative_prompt_mode: entry.negative_prompt_mode,
   default_clip_skip: entry.default_clip_skip,
   supports_clip_skip: entry.supports_clip_skip,
   text_encoder_visible: entry.text_encoder_visible,

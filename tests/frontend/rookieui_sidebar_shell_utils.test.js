@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { buildProfileLookup } from "../../web/rookieui_sidebar_shell_utils.js";
+import { buildProfileLookup, syncEffectiveControls } from "../../web/rookieui_sidebar_shell_utils.js";
 
 describe("sidebar shell profile lookup", () => {
   test("preserves the bounded Ideogram mode contract while merging family metadata", () => {
@@ -50,5 +50,63 @@ describe("sidebar shell profile lookup", () => {
       default_template_lora_trigger_word: "muted minimalist sketch style",
       template_lora_trigger_visible: true,
     });
+  });
+});
+
+describe("effective parameter modes", () => {
+  // The payload as the backend builds it: parity profiles carry neither mode, family entries carry both.
+  const hostCapabilities = (entry) => ({
+    parity: { profiles: [{ id: entry.id, title: entry.title }] },
+    model_families: { entries: [entry] },
+  });
+
+  test("keeps the parameter modes of a family when the parity profile has none", () => {
+    const lookup = buildProfileLookup(
+      hostCapabilities({
+        id: "flux2_dev",
+        title: "Flux.2 Dev",
+        aliases: ["flux.2 dev"],
+        scheduler_control_mode: "flux2",
+        negative_prompt_mode: "unused",
+      }),
+    );
+
+    expect(lookup.get("flux2_dev")).toMatchObject({ scheduler_control_mode: "flux2", negative_prompt_mode: "unused" });
+    expect(lookup.get("flux.2 dev")).toMatchObject({ scheduler_control_mode: "flux2", negative_prompt_mode: "unused" });
+  });
+
+  test("reads a family that states no mode as encoded and generic", () => {
+    const lookup = buildProfileLookup(hostCapabilities({ id: "sd15", title: "SD1.5" }));
+
+    expect(lookup.get("sd15")).toMatchObject({ scheduler_control_mode: "generic", negative_prompt_mode: "encoded" });
+  });
+
+  const control = (value) => ({ value, hidden: false, disabled: false, dataset: {} });
+  const controls = () => ({
+    schedulerField: control(""),
+    schedulerInput: control("karras"),
+    negativePromptField: control(""),
+    negativePromptInput: control("low quality"),
+    negativePromptWorkbench: control(""),
+  });
+
+  test("hides an unused negative prompt and keeps its text", () => {
+    const nodes = controls();
+
+    syncEffectiveControls({ negative_prompt_mode: "zeroed", scheduler_control_mode: "generic" }, nodes);
+
+    expect(nodes.negativePromptField.hidden).toBe(true);
+    expect(nodes.negativePromptInput.disabled).toBe(true);
+    expect(nodes.negativePromptWorkbench.hidden).toBe(true);
+    expect(nodes.negativePromptInput.value).toBe("low quality");
+  });
+
+  test("still clears a schedule type the model does not use", () => {
+    const nodes = controls();
+
+    syncEffectiveControls({ negative_prompt_mode: "encoded", scheduler_control_mode: "flux2" }, nodes);
+
+    expect(nodes.schedulerInput.disabled).toBe(true);
+    expect(nodes.schedulerInput.value).toBe("");
   });
 });

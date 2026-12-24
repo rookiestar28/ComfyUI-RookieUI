@@ -629,7 +629,8 @@ function readImg2ImgPayload(elements, referencePayload = null) {
   const batchImages = parseImg2ImgBatchImages(elements.batchImagesData?.value ?? "[]", emitFrontendDebugWarning);
   const payload = {
     prompt: elements.prompt.value,
-    negative_prompt: elements.negativePrompt.value,
+    // CRITICAL: a hidden Negative Prompt keeps its text; a disabled control must add nothing to a request.
+    negative_prompt: elements.negativePrompt.disabled ? "" : elements.negativePrompt.value,
     profile: elements.profileState.value,
     dtype_profile: elements.lowBits.value,
     checkpoint_name: elements.checkpoint.value,
@@ -654,7 +655,7 @@ function readImg2ImgPayload(elements, referencePayload = null) {
     // A hidden control keeps its value: send it only while the model uses it.
     edit_megapixels: elements.editMegapixels?.disabled === false ? readOptionalNumericControl(elements.editMegapixels) : null,
     sampler_name: elements.sampler.value,
-    scheduler_name: elements.scheduler.value,
+    scheduler_name: elements.scheduler.disabled ? "" : elements.scheduler.value,
     prompt_enhancement_enabled: elements.promptEnhancementEnabled?.checked ?? false,
     seed: Number(elements.seed.value),
     seed_extra: elements.seedExtra.checked,

@@ -289,6 +289,24 @@ class ModelFamilyRegistryTests(unittest.TestCase):
         ):
             self.assertIn(current_host_deferred_marker, OFFICIAL_TEMPLATE_DEFERRED_SURFACE_MARKERS)
 
+    def test_the_web_parameter_policy_states_the_manifest_modes(self) -> None:
+        # The page's static table stands in where no backend payload is read; it must not drift from the manifest.
+        policy = Path(__file__).resolve().parents[1] / "web" / "rookieui_effective_parameter_policy.js"
+        source = policy.read_text(encoding="utf-8")
+        table = source.split("EFFECTIVE_PARAMETER_POLICY_BY_PROFILE = Object.freeze({", 1)[1].split("\n});", 1)[0]
+        stated = {
+            profile_id: dict(re.findall(r'(\w+): "(\w+)"', body))
+            for profile_id, body in re.findall(r"^\s*(\w+): \{([^}]*)\},?\s*$", table, re.MULTILINE)
+        }
+        entries = _ALL_MANIFEST_ENTRIES  # deferred profiles too: enabling one must not bring a stale row with it
+
+        self.assertEqual(set(stated) - {entry.id for entry in entries}, set())
+        for entry in entries:
+            with self.subTest(profile=entry.id):
+                modes = stated.get(entry.id, {})
+                self.assertEqual(modes.get("scheduler_control_mode", "generic"), entry.scheduler_control_mode)
+                self.assertEqual(modes.get("negative_prompt_mode", "encoded"), entry.negative_prompt_mode)
+
     def test_registry_tracks_translation_and_public_family_separately(self) -> None:
         flux_entry = get_model_family_registry_entry("flux")
         z_turbo_entry = get_model_family_registry_entry("zit")

@@ -54,3 +54,24 @@ test("sends the edit megapixels of an Img2Img image-edit model", async ({ page }
   await expect.poll(() => page.evaluate(() => window.__ROOKIEUI_E2E_REQUESTS__.img2img.length)).toBe(1);
   expect(await page.evaluate(() => window.__ROOKIEUI_E2E_REQUESTS__.img2img[0].edit_megapixels)).toBe(2.25);
 });
+
+test("does not send a hidden Negative Prompt or Schedule Type from Img2Img, and keeps the text", async ({ page }) => {
+  await open(page);
+  await page.locator("#rookieui-tab-img2img").click();
+  await page.locator("#rookieui-img2img-preset").selectOption("sd15");
+  await page.locator("#rookieui-img2img-negative-prompt").fill("synthetic negative");
+  await page.locator("#rookieui-img2img-preset").selectOption("flux2_image_edit");
+  await expect(page.locator("#rookieui-img2img-negative-prompt")).toBeHidden();
+  await page.locator("#rookieui-image-asset").fill("public-test-source.png");
+  await page.locator("#rookieui-img2img-form").evaluate((form) => {
+    form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+  });
+
+  await expect.poll(() => page.evaluate(() => window.__ROOKIEUI_E2E_REQUESTS__.img2img.length)).toBe(1);
+  const request = await page.evaluate(() => window.__ROOKIEUI_E2E_REQUESTS__.img2img[0]);
+  expect(request.negative_prompt).toBe("");
+  expect(request.scheduler_name).toBe("");
+
+  await page.locator("#rookieui-img2img-preset").selectOption("sd15");
+  await expect(page.locator("#rookieui-img2img-negative-prompt")).toHaveValue("synthetic negative");
+});

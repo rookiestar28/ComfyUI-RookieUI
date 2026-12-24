@@ -2154,6 +2154,42 @@ describe("prompt workbench shell", () => {
     expect(prompt.value).toBe("masterpiece, city skyline, enhanced tags");
   });
 
+  test("sends no negative tags from a hidden negative prompt", async () => {
+    const { prompt, negative, parent } = createBaseDom();
+    prompt.value = "masterpiece, city skyline";
+    negative.value = "blurry";
+    negative.disabled = true;
+    const bootstrapState = createBootstrapState();
+
+    const shellApi = createPromptWorkbenchShell({
+      idPrefix: "hidden-negative-workbench",
+      parent,
+      bootstrapState,
+      promptInput: prompt,
+      negativePromptInput: negative,
+      namespaces: {
+        prompt: "txt2img_prompt",
+        negative: "txt2img_negative",
+      },
+      appendTextElement,
+      createActionButton,
+    });
+
+    await flushPromises();
+    await shellApi.openWorkbench();
+    await flushPromises();
+
+    document.getElementById("hidden-negative-workbench-upsample-tags").click();
+    await flushPromises();
+
+    expect(bootstrapState.upsamplePromptWorkbenchRequest).toHaveBeenCalledWith({
+      prompt: "masterpiece, city skyline",
+      negative_prompt_tags: "",
+      ban_tags: "",
+    });
+    expect(negative.value).toBe("blurry");
+  });
+
   test("shows truthful disabled detail when Danbooru host action is unavailable", async () => {
     const { prompt, negative, parent } = createBaseDom();
     const bootstrapState = createBootstrapState({

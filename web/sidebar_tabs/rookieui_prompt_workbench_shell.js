@@ -1188,7 +1188,10 @@ export function createPromptWorkbenchShell({
     const availability = action?.availability ?? {};
     const availabilityStatus = String(availability?.status ?? "").trim() || "host_missing";
     const promptText = String(getActiveState().draft_prompt || getActiveInput()?.value || "").trim();
-    const negativePromptText = String(inputMap.negative?.value ?? stateCache.get(namespaceMap.negative)?.draft_prompt ?? "").trim();
+    // A model without a Negative Prompt keeps the typed text in its hidden box; it must not steer the upsampler.
+    const negativePromptText = inputMap.negative?.disabled
+      ? ""
+      : String(inputMap.negative?.value ?? stateCache.get(namespaceMap.negative)?.draft_prompt ?? "").trim();
     if (activeScope !== "prompt") {
       updateStatus("Upsample Tags is only available for the primary prompt scope");
       return;
