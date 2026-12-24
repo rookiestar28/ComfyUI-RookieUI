@@ -2232,7 +2232,56 @@ def _build_ernie_workflow_for_profile(request: NormalizedTxt2ImgRequest) -> dict
     )
 
 
+def _build_minimax_h3_image_workflow(request: NormalizedTxt2ImgRequest) -> dict[str, object]:
+    # CRITICAL: an older host has no such node; refuse rather than queue a graph it cannot run.
+    host_nodes = sys.modules.get("nodes")
+    mappings = getattr(host_nodes, "NODE_CLASS_MAPPINGS", None)
+    if isinstance(mappings, Mapping) and "MiniMaxH3ImageConditioning" not in mappings:
+        raise ValueError("MiniMax H3-Image requires host node MiniMaxH3ImageConditioning (a newer ComfyUI).")
+    allocator = NodeIdAllocator(start=1)
+    workflow: dict[str, object] = {}
+    unet_id = allocator.next()
+    workflow[unet_id] = _build_unet_loader_node(request.checkpoint_name)
+    model_source = _append_model_only_lora_chain(
+        workflow,
+        allocator=allocator,
+        model_source=[unet_id, 0],
+        template_lora_name=request.template_lora_name,
+        template_lora_strength=request.template_lora_strength,
+    )
+    clip_source = _build_single_clip_source(
+        workflow, allocator=allocator, clip_name=request.text_encoder_name, clip_type="minimax"
+    )
+    vae_id = allocator.next()
+    workflow[vae_id] = _build_vae_loader_node(request.vae_name)
+    conditioning_id = allocator.next()
+    workflow[conditioning_id] = {
+        "class_type": "MiniMaxH3ImageConditioning",
+        "inputs": {
+            "clip": clip_source,
+            "vae": [vae_id, 0],
+            "prompt": request.prompt,
+            "width": request.width,
+            "height": request.height,
+        },
+    }
+    negative_id = _append_conditioning_zero_out_node(
+        workflow, allocator=allocator, conditioning_id=[conditioning_id, 0]
+    )
+    sampler_id = allocator.next()
+    _build_sampler_node(
+        workflow, node_id=sampler_id, positive_id=[conditioning_id, 0], negative_id=negative_id,
+        latent_id=[conditioning_id, 1], request=request, denoise=1.0, model_source=model_source,
+    )
+    _build_decode_and_save(
+        workflow, sampler_id=sampler_id, decode_id=allocator.next(), save_id=allocator.next(),
+        vae_source=[vae_id, 0], request=request,
+    )
+    return workflow
+
+
 _NON_SD_RUNTIME_BUILDERS: dict[str, Callable[[NormalizedTxt2ImgRequest], dict[str, object]]] = {
+    "minimax_h3_image": _build_minimax_h3_image_workflow,
     "moss_image": build_moss_image_workflow,
     "anima": _build_anima_workflow,
     "flux": _build_flux_workflow,

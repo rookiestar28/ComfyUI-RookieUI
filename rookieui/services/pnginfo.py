@@ -16,6 +16,7 @@ from rookieui.contracts.aliases import (
     RESIZE_MODE_ALIASES as _RESIZE_MODE_ALIASES,
 )
 from rookieui.contracts.pnginfo import PNGInfoParseResult
+from rookieui.contracts.minimax_h3_image_assets import minimax_h3_image_asset_role
 from rookieui.services.moss_pnginfo import parse_moss_pnginfo
 from rookieui.security.request_guard import (
     normalize_infotext,
@@ -241,6 +242,12 @@ def _infer_profile(raw_parameters: dict[str, object]) -> str:
         str(raw_parameters.get(key, "")).strip().lower()
         for key in ("Model", "Model name", "Checkpoint")
     )
+    # By whole file name, with or without its extension: the size fallback below would call it SDXL.
+    for name in (str(raw_parameters.get(key, "")).strip() for key in ("Model", "Model name", "Checkpoint")):
+        if "diffusion_models" in {
+            minimax_h3_image_asset_role(name), minimax_h3_image_asset_role(f"{name}.safetensors"),
+        }:
+            return "minimax_h3_image"
     if "pony" in model_name:
         return "pony"
     if "illustrious" in model_name:

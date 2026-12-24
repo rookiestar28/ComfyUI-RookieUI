@@ -7,6 +7,9 @@ from rookieui.contracts.qwen_image_21_assets import qwen_image_21_asset_role, re
 from rookieui.contracts.moss_image import (
     MOSS_IMAGE_PROFILE_IDS, is_moss_exclusive_asset, matches_moss_asset, normalize_moss_options,
 )
+from rookieui.contracts.minimax_h3_image_assets import (
+    MINIMAX_H3_IMAGE_PROFILE_IDS, can_be_minimax_h3_image_file, minimax_h3_image_asset_role,
+)
 from rookieui.contracts.aliases import (
     HIRES_UPSCALE_METHODS as _HIRES_UPSCALE_METHODS,
     TEXT_ENCODER_LOCKED_PROFILES as _TEXT_ENCODER_LOCKED_PROFILES,
@@ -349,7 +352,7 @@ def normalize_txt2img_request(payload: dict[str, object]) -> NormalizedTxt2ImgRe
             applied_defaults.append("steps")
     else:
         steps = _coerce_steps(request.steps, profile.default_steps, applied_defaults)
-    if profile.id == "qwen_image_21" or profile.id in MOSS_IMAGE_PROFILE_IDS:
+    if profile.id == "qwen_image_21" or profile.id in MOSS_IMAGE_PROFILE_IDS | MINIMAX_H3_IMAGE_PROFILE_IDS:
         # CRITICAL: this host node consumes authored text directly; A1111 parsing would rewrite
         # instructions and silently change the new model's positive/negative conditioning.
         prompt_preprocess = PromptPreprocessResult(
@@ -451,6 +454,9 @@ def normalize_txt2img_request(payload: dict[str, object]) -> NormalizedTxt2ImgRe
     batch_count = _coerce_int(request.batch_count, "batch_count")
     if batch_size < 1 or batch_size > _MAX_BATCH_SIZE:
         raise ValueError(f"batch_size must be between 1 and {_MAX_BATCH_SIZE}.")
+    if profile.id in MINIMAX_H3_IMAGE_PROFILE_IDS and batch_size > 1:
+        # The host's model raises "MiniMax H3 supports batch size 1" during sampling.
+        raise ValueError("MiniMax H3-Image makes one picture per pass: set Batch size to 1 and use Batch count.")
     if batch_count < 1 or batch_count > _MAX_BATCH_COUNT:
         raise ValueError(f"batch_count must be between 1 and {_MAX_BATCH_COUNT}.")
 
@@ -567,6 +573,15 @@ def normalize_txt2img_request(payload: dict[str, object]) -> NormalizedTxt2ImgRe
             raise ValueError(
                 f"aux_text_encoder_name requires a family-specific host selector for profile '{profile.id}'."
             )
+        chosen_files = (
+            ("diffusion_models", checkpoint_name), ("text_encoders", text_encoder_name), ("vae", vae_name),
+        )
+        if profile.id in MINIMAX_H3_IMAGE_PROFILE_IDS:
+            for role, selector in chosen_files:
+                if not can_be_minimax_h3_image_file(selector, role):
+                    raise ValueError(f"MiniMax H3-Image {role}: the selected file belongs to another model.")
+        elif any(minimax_h3_image_asset_role(selector) for _, selector in chosen_files):
+            raise ValueError(f"MiniMax H3-Image files require profile 'minimax_h3_image', not '{profile.id}'.")
         if profile.id == "qwen_image_21":
             require_qwen_image_21_asset_role(checkpoint_name, "diffusion_models")
             require_qwen_image_21_asset_role(text_encoder_name, "text_encoders")
@@ -661,6 +676,16 @@ def normalize_txt2img_request(payload: dict[str, object]) -> NormalizedTxt2ImgRe
             raise ValueError("Qwen Image 2.1 does not use legacy shift, guidance, or edit-megapixels controls.")
         if prompt_enhancement_enabled or dtype_profile != "automatic":
             raise ValueError("Qwen Image 2.1 requires raw prompts and automatic dtype selection.")
+
+    if profile.id in MINIMAX_H3_IMAGE_PROFILE_IDS:
+        if lora_name or lora_activations or "<lora:" in prompt.lower():
+            raise ValueError("MiniMax H3-Image takes a LoRA only through the Template LoRA field, not from the prompt.")
+        if template_lora_enabled and not template_lora_name:
+            raise ValueError("Template LoRA is on but none is chosen: choose one or switch it off.")
+        if shift is not None or flux_guidance is not None or edit_megapixels is not None:
+            raise ValueError("MiniMax H3-Image does not use shift, guidance or edit-megapixels controls.")
+        if prompt_enhancement_enabled or dtype_profile != "automatic":
+            raise ValueError("MiniMax H3-Image requires raw prompts and automatic dtype selection.")
 
     if profile.id in MOSS_IMAGE_PROFILE_IDS:
         if lora_name or lora_activations or template_lora_enabled or template_lora_name:

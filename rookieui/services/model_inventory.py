@@ -30,6 +30,7 @@ from rookieui.contracts.qwen_image_21_assets import qwen_image_21_asset_role, QW
 from rookieui.contracts.moss_image import (
     MOSS_IMAGE_PROFILE_IDS, is_moss_exclusive_asset, matches_moss_asset,
 )
+from rookieui.contracts.minimax_h3_image_assets import MINIMAX_H3_IMAGE_PROFILE_IDS, minimax_h3_image_asset_role
 
 _HOST_MODEL_FOLDERS = (
     "audio_encoders",
@@ -311,8 +312,8 @@ def _build_inventory_snapshot(module: Any | None) -> ModelInventorySnapshot:
         upscale_models=upscale_models,
         vae_approx=vae_approx,
         default_checkpoint=checkpoints[0],
-        default_vae=vae[0],
-        default_text_encoder=text_encoders[0],
+        default_vae=next(iter(_without_minimax_h3_image(vae)), "Automatic"),
+        default_text_encoder=next(iter(_without_minimax_h3_image(text_encoders)), "Automatic"),
     )
 
 
@@ -442,7 +443,15 @@ def _without_umt5(selectors: list[str]) -> list[str]:
     return [selector for selector in selectors if "umt5" not in _normalize_selector_token(selector)]
 
 
+def _without_minimax_h3_image(selectors: list[str]) -> list[str]:
+    return [selector for selector in selectors if not minimax_h3_image_asset_role(selector)]
+
+
 def _filter_qwen21_generation_selectors(profile_id: str, selectors: list[str], role: str) -> list[str]:
+    if profile_id in MINIMAX_H3_IMAGE_PROFILE_IDS:
+        return [selector for selector in selectors if minimax_h3_image_asset_role(selector) == role]
+    # CRITICAL: other families' hints ("qwen", "vae") match these names; drop them before any default is chosen.
+    selectors = _without_minimax_h3_image(selectors)
     if profile_id in MOSS_IMAGE_PROFILE_IDS:
         return [selector for selector in selectors if matches_moss_asset(profile_id, selector, role)]
     # CRITICAL: broad legacy Qwen hints also match MOSS Qwen3.5. Exclude those
@@ -598,7 +607,7 @@ def resolve_text_encoder_selector_context(
     if not selectors:
         # IMPORTANT: a filtered-out generation inventory is not an empty offline
         # inventory. Never reactivate its incompatible global default selector.
-        if (normalized_profile_id in QWEN_IMAGE_21_PROFILE_IDS | MOSS_IMAGE_PROFILE_IDS
+        if (normalized_profile_id in QWEN_IMAGE_21_PROFILE_IDS | MOSS_IMAGE_PROFILE_IDS | MINIMAX_H3_IMAGE_PROFILE_IDS
                 or generation_selectors
                 or is_moss_exclusive_asset(inventory.default_text_encoder)
                 or qwen_image_21_asset_role(inventory.default_text_encoder) == "prompt_enhancers"):
@@ -684,10 +693,13 @@ def resolve_vae_selector_context(
 ) -> str:
     selectors = [value for value in (inventory.vae or []) if isinstance(value, str) and value.strip()]
     if not selectors:
-        return "" if _canonicalize_profile_id(profile_id) in QWEN_IMAGE_21_PROFILE_IDS | MOSS_IMAGE_PROFILE_IDS else inventory.default_vae
+        return "" if _canonicalize_profile_id(profile_id) in QWEN_IMAGE_21_PROFILE_IDS | MOSS_IMAGE_PROFILE_IDS | MINIMAX_H3_IMAGE_PROFILE_IDS else inventory.default_vae
 
-    fallback_default = inventory.default_vae if inventory.default_vae in selectors else selectors[0]
     normalized_profile_id = _canonicalize_profile_id(profile_id)
+    others = _without_minimax_h3_image(selectors)
+    fallback_default = (
+        inventory.default_vae if inventory.default_vae in others else next(iter(others), inventory.default_vae)
+    )
     if PRIMARY_MODEL_CATEGORY_BY_FAMILY.get(normalized_profile_id) != "diffusion_models":
         return fallback_default
 
@@ -730,11 +742,11 @@ def resolve_primary_model_selector_context(
 
     # IMPORTANT: profile-driven selector category must be honored for non-SDXL presets
     # (Flux/Qwen/etc.); forcing checkpoints here breaks preset-aware model-path switching.
-    if not category_values and normalized_profile_id not in QWEN_IMAGE_21_PROFILE_IDS | MOSS_IMAGE_PROFILE_IDS:
+    if not category_values and normalized_profile_id not in QWEN_IMAGE_21_PROFILE_IDS | MOSS_IMAGE_PROFILE_IDS | MINIMAX_H3_IMAGE_PROFILE_IDS:
         category_id = "checkpoints"
         category_values = list(inventory.checkpoints or [])
 
-    if not category_values and normalized_profile_id not in QWEN_IMAGE_21_PROFILE_IDS | MOSS_IMAGE_PROFILE_IDS:
+    if not category_values and normalized_profile_id not in QWEN_IMAGE_21_PROFILE_IDS | MOSS_IMAGE_PROFILE_IDS | MINIMAX_H3_IMAGE_PROFILE_IDS:
         category_values = [inventory.default_checkpoint]
 
     default_value = (

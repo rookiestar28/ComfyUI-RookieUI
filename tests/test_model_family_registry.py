@@ -183,8 +183,11 @@ class ModelFamilyRegistryTests(unittest.TestCase):
         for variant in ('base', 'sft'):
             self.assertEqual(source_paths[f'moss_image_{variant}'],
                 f'comfyui-workflow-templates-json==0.1.122:image_moss_image_{variant}_t2i.json')
+        self.assertEqual(source_paths["minimax_h3_image"],
+            "comfyui-workflow-templates==0.11.145:image_minimax_h3_image_t2i.json")
         packaged_paths = [path for profile, path in source_paths.items()
-                          if not profile.startswith('moss_image_') and path.startswith("comfyui-workflow")]
+                          if not profile.startswith(('moss_image_', 'minimax_h3_image'))
+                          and path.startswith("comfyui-workflow")]
         self.assertTrue(packaged_paths)
         self.assertTrue(
             all(path.startswith("comfyui-workflow-templates-json==0.1.66:") for path in packaged_paths)

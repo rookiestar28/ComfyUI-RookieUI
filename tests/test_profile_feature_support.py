@@ -50,6 +50,14 @@ def _inventory(profile: str) -> ModelInventorySnapshot:
             vae=["qwen_image_2.1_vae_bf16.safetensors"],
             controlnet=[CONTROLNET_MODEL],
         )
+    if profile == "minimax_h3_image":
+        return ModelInventorySnapshot(
+            source="host",
+            diffusion_models=["synthetic/minimax_h3_image_pruned_int8_convrot.safetensors"],
+            text_encoders=["qwen3vl_32b_minimax_h3_int8_convrot.safetensors"],
+            vae=["minimax_h3_image_vae_fp16.safetensors"],
+            controlnet=[CONTROLNET_MODEL],
+        )
     if profile.startswith("moss_image"):
         return ModelInventorySnapshot(
             source="host",

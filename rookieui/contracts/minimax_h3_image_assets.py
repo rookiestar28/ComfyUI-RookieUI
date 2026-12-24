@@ -1,0 +1,43 @@
+from __future__ import annotations
+
+import ntpath
+
+MINIMAX_H3_IMAGE_PROFILE_IDS = frozenset({"minimax_h3_image"})
+
+# In the order a default is taken: the official template's file first.
+MINIMAX_H3_IMAGE_FILES = {
+    "diffusion_models": (
+        "minimax_h3_image_pruned_int8_convrot.safetensors",
+        "minimax_h3_image_pruned_bf16.safetensors",
+        "minimax_h3_image_pruned_nvfp4.safetensors",
+        "minimax_h3_image_pruned_w4a8.safetensors",
+    ),
+    "text_encoders": (
+        "qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+        "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+    ),
+    "vae": ("minimax_h3_image_vae_fp16.safetensors",),
+}
+
+# Files of neighbouring models and tools whose names are close: never this model's, also when picked by hand.
+_OTHER_ROLE_MARKS = ("minimax_h3_fl2va", "video_vae", "audio_vae", "p-h3-image", "p-image-oss", "qwen3.5", "_pe_", "upsampler")
+
+
+def _basename(selector: object) -> str:
+    return ntpath.basename(str(selector or "").replace("/", "\\")).lower()
+
+
+def minimax_h3_image_asset_role(selector: object) -> str:
+    basename = _basename(selector)
+    for role, basenames in MINIMAX_H3_IMAGE_FILES.items():
+        if basename in basenames:
+            return role
+    return ""
+
+
+def can_be_minimax_h3_image_file(selector: object, role: str) -> bool:
+    """A file of this role by name, or a file of the user's own that no other role claims."""
+    own_role = minimax_h3_image_asset_role(selector)
+    if own_role:
+        return own_role == role
+    return not any(mark in _basename(selector) for mark in _OTHER_ROLE_MARKS)

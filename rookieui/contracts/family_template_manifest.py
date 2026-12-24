@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from typing import Any
 
+from rookieui.contracts.minimax_h3_image_assets import MINIMAX_H3_IMAGE_FILES
 from rookieui.contracts.host_source_basis import (
     HOST_SOURCE_BASIS,
     WORKFLOW_TEMPLATE_DELTA_0_11_2_TO_0_11_6,
@@ -1255,6 +1256,45 @@ _ALL_MANIFEST_ENTRIES: tuple[FamilyTemplateManifestEntry, ...] = (
         text_encoder_priority_hints=(("qwen3vl_8b_int8_convrot.safetensors",), ("qwen3vl_8b_bf16.safetensors",), ("qwen3vl_8b_w4a8.safetensors",)),
         vae_hints=("qwen_image_2.1_vae_bf16.safetensors",),
         vae_priority_hints=(("qwen_image_2.1_vae_bf16.safetensors",),),
+    ),
+    _template_entry(
+        id="minimax_h3_image",
+        title="MiniMax H3-Image",
+        public_base_family="minimax_h3_image",
+        default_width=2048,
+        default_height=2048,
+        default_steps=6,
+        default_cfg_scale=1.0,
+        default_sampler="euler",
+        default_scheduler="simple",
+        compatibility_summary="Native MiniMax H3-Image text to image, as the official template builds it.",
+        aliases=("minimax h3-image", "h3-image"),
+        notes=(
+            "MiniMax-H3-Image community licence: it does not cover use in the EU, the UK, South Korea or the USA; "
+            "read it before use: https://huggingface.co/MiniMaxAI/MiniMax-H3-Image/blob/main/LICENSE",
+            "The official template works at 16 MP and gives about 4 to 20 MP as the useful range; "
+            "the default here is 2048 x 2048.",
+            "The prompt is sent as typed; the official prompt enhancer is not included.",
+            "Not tested on a host.",
+        ),
+        template_lora_visible=True,
+        template_lora_override_allowed=True,
+        default_template_lora_enabled=False,
+        negative_prompt_mode="zeroed",
+        encoder_family="minimax_h3_image",
+        runtime_adapter_id="minimax_h3_image",
+        official_template_path="comfyui-workflow-templates==0.11.145:image_minimax_h3_image_t2i.json",
+        diffusion_model_hints=("minimax_h3_image",),
+        diffusion_model_priority_hints=tuple((name,) for name in MINIMAX_H3_IMAGE_FILES["diffusion_models"]),
+        official_text_encoder_names=MINIMAX_H3_IMAGE_FILES["text_encoders"][:1],
+        official_vae_names=MINIMAX_H3_IMAGE_FILES["vae"],
+        text_encoder_hints=("qwen3vl_32b_minimax_h3",),
+        text_encoder_priority_hints=tuple((name,) for name in MINIMAX_H3_IMAGE_FILES["text_encoders"]),
+        vae_hints=("minimax_h3_image_vae",),
+        vae_priority_hints=tuple((name,) for name in MINIMAX_H3_IMAGE_FILES["vae"]),
+        max_dimension=6272,
+        dimension_step=32,
+        max_area_megapixels=20.0,
     ),
     _template_entry(
         id="qwen_image_edit",

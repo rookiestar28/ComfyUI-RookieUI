@@ -156,11 +156,12 @@ class ProfileSizeLimitTests(unittest.TestCase):
                     self._normalize_with_roomy_limits(**payload)
 
     def test_profiles_that_state_no_limits_keep_64_to_2048_in_steps_of_8(self) -> None:
+        stated = {"minimax_h3_image": (6272, 32, 20.0, 8.0)}
         for entry in list_family_template_manifest_entries():
             with self.subTest(profile=entry.id):
                 self.assertEqual(
                     (entry.max_dimension, entry.dimension_step, entry.max_area_megapixels, entry.max_edit_megapixels),
-                    (2048, 8, 0.0, 8.0),
+                    stated.get(entry.id, (2048, 8, 0.0, 8.0)),
                 )
 
     def test_a_profile_above_2048_offers_no_hires_or_adetailer(self) -> None:

@@ -4,6 +4,7 @@ from rookieui.contracts.generation import Img2ImgRequest, NormalizedImg2ImgReque
 from rookieui.contracts.prompt_dsl import PromptPreprocessResult, PromptSemanticPlan
 from rookieui.contracts.qwen_image_21_assets import qwen_image_21_asset_role, require_qwen_image_21_asset_role
 from rookieui.contracts.moss_image import is_moss_exclusive_asset
+from rookieui.contracts.minimax_h3_image_assets import minimax_h3_image_asset_role
 from rookieui.contracts.family_template_manifest import list_non_sd_edit_manifest_entries
 from rookieui.contracts.model_family_registry import (
     get_model_family_registry_entry,
@@ -617,6 +618,8 @@ def normalize_img2img_request(payload: dict[str, object]) -> NormalizedImg2ImgRe
             raise ValueError(
                 f"aux_text_encoder_name requires a family-specific host selector for profile '{profile.id}'."
             )
+        if any(minimax_h3_image_asset_role(value) for value in (checkpoint_name, text_encoder_name, vae_name)):
+            raise ValueError(f"MiniMax H3-Image files require profile 'minimax_h3_image', not '{profile.id}'.")
         if profile.id == "qwen_image_21_edit":
             require_qwen_image_21_asset_role(checkpoint_name, "diffusion_models")
             require_qwen_image_21_asset_role(text_encoder_name, "text_encoders")
