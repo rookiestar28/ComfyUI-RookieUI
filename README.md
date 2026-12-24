@@ -39,6 +39,11 @@ The core objective of this project is not merely to replicate the classic UI/UX,
 - `Enable Template LoRA` switched off now really leaves the LoRA out. Krea-2 Turbo and Flux.2 Dev have it off by default, and 1.2.2 applied an installed one anyway. Such pictures can differ from 1.2.2.
 - The Template LoRA strength and trigger word, the Ideogram mode and the Img2Img edit megapixels are now sent with `Generate`.
 - Non-SD presets now pick their model's official text encoder and VAE when installed, not files of another model family. If one is missing, the message names a file to install. Such pictures can differ from 1.2.2.
+- Flux.1 Dev FP8 no longer applies an installed Flux.2 Turbo LoRA by default; pick a Template LoRA and switch it on if you want one. Such pictures can differ from 1.2.2.
+- ControlNet Canny without `comfyui_controlnet_aux` now uses ComfyUI's own Canny node instead of a simpler built-in edge filter. Such pictures can differ from 1.2.2.
+- Negative Prompt and Schedule Type are hidden on models that ignore them; text you typed comes back with a model that uses it.
+- New `MiniMax H3-Image` text-to-image preset, up to 20 megapixels. The model's community licence does not cover use in the EU, the UK, South Korea or the USA.
+- Width and Height follow the selected model's own limits; all earlier presets keep 64 to 2048.
 - Removed two ADetailer controls that had no effect: "Use separate noise multiplier" and "Restore faces after ADetailer".
 - Extras results are also saved in ComfyUI's output folder.
 - The OpenAI key can be given in `ROOKIEUI_OPENAI_API_KEY`; it is then used instead of a saved key and never stored.
@@ -46,7 +51,7 @@ The core objective of this project is not merely to replicate the classic UI/UX,
 - Pictures and requests follow the host's base path and `/api` prefix.
 - Krea-2 and ERNIE prompt enhancement use the newer text generation node when the host provides it.
 - Added source compatibility checks for ComfyUI Core 0.49.0, standalone Frontend 1.63.0, and workflow templates 0.11.142.
-- Checked on a real ComfyUI Core 0.49.0 host with Frontend 1.62.3; the scope is listed under Compatibility.
+- Checked on a real ComfyUI Core 0.49.0 host with Frontend 1.62.3; the scope is listed under Compatibility. The Flux.1 LoRA default, the hidden fields and the new size limits came after the check of the sidebar and are covered by automated tests only.
 - Updated frontend development tools for published advisories; they are not part of the running extension.
 
 </details>
@@ -734,6 +739,7 @@ If your host or Manager install path does not automatically install custom-node 
 - Official non-SD template translation for shipped txt2img presets, including family-specific parameter mapping such as `shift`, `flux_guidance`, and `prompt_enhancement_enabled` where the official workflow requires them
 - Official txt2img profiles include `Qwen-Image 2.1` and newer lanes such as `Flux.1 Krea Dev`, `Flux.2 Dev`, `Ideogram v4`, and `Krea-2 Turbo`, with official encoder/model/LoRA prerequisites surfaced through the normal model selector contract
 - `MOSS-Image Base` and `MOSS-Image SFT` add native text-to-image generation, an SLG toggle, and experimental box-based Layout guidance; their supported controls and default differences are described below
+- `MiniMax H3-Image` adds text-to-image generation at up to 20 megapixels, one picture per pass. It needs a ComfyUI with the `MiniMaxH3ImageConditioning` node. It was tested on ComfyUI 0.49 with `minimax_h3_image_pruned_int8_convrot`, `qwen3vl_32b_minimax_h3_int8_convrot` and `minimax_h3_image_vae_fp16`; other accepted files are untested. The official prompt enhancer and image editing are not included. RookieUI contains no model files, and the [model's community licence](https://huggingface.co/MiniMaxAI/MiniMax-H3-Image/blob/main/LICENSE) does not cover use in the EU, the UK, South Korea or the USA.
 - Krea-2 Turbo prompt enhancement is enabled by default on its local txt2img profile; turning it off preserves and encodes the original prompt without adding the host text-generation stage
 - Z-Image Turbo can use official model-patch ControlNet workflows through host `model_patches` inventory when the required ComfyUI nodes and patch files are available, also together with Hires and ADetailer (see the table under Model Controls)
 - ComfyUI-native prompt submission with host API-node usage-source attribution, embedded A1111-style `parameters` metadata, and separate RookieUI origin metadata
@@ -873,8 +879,8 @@ dimensions, with no additional custom node or bounding-box output image. PNG Inf
 original layout fields to txt2img. Layout guidance is experimental and does not guarantee exact
 text rendering or spatial adherence.
 
-- RookieUI ships official ComfyUI template-backed txt2img presets for `Anima`, `Chroma`, `ERNIE-Image`, `ERNIE-Image Turbo`, `Flux.1 Dev FP8`, `Flux.1 Krea Dev`, `Flux.2 Dev`, `Flux.2 4B Klein`, `Flux.2 9B Klein`, `HiDream i1 Dev FP8`, `HiDream i1 fast`, `HiDream i1 full`, `Ideogram v4`, `Krea-2 Turbo`, `Longcat BF16`, `MOSS-Image Base`, `MOSS-Image SFT`, `Qwen-Image 2.1`, `Qwen-Image 2512`, `Z-Image`, and `Z-Image Turbo`.
-- Earlier shipped profiles remain aligned to `comfyui-workflow-templates` 0.11.54; Qwen Image 2.1 uses the 0.11.66 source contract, and MOSS uses 0.11.96. Workflow families outside the shipped profile list are not implied support.
+- RookieUI ships official ComfyUI template-backed txt2img presets for `Anima`, `Chroma`, `ERNIE-Image`, `ERNIE-Image Turbo`, `Flux.1 Dev FP8`, `Flux.1 Krea Dev`, `Flux.2 Dev`, `Flux.2 4B Klein`, `Flux.2 9B Klein`, `HiDream i1 Dev FP8`, `HiDream i1 fast`, `HiDream i1 full`, `Ideogram v4`, `Krea-2 Turbo`, `Longcat BF16`, `MiniMax H3-Image`, `MOSS-Image Base`, `MOSS-Image SFT`, `Qwen-Image 2.1`, `Qwen-Image 2512`, `Z-Image`, and `Z-Image Turbo`.
+- Earlier shipped profiles remain aligned to `comfyui-workflow-templates` 0.11.54; Qwen Image 2.1 uses the 0.11.66 source contract, MOSS uses 0.11.96, and MiniMax H3-Image uses 0.11.145. Workflow families outside the shipped profile list are not implied support.
 - These presets follow official template defaults or source-backed mode values for width, height, steps, CFG, sampler, and scheduler, and they keep template-owned encoder bundles hidden when the official workflow hard-codes those pairings.
 - Family-specific controls are preserved where the official workflows require them:
   - `Shift`: `Chroma`, `HiDream i1 Dev FP8`, `HiDream i1 fast`, `HiDream i1 full`, `Qwen-Image 2512`, `Z-Image`, `Z-Image Turbo`
@@ -913,13 +919,13 @@ text rendering or spatial adherence.
 
 <br>
 
-- Supported official non-SD template workflows accept prompt-inline LoRA syntax such as `<lora:model_name:1>` (the file extension and the folder may be left out when only one file fits) on their native template runtime path. MOSS-Image profiles do not support LoRAs and reject inline LoRA requests.
+- Supported official non-SD template workflows accept prompt-inline LoRA syntax such as `<lora:model_name:1>` (the file extension and the folder may be left out when only one file fits) on their native template runtime path. MOSS-Image profiles do not support LoRAs and reject inline LoRA requests. `MiniMax H3-Image` takes a LoRA only through `Template LoRA` and rejects inline LoRA requests.
 - RookieUI extracts inline LoRA activations from the prompt, creates model-only `Load LoRA` nodes, and chains them immediately after the official `Load Diffusion Model` path before submitting the final ComfyUI workflow JSON to the host.
 - When a preset has an enabled official template LoRA, RookieUI preserves it first and appends prompt-inline LoRAs after it. This means the effective order is:
   - `Load Diffusion Model`
   - template-owned `Load LoRA` nodes
   - prompt-inline `Load LoRA` nodes
-- This support applies to compatible official non-SD template txt2img and image-edit builders; it excludes MOSS-Image.
+- This support applies to compatible official non-SD template txt2img and image-edit builders; it excludes MOSS-Image and MiniMax H3-Image.
 
 Simple usage:
 
@@ -936,7 +942,7 @@ Behavior and limits:
 ### Model Support
 
 - Stable Diffusion family
-- Official non-SD template preset families: `Anima`, `Chroma`, `ERNIE-Image`, `Flux.1`, `Flux.2`, `HiDream i1`, `Ideogram`, `Krea-2`, `Longcat Image`, `MOSS-Image`, `Qwen-Image`, and `Z-Image`
+- Official non-SD template preset families: `Anima`, `Chroma`, `ERNIE-Image`, `Flux.1`, `Flux.2`, `HiDream i1`, `Ideogram`, `Krea-2`, `Longcat Image`, `MiniMax H3-Image`, `MOSS-Image`, `Qwen-Image`, and `Z-Image`
 - `Z-Image` also covers the Lumina/Z-Image naming lineage used by the official host templates and RookieUI aliases
 
 Prompt semantics note:
@@ -1111,7 +1117,7 @@ Behavior and compatibility:
 - Additional source-contract checks cover Core 0.39.0, standalone frontend 1.57.0, and workflow templates 0.11.76; live compatibility remains scoped to the tested environments described here.
 - An additive source contract covers Core 0.42, standalone frontend 1.59.1, and workflow templates 0.11.96 without replacing the general compatibility basis. MOSS Base/SFT generation and Layout were checked on a real GPU with the int8 model combinations listed above, using an official Frontend 1.59.1 build from its source CI. This is a scoped host/model result, not qualification of every model variant or a statement that all older hosts support MOSS.
 - A further additive source contract covers Core 0.46, its bundled frontend 1.59.11, standalone frontend 1.61.8, and workflow templates 0.11.118. On a real Core 0.46 host, the sidebar, A1111 PNG canvas import, and generation tracking were checked with both frontend versions, and SD, MOSS-Image Base, and Krea-2 Turbo (with prompt enhancement) generated successfully with the tested model files. This is a scoped result and does not change the general compatibility basis.
-- A further additive source contract covers Core 0.49.0, standalone frontend 1.63.0, and workflow templates 0.11.142. On a real Core 0.49.0 host with Frontend 1.62.3, the sidebar was checked in both themes, and SDXL (Img2Img, inline LoRAs, an ADetailer LoRA), Z-Image Turbo (ControlNet, Hires, ADetailer and a unit's own model), Anima with Hires, and Krea-2 with prompt enhancement generated successfully with the tested model files. No other model family was run there; ERNIE and SD 1.5 had no model installed. This is a scoped result, not qualification of every model variant.
+- A further additive source contract covers Core 0.49.0, standalone frontend 1.63.0, and workflow templates 0.11.142. On a real Core 0.49.0 host with Frontend 1.62.3, the sidebar was checked in both themes, and SDXL (Img2Img, inline LoRAs, an ADetailer LoRA), Z-Image Turbo (ControlNet, Hires, ADetailer and a unit's own model), Anima with Hires, and Krea-2 with prompt enhancement generated successfully with the tested model files. MiniMax H3-Image was run there at 2048 x 2048 and 2720 x 1536, and the ControlNet Canny preview without `comfyui_controlnet_aux`. No other model family was run there; ERNIE and SD 1.5 had no model installed. This is a scoped result, not qualification of every model variant.
 - Existing SD generation and native Flux.2 Klein PNG workflow replay were also checked on the Core 0.42 host. Legacy A1111-form restoration for Klein remains unsupported.
 - SD1.5 default generation and saved PNG prompt readback have also been checked on Core 0.38.0 with CyberRealistic V9 FP16.
 - RookieUI registers its sidebar through the current ComfyUI frontend sidebar-tab surface when available, including cleanup for stale RookieUI tab instances during re-registration.
