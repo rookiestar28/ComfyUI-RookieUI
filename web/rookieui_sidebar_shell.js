@@ -1501,7 +1501,7 @@ function buildShellHeader(container, bootstrapState) {
 }
 
 function resolveIntegratedShellTheme(documentRef, windowRef = documentRef?.defaultView) {
-  // IMPORTANT: ComfyUI 1.58 sets only this inline value (no `dark-theme` class); without it the sidebar follows the OS.
+  // IMPORTANT: ComfyUI frontend 1.58 sets only this inline value (no `dark-theme` class); without it the sidebar follows the OS.
   const scheme = documentRef?.documentElement?.style?.colorScheme;
   if (scheme === "dark" || scheme === "light") return scheme === "dark" ? "dark" : "normal";
   const classHints = [
