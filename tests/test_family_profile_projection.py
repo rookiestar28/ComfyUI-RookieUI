@@ -56,6 +56,7 @@ EXPECTED_SHIPPED_PROFILE_IDS = (
     "qwen_image_21",
     "qwen_image",
     "qwen_image_21_edit",
+    "minimax_h3_image",
     "qwen_image_edit",
     "qwen_image_edit_2511",
     "firered_image_edit",
@@ -75,7 +76,9 @@ CORE_GRAPH_FIXTURE = ROOT / "tests" / "fixtures" / "current_host_core_graph_cont
 QWEN21_CANDIDATE_IDS = frozenset({"qwen_image_21", "qwen_image_21_edit"})
 MOSS_CANDIDATE_IDS = frozenset({'moss_image_base', 'moss_image_sft'})
 MOSS_GRAPH_FIXTURE = ROOT / 'tests/fixtures/moss_image_candidate_graph_contract.json'
-SCOPED_CANDIDATE_IDS = QWEN21_CANDIDATE_IDS | MOSS_CANDIDATE_IDS
+H3_IMAGE_CANDIDATE_IDS = frozenset({"minimax_h3_image"})
+H3_IMAGE_GRAPH_FIXTURE = ROOT / "tests" / "fixtures" / "minimax_h3_image_candidate_graph_contract.json"
+SCOPED_CANDIDATE_IDS = QWEN21_CANDIDATE_IDS | MOSS_CANDIDATE_IDS | H3_IMAGE_CANDIDATE_IDS
 
 
 class FamilyProfileProjectionTests(unittest.TestCase):
@@ -85,6 +88,9 @@ class FamilyProfileProjectionTests(unittest.TestCase):
         supported_ids = {profile.id for profile in contract.profiles} | {
             profile.id for profile in candidate_contract.profiles
         } | {profile.id for profile in core_graph_contract.load_profile_graph_contract(MOSS_GRAPH_FIXTURE).profiles}
+        supported_ids |= {
+            profile.id for profile in core_graph_contract.load_profile_graph_contract(H3_IMAGE_GRAPH_FIXTURE).profiles
+        }
         projected_ids = {
             projection["id"]
             for projection in build_family_profile_projection_entries(
@@ -222,6 +228,24 @@ class FamilyProfileProjectionTests(unittest.TestCase):
                         ),
                         expected_by_id[entry.id],
                     )
+
+    def test_h3_image_candidate_graph_contract_is_separate_from_accepted_host(self) -> None:
+        candidate = core_graph_contract.load_profile_graph_contract(H3_IMAGE_GRAPH_FIXTURE)
+        self.assertEqual(candidate.source_revision, "25c0ed2844592eb4cf4a49513dd3822c0d4991e5")  # pragma: allowlist secret
+        self.assertEqual(tuple(row.id for row in candidate.profiles), ("minimax_h3_image",))
+        inventory = ModelInventorySnapshot(
+            source="host",
+            diffusion_models=["minimax_h3_image_pruned_int8_convrot.safetensors"],
+            text_encoders=["qwen3vl_32b_minimax_h3_int8_convrot.safetensors"],
+            vae=["minimax_h3_image_vae_fp16.safetensors"],
+        )
+        with mock.patch("rookieui.services.txt2img.discover_model_inventory", return_value=inventory):
+            request = normalize_txt2img_request({"profile": "minimax_h3_image", "prompt": "synthetic"})
+        workflow = translate_txt2img_request(request).workflow
+        self.assertEqual(
+            core_graph_contract.build_profile_graph_row("minimax_h3_image", "txt2img", workflow),
+            candidate.profiles[0],
+        )
 
     def test_qwen21_candidate_graph_contract_is_separate_from_accepted_host(self) -> None:
         candidate = core_graph_contract.load_profile_graph_contract(QWEN21_GRAPH_FIXTURE)

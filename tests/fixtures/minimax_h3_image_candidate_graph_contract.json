@@ -1,0 +1,24 @@
+{
+  "schema_version": "current-host-profile-graph-contract-v1",
+  "source_revision": "25c0ed2844592eb4cf4a49513dd3822c0d4991e5",
+  "profile_count": 1,
+  "profiles": [
+    {
+      "id": "minimax_h3_image",
+      "flow_kind": "txt2img",
+      "node_count": 8,
+      "edge_count": 10,
+      "class_types": [
+        "CLIPLoader",
+        "ConditioningZeroOut",
+        "KSampler",
+        "MiniMaxH3ImageConditioning",
+        "RookieUISaveImageWithMetadata",
+        "UNETLoader",
+        "VAEDecode",
+        "VAELoader"
+      ],
+      "topology_sha256": "2829c9d2b3f261eba69e24f1789200c057e4c1e6264255460aaddef751db1bad"
+    }
+  ]
+}

@@ -78,6 +78,8 @@ class ModelFamilyRegistryTests(unittest.TestCase):
             profile.id for profile in candidate.profiles
         } | {profile.id for profile in core_graph_contract.load_profile_graph_contract(
             Path(__file__).resolve().parent / 'fixtures' / 'moss_image_candidate_graph_contract.json'
+        ).profiles} | {profile.id for profile in core_graph_contract.load_profile_graph_contract(
+            Path(__file__).resolve().parent / "fixtures" / "minimax_h3_image_candidate_graph_contract.json"
         ).profiles}
         registry_ids = {
             entry.id
