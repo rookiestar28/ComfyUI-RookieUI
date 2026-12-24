@@ -141,6 +141,7 @@ class ModelFamilyRegistryTests(unittest.TestCase):
                 "flux2_dev": "unused",
                 "ideogram4": "zeroed",
                 "krea2_turbo": "zeroed",
+                "minimax_h3_image": "zeroed",
                 "qwen_image": "zeroed",
                 "flux_kontext_dev_edit": "zeroed",
                 "flux2_image_edit": "unused",
