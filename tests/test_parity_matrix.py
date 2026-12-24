@@ -43,6 +43,7 @@ class ParityMatrixTests(unittest.TestCase):
                 "qwen_image_21",
                 "qwen_image",
                 "qwen_image_21_edit",
+                "minimax_h3_image",
                 "qwen_image_edit",
                 "qwen_image_edit_2511",
                 "firered_image_edit",
