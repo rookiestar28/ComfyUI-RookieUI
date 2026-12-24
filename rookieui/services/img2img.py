@@ -64,6 +64,7 @@ from rookieui.services.effective_parameter_policy import (
 from rookieui.services.txt2img import (
     _coerce_cfg_scale,
     _coerce_dimension,
+    _require_area_within_limit,
     _coerce_dtype_profile,
     _coerce_hires_steps,
     _coerce_lora_selector,
@@ -93,7 +94,6 @@ _MAX_SHIFT = 20.0
 _MIN_FLUX_GUIDANCE = 0.0
 _MAX_FLUX_GUIDANCE = 20.0
 _MIN_EDIT_MEGAPIXELS = 0.25
-_MAX_EDIT_MEGAPIXELS = 8.0
 
 _IMG2IMG_MODE_ALIASES = {
     "img2img": "img2img",
@@ -374,13 +374,16 @@ def normalize_img2img_request(payload: dict[str, object]) -> NormalizedImg2ImgRe
         profile.default_width,
         field_name="width",
         applied_defaults=applied_defaults,
+        profile_entry=profile_entry,
     )
     height = _coerce_dimension(
         request.height,
         profile.default_height,
         field_name="height",
         applied_defaults=applied_defaults,
+        profile_entry=profile_entry,
     )
+    _require_area_within_limit(width, height, profile_entry)
     if profile.id == "qwen_image_21_edit" and output_size_mode == "custom" and (width % 32 or height % 32):
         raise ValueError("Qwen Image 2.1 custom width and height must be multiples of 32.")
     resize_mode = _normalize_choice(
@@ -417,7 +420,7 @@ def normalize_img2img_request(payload: dict[str, object]) -> NormalizedImg2ImgRe
         applied_defaults,
         field_name="edit_megapixels",
         minimum=_MIN_EDIT_MEGAPIXELS,
-        maximum=_MAX_EDIT_MEGAPIXELS,
+        maximum=profile_entry.max_edit_megapixels,
     )
 
     sampler_input = normalize_option_label(request.sampler_name, "sampler_name")

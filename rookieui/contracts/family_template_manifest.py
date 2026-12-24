@@ -167,6 +167,11 @@ class FamilyTemplateManifestEntry:
     controlnet_unit_limit: int = 0
     # The inventory folder an ADetailer unit's own model is loaded from. Empty: the unit cannot have one.
     adetailer_checkpoint_category: str = ""
+    # The sizes the model is made for. A profile that raises max_dimension must not offer Hires or ADetailer.
+    max_dimension: int = 2048
+    dimension_step: int = 8
+    max_area_megapixels: float = 0.0  # width x height in units of 1024 x 1024 pixels; 0 sets no area limit
+    max_edit_megapixels: float = 8.0
 
     def to_registry_payload(self) -> dict[str, Any]:
         return {
@@ -384,6 +389,10 @@ def _template_entry(
     supported_adjuncts: tuple[str, ...] = (),
     controlnet_unit_limit: int = 0,
     adetailer_checkpoint_category: str = "",
+    max_dimension: int = 2048,
+    dimension_step: int = 8,
+    max_area_megapixels: float = 0.0,
+    max_edit_megapixels: float = 8.0,
 ) -> FamilyTemplateManifestEntry:
     return FamilyTemplateManifestEntry(
         id=id,
@@ -455,6 +464,10 @@ def _template_entry(
         supported_adjuncts=supported_adjuncts,
         controlnet_unit_limit=controlnet_unit_limit,
         adetailer_checkpoint_category=adetailer_checkpoint_category,
+        max_dimension=max_dimension,
+        dimension_step=dimension_step,
+        max_area_megapixels=max_area_megapixels,
+        max_edit_megapixels=max_edit_megapixels,
     )
 
 

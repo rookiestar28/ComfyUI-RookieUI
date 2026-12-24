@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import dataclasses
 import sys
 import unittest
 from collections.abc import Iterator
@@ -9,6 +10,8 @@ from pathlib import Path
 from unittest import mock
 
 from rookieui.api import routes
+from rookieui.contracts.family_template_manifest import list_family_template_manifest_entries
+from rookieui.contracts.model_family_registry import get_model_family_registry_entry
 from rookieui.contracts.models import ModelInventorySnapshot
 from rookieui.services.txt2img import normalize_txt2img_request
 from rookieui.services.workflow_translation import translate_txt2img_request
@@ -124,6 +127,48 @@ class _FakeJsonRequest:
 
     async def json(self) -> dict[str, object]:
         return self._payload
+
+
+class ProfileSizeLimitTests(unittest.TestCase):
+    def _normalize_with_roomy_limits(self, **payload: object) -> object:
+        roomy = dataclasses.replace(
+            get_model_family_registry_entry("sd15"),
+            max_dimension=6272,
+            dimension_step=32,
+            max_area_megapixels=20.0,
+        )
+        with mock.patch("rookieui.services.txt2img.get_model_family_registry_entry", return_value=roomy):
+            return normalize_txt2img_request({"prompt": "wide scene", "profile": "sd15", **payload})
+
+    def test_txt2img_accepts_a_size_within_the_profile_limits(self) -> None:
+        request = self._normalize_with_roomy_limits(width=2720, height=1536)
+
+        self.assertEqual((request.width, request.height), (2720, 1536))
+
+    def test_a_size_above_the_profile_limit_is_refused_with_both_numbers(self) -> None:
+        for payload, message in (
+            ({"width": 6304, "height": 1536}, r"width must be between 64 and 6272 for .*, not 6304"),
+            ({"width": 2736, "height": 1536}, r"width must be divisible by 32"),
+            ({"width": 6272, "height": 3584}, r"21\.44 MP; .* allows at most 20 MP"),
+        ):
+            with self.subTest(payload=payload):
+                with self.assertRaisesRegex(ValueError, message):
+                    self._normalize_with_roomy_limits(**payload)
+
+    def test_profiles_that_state_no_limits_keep_64_to_2048_in_steps_of_8(self) -> None:
+        for entry in list_family_template_manifest_entries():
+            with self.subTest(profile=entry.id):
+                self.assertEqual(
+                    (entry.max_dimension, entry.dimension_step, entry.max_area_megapixels, entry.max_edit_megapixels),
+                    (2048, 8, 0.0, 8.0),
+                )
+
+    def test_a_profile_above_2048_offers_no_hires_or_adetailer(self) -> None:
+        # Hires would multiply such a size by up to 2.5, and ADetailer has not been sized for it.
+        for entry in list_family_template_manifest_entries():
+            if entry.max_dimension > 2048:
+                with self.subTest(profile=entry.id):
+                    self.assertFalse({"hires", "adetailer"} & set(entry.supported_adjuncts))
 
 
 class Txt2ImgTranslationTests(unittest.TestCase):

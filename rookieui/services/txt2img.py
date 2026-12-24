@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from rookieui.contracts.generation import NormalizedTxt2ImgRequest, Txt2ImgRequest
-from rookieui.contracts.model_family_registry import get_model_family_registry_entry
+from rookieui.contracts.model_family_registry import ModelFamilyRegistryEntry, get_model_family_registry_entry
 from rookieui.contracts.prompt_dsl import PromptPreprocessResult, PromptSemanticPlan
 from rookieui.contracts.qwen_image_21_assets import qwen_image_21_asset_role, require_qwen_image_21_asset_role
 from rookieui.contracts.moss_image import (
@@ -53,8 +53,6 @@ from rookieui.services.effective_parameter_policy import (
 )
 
 _MIN_DIMENSION = 64
-_MAX_DIMENSION = 2048
-_DIMENSION_STEP = 8
 _MIN_STEPS = 1
 _MAX_STEPS = 150
 _MIN_CFG = 1.0
@@ -76,7 +74,6 @@ _MAX_SHIFT = 20.0
 _MIN_FLUX_GUIDANCE = 0.0
 _MAX_FLUX_GUIDANCE = 20.0
 _MIN_EDIT_MEGAPIXELS = 0.25
-_MAX_EDIT_MEGAPIXELS = 8.0
 _DTYPE_PROFILE_ALIASES = {
     "automatic": {"automatic"},
     "automatic_fp16_lora": {"automatic_fp16_lora", "automatic (fp16 lora)", "automatic fp16 lora"},
@@ -98,17 +95,30 @@ def _coerce_dimension(
     *,
     field_name: str,
     applied_defaults: list[str],
+    profile_entry: ModelFamilyRegistryEntry,
 ) -> int:
     if value is None:
         applied_defaults.append(field_name)
         value = default_value
 
     normalized = _coerce_int(value, field_name)
-    if normalized < _MIN_DIMENSION or normalized > _MAX_DIMENSION:
-        raise ValueError(f"{field_name} must be between {_MIN_DIMENSION} and {_MAX_DIMENSION}.")
-    if normalized % _DIMENSION_STEP != 0:
-        raise ValueError(f"{field_name} must be divisible by {_DIMENSION_STEP}.")
+    maximum = profile_entry.max_dimension
+    if normalized < _MIN_DIMENSION or normalized > maximum:
+        raise ValueError(
+            f"{field_name} must be between {_MIN_DIMENSION} and {maximum} for {profile_entry.title}, not {normalized}."
+        )
+    if normalized % profile_entry.dimension_step != 0:
+        raise ValueError(f"{field_name} must be divisible by {profile_entry.dimension_step}.")
     return normalized
+
+
+def _require_area_within_limit(width: int, height: int, profile_entry: ModelFamilyRegistryEntry) -> None:
+    limit = profile_entry.max_area_megapixels
+    if limit and width * height > limit * 1024 * 1024:
+        raise ValueError(
+            f"width x height is {width * height / (1024 * 1024):.2f} MP; "
+            f"{profile_entry.title} allows at most {limit:g} MP."
+        )
 
 
 def _coerce_steps(value: int | None, default_value: int, applied_defaults: list[str]) -> int:
@@ -371,13 +381,16 @@ def normalize_txt2img_request(payload: dict[str, object]) -> NormalizedTxt2ImgRe
         profile.default_width,
         field_name="width",
         applied_defaults=applied_defaults,
+        profile_entry=profile_entry,
     )
     height = _coerce_dimension(
         request.height,
         profile.default_height,
         field_name="height",
         applied_defaults=applied_defaults,
+        profile_entry=profile_entry,
     )
+    _require_area_within_limit(width, height, profile_entry)
     if profile.id in MOSS_IMAGE_PROFILE_IDS and (width % 16 or height % 16):
         raise ValueError('MOSS width and height must be divisible by 16.')
     cfg_scale = _coerce_cfg_scale(
@@ -412,7 +425,7 @@ def normalize_txt2img_request(payload: dict[str, object]) -> NormalizedTxt2ImgRe
         applied_defaults,
         field_name="edit_megapixels",
         minimum=_MIN_EDIT_MEGAPIXELS,
-        maximum=_MAX_EDIT_MEGAPIXELS,
+        maximum=profile_entry.max_edit_megapixels,
     )
 
     sampler_input = normalize_option_label(request.sampler_name, "sampler_name")

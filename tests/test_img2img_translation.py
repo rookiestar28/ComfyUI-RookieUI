@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import dataclasses
 import unittest
 from pathlib import Path
 from unittest import mock
 
 from rookieui.api import routes
+from rookieui.contracts.model_family_registry import get_model_family_registry_entry
 from rookieui.contracts.models import ModelInventorySnapshot
 from rookieui.services.img2img import normalize_img2img_request
 from rookieui.services.workflow_translation import translate_img2img_request
@@ -168,6 +170,25 @@ class Img2ImgTranslationTests(unittest.TestCase):
                         "sampler_name": "not a sampler",
                     }
                 )
+    def test_img2img_uses_the_size_and_edit_megapixel_limits_of_the_profile(self) -> None:
+        roomy = dataclasses.replace(
+            get_model_family_registry_entry("sd15"),
+            max_dimension=6272,
+            dimension_step=32,
+            max_area_megapixels=20.0,
+            default_edit_megapixels=4.0,
+            max_edit_megapixels=20.0,
+        )
+        base = {"prompt": "city skyline", "profile": "sd15", "image_asset": "input-image"}
+        with mock.patch("rookieui.services.img2img.get_model_family_registry_entry", return_value=roomy):
+            request = normalize_img2img_request({**base, "width": 2720, "height": 1536, "edit_megapixels": 16.0})
+            with self.assertRaisesRegex(ValueError, r"width must be between 64 and 6272 for .*, not 6304"):
+                normalize_img2img_request({**base, "width": 6304})
+            with self.assertRaisesRegex(ValueError, r"edit_megapixels must be between 0\.25 and 20\.0"):
+                normalize_img2img_request({**base, "edit_megapixels": 20.5})
+
+        self.assertEqual((request.width, request.height, request.edit_megapixels), (2720, 1536, 16.0))
+
     def test_normalize_img2img_request_applies_hires_defaults_when_enabled(self) -> None:
         request = normalize_img2img_request(
             {
