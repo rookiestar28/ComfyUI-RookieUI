@@ -25,6 +25,8 @@ import {
   preventSummaryToggleOnCheckbox,
   syncBoundControls,
   syncEffectiveControls,
+  applySizeLimits,
+  fitSizeToProfile,
   rookieUIDebugWarn,
   readImg2ImgReferencePayload,
   createTxt2ImgTabDefinition,
@@ -573,6 +575,7 @@ function syncFamilyAwareAdvancedParameterFields(profileLookup, profileId, contro
     Boolean(profile?.edit_megapixels_visible),
   );
   syncEffectiveControls(profile, controls);
+  applySizeLimits(profile, controls);
 }
 
 function readOptionalNumericControl(input) {
@@ -1181,6 +1184,7 @@ function buildPaneModuleContext() {
     findPresetIdForProfile,
     setElementValue,
     syncBoundControls,
+    fitSizeToProfile,
     applyPayloadToElements,
     applyCrossPanePayload,
     resolveActiveClientId,

@@ -56,6 +56,25 @@ describe("RGBA original-output transfer", () => {
     }
   });
 
+  test("a preview too large to send is refused with its size and the limit", async () => {
+    const bytes = new Uint8Array(17 * 1024 * 1024);
+    const subject = makeSubject(vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      blob: async () => new Blob([bytes], { type: "image/png" }),
+    })));
+    const registry = { img2img: { applyPayload: vi.fn() } };
+    const refusal = "This picture is 17.0 MiB; one sent between tabs may be at most 16 MiB.";
+
+    await subject.helpers.transferPreviewToImg2Img(registry, subject.runtimeState, subject.statusNode, subject.previewBox);
+    expect(subject.statusNode.textContent).toBe(refusal);
+    subject.statusNode.textContent = "";
+    await subject.helpers.transferPreviewToPngInfo(registry, subject.runtimeState, subject.statusNode, subject.previewBox);
+
+    expect(subject.statusNode.textContent).toBe(refusal);
+    expect(subject.applyCrossPanePayload).not.toHaveBeenCalled();
+  });
+
   test("alpha-safe edit transfer refuses a failed original fetch instead of claiming a fallback succeeded", async () => {
     const subject = makeSubject(vi.fn(async () => { throw new Error("synthetic fetch failure"); }));
     const registry = { img2img: { applyPayload: vi.fn() } };

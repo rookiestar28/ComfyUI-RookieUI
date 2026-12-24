@@ -583,6 +583,18 @@ function readBlobAsDataUrl(blob) {
   });
 }
 
+// The backend's upload limit for a picture. Sending a larger one would fail later and say less.
+const MAX_TRANSFER_BYTES = 16 * 1024 * 1024;
+
+function describeOversizedImage(imageDataUrl) {
+  const encoded = String(imageDataUrl ?? "").split(",", 2)[1] ?? "";
+  const padding = encoded.endsWith("==") ? 2 : encoded.endsWith("=") ? 1 : 0;
+  const bytes = Math.floor((encoded.length * 3) / 4) - padding;
+  if (bytes <= MAX_TRANSFER_BYTES) return "";
+  const mebibytes = (bytes / (1024 * 1024)).toFixed(1);
+  return `This picture is ${mebibytes} MiB; one sent between tabs may be at most ${MAX_TRANSFER_BYTES / (1024 * 1024)} MiB.`;
+}
+
 async function resolvePreviewUrlAsDataUrl(previewUrl) {
   if (!previewUrl) {
     return "";
@@ -718,6 +730,11 @@ export function createGenerationRuntimeHelpers({
       }
       return;
     }
+    const tooLarge = describeOversizedImage(imageDataUrl);
+    if (tooLarge) {
+      if (statusNode) statusNode.textContent = tooLarge;
+      return;
+    }
     if (imageDataUrl) {
       const metadataResult = await inspectPreviewMetadataPayload(imageDataUrl, inspectPngInfoRequest);
       if (isMossImageProfile(metadataResult.payload.profile)) {
@@ -803,6 +820,11 @@ export function createGenerationRuntimeHelpers({
         statusNode.textContent = "Preview image data is unavailable.";
       }
       activateShellTab(formRegistry, targetKey, statusNode, "Preview image data is unavailable.");
+      return false;
+    }
+    const tooLarge = describeOversizedImage(payload.imageDataUrl);
+    if (tooLarge) {
+      if (statusNode) statusNode.textContent = tooLarge;
       return false;
     }
     let applied = applyCrossPanePayload(

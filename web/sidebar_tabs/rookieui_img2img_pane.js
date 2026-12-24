@@ -64,6 +64,7 @@ export function buildImg2ImgPane(parent, bootstrapState, formRegistry, context) 
     appendTextElement,
     populateList,
     applyPayloadToElements,
+    fitSizeToProfile,
     applyCrossPanePayload,
     createList,
     appendPromptToken,
@@ -554,6 +555,7 @@ export function buildImg2ImgPane(parent, bootstrapState, formRegistry, context) 
     promptEnhancementInput: elements.promptEnhancementEnabled,
     editMegapixelsField: null,
     editMegapixelsInput: elements.editMegapixels,
+    sizeInputs: [elements.width, elements.widthSlider, elements.height, elements.heightSlider],
   };
   const modeAwareFieldControls = {
     widthField: null,
@@ -2404,6 +2406,11 @@ export function buildImg2ImgPane(parent, bootstrapState, formRegistry, context) 
         Number(elements.maxDirectReferences.value ?? 0) || 0,
       );
       features.sync();
+      // A restored or transferred size can pass what this model takes; a preset's own size never does.
+      // CRITICAL: fit before capture(). The state lock puts its snapshot back when the page is opened, so a size
+      // fitted after the capture is undone there, after it was announced, and Generate is refused.
+      const sizeNote = fitSizeToProfile(profileLookup.get(elements.profileState.value), elements.width, elements.height);
+      if (sizeNote) statusNode.textContent = sizeNote;
       img2imgStateLock.capture();
     },
     maskCanvas: {

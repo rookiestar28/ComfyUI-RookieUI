@@ -71,6 +71,8 @@ export const {
   readImg2ImgReferencePayload,
   syncBoundControls,
   syncEffectiveControls,
+  applySizeLimits,
+  fitSizeToProfile,
 } = utilsModule;
 
 export const { rookieUIDebugWarn } = debugModule;

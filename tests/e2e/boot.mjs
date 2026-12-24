@@ -15,6 +15,10 @@ const rejectRookieModels = params.get("rejectRookieModels") === "1";
 const runtimeEventScenario = params.get("runtimeEventScenario") === "1";
 const txt2imgLostResponse = params.get("txt2imgLostResponse") === "1";
 const qwen21MissingNode = params.get("qwen21MissingNode") === "1";
+// No shipped family states larger sizes yet; this stands in for one.
+const roomySizes = params.get("roomySizes") === "1";
+// The size PNG Info reads from a picture, as WIDTHxHEIGHT, where a test needs one a model cannot take.
+const importSize = (params.get("importSize") ?? "").split("x").map(Number);
 const qwen21EditImport = params.get("qwen21EditImport") || "";
 const earlyTerminalScenario = params.get("earlyTerminalScenario") === "1";
 const requestedImg2ImgDelayMs = Number(params.get("img2imgDelayMs") ?? 0);
@@ -157,6 +161,7 @@ const E2E_MODEL_FAMILY_ENTRIES = DEFAULT_MODEL_FAMILY_REGISTRY_ENTRIES.map((entr
   vae_name: E2E_SELECTOR_DEFAULTS_BY_ID[entry.id]?.vae_name ?? "Automatic",
   text_encoder_name: E2E_SELECTOR_DEFAULTS_BY_ID[entry.id]?.text_encoder_name ?? "Automatic",
   template_lora_name: E2E_SELECTOR_DEFAULTS_BY_ID[entry.id]?.template_lora_name ?? "",
+  ...(roomySizes && entry.id === "sdxl" ? { max_dimension: 4096, dimension_step: 32 } : {}),
 }));
 
 const E2E_PARITY_PROFILES = E2E_MODEL_FAMILY_ENTRIES.map((entry) => ({
@@ -492,8 +497,8 @@ async function handleE2EFetch(url, options = {}) {
           steps: 31,
           cfg_scale: 6.5,
           seed: 987654,
-          width: 768,
-          height: 768,
+          width: importSize[0] || 768,
+          height: importSize[1] || 768,
           sampler_name: "euler_ancestral",
           scheduler_name: "normal",
           checkpoint_name: "realvisxl.safetensors",

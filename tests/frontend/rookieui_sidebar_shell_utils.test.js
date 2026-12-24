@@ -1,6 +1,11 @@
 import { describe, expect, test } from "vitest";
 
-import { buildProfileLookup, syncEffectiveControls } from "../../web/rookieui_sidebar_shell_utils.js";
+import {
+  applySizeLimits,
+  buildProfileLookup,
+  fitSizeToProfile,
+  syncEffectiveControls,
+} from "../../web/rookieui_sidebar_shell_utils.js";
 
 describe("sidebar shell profile lookup", () => {
   test("preserves the bounded Ideogram mode contract while merging family metadata", () => {
@@ -50,6 +55,49 @@ describe("sidebar shell profile lookup", () => {
       default_template_lora_trigger_word: "muted minimalist sketch style",
       template_lora_trigger_visible: true,
     });
+  });
+});
+
+describe("size limits of a model", () => {
+  const roomy = { title: "Roomy", max_dimension: 6272, dimension_step: 32, max_area_megapixels: 20, max_edit_megapixels: 20 };
+  const size = (value) => ({ value: String(value) });
+
+  test("gives the size controls the model's limits and copies the values again", () => {
+    const copied = [];
+    const sizeInputs = ["width", "widthSlider"].map((name) => ({ __syncBinding: () => copied.push(name) }));
+    const editMegapixelsInput = {};
+
+    applySizeLimits(roomy, { sizeInputs, editMegapixelsInput });
+
+    expect(sizeInputs.map((input) => [input.max, input.step])).toEqual([["6272", "32"], ["6272", "32"]]);
+    expect(editMegapixelsInput.max).toBe("20");
+    expect(copied).toEqual(["width", "widthSlider"]);
+  });
+
+  test("leaves a size the model takes", () => {
+    const [width, height] = [size(2720), size(1536)];
+
+    expect(fitSizeToProfile(roomy, width, height)).toBe("");
+    expect([width.value, height.value]).toEqual(["2720", "1536"]);
+  });
+
+  test("scales a size the model refuses, both sides by one factor, and says so", () => {
+    const [width, height] = [size(4096), size(2304)];
+
+    const note = fitSizeToProfile({ title: "Plain" }, width, height);
+
+    expect([width.value, height.value]).toEqual(["2048", "1152"]);
+    expect(note).toBe("Size set to 2048 x 1152: Plain allows up to 2048 a side, in steps of 8.");
+  });
+
+  test("keeps within the model's area as well as its sides", () => {
+    const [width, height] = [size(6272), size(6272)];
+
+    const note = fitSizeToProfile(roomy, width, height);
+
+    expect([width.value, height.value]).toEqual(["4576", "4576"]);
+    expect(Number(width.value) * Number(height.value)).toBeLessThanOrEqual(20 * 1024 * 1024);
+    expect(note).toContain("20 MP");
   });
 });
 

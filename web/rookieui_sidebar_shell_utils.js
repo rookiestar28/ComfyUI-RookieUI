@@ -89,6 +89,43 @@ export function buildProfileLookup(capabilities) {
   return lookup;
 }
 
+const sizeLimits = (profile) => ({
+  maximum: Number(profile?.max_dimension) || 2048,
+  step: Number(profile?.dimension_step) || 8,
+  areaMegapixels: Number(profile?.max_area_megapixels) || 0,
+});
+
+export function applySizeLimits(profile, { sizeInputs = [], editMegapixelsInput = null } = {}) {
+  const { maximum, step } = sizeLimits(profile);
+  sizeInputs.forEach((input) => {
+    if (!input) return;
+    input.max = String(maximum);
+    input.step = String(step);
+  });
+  if (editMegapixelsInput) editMegapixelsInput.max = String(Number(profile?.max_edit_megapixels) || 8);
+  // IMPORTANT: a range input clamps to the limit it had when a value was written; copy the number fields again.
+  sizeInputs.forEach((input) => input?.__syncBinding?.());
+}
+
+// For a size that came from somewhere else (a restore, a transfer): the model's own preset size needs no fitting.
+export function fitSizeToProfile(profile, widthInput, heightInput) {
+  const width = Number(widthInput?.value);
+  const height = Number(heightInput?.value);
+  if (!profile || !(width > 0) || !(height > 0)) return "";
+  const { maximum, step, areaMegapixels } = sizeLimits(profile);
+  const area = areaMegapixels * 1024 * 1024;
+  const scale = Math.min(1, maximum / Math.max(width, height), area ? Math.sqrt(area / (width * height)) : 1);
+  const fit = (side) => Math.max(64, Math.min(maximum, Math.floor((side * scale) / step + 1e-9) * step));
+  const [fittedWidth, fittedHeight] = [fit(width), fit(height)];
+  if (fittedWidth === width && fittedHeight === height) return "";
+  widthInput.value = String(fittedWidth);
+  heightInput.value = String(fittedHeight);
+  widthInput.__syncBinding?.();
+  heightInput.__syncBinding?.();
+  const areaNote = areaMegapixels ? `, ${areaMegapixels} MP` : "";
+  return `Size set to ${fittedWidth} x ${fittedHeight}: ${profile.title} allows up to ${maximum} a side${areaNote}, in steps of ${step}.`;
+}
+
 export function syncEffectiveControls(profile, controls) {
   const syncControl = (fieldNode, inputNode, mode, supportedMode, companionNode = null, keepsValue = false) => {
     if (!fieldNode || !inputNode) return;

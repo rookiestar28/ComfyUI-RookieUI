@@ -53,6 +53,7 @@ export function buildTxt2ImgPane(parent, bootstrapState, formRegistry, context) 
     bindSliderPair,
     installPaneStateLock,
     applyPayloadToElements,
+    fitSizeToProfile,
     findPresetIdForProfile,
     setElementValue,
     syncBoundControls,
@@ -330,6 +331,7 @@ export function buildTxt2ImgPane(parent, bootstrapState, formRegistry, context) 
     fluxGuidanceInput: elements.fluxGuidance,
     promptEnhancementField: null,
     promptEnhancementInput: elements.promptEnhancementEnabled,
+    sizeInputs: [elements.width, elements.widthSlider, elements.height, elements.heightSlider],
   };
   const templateLoraControls = {
     field: null,
@@ -1019,6 +1021,11 @@ export function buildTxt2ImgPane(parent, bootstrapState, formRegistry, context) 
       mossController.sync({ payload });
       features.sync();
       syncBoundControls(Object.values(elements));
+      // A restored or transferred size can pass what this model takes; a preset's own size never does.
+      // CRITICAL: fit before capture(). The state lock puts its snapshot back when the page is opened, so a size
+      // fitted after the capture is undone there, after it was announced, and Generate is refused.
+      const sizeNote = fitSizeToProfile(profileLookup.get(elements.profileState.value), elements.width, elements.height);
+      if (sizeNote) statusNode.textContent = sizeNote;
       txt2imgStateLock.capture();
     },
   };

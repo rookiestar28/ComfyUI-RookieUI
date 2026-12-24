@@ -75,3 +75,58 @@ test("does not send a hidden Negative Prompt or Schedule Type from Img2Img, and 
   await page.locator("#rookieui-img2img-preset").selectOption("sd15");
   await expect(page.locator("#rookieui-img2img-negative-prompt")).toHaveValue("synthetic negative");
 });
+
+test("gives the size controls the limits of the chosen model", async ({ page }) => {
+  await page.goto("test-harness.html?roomySizes=1");
+  await expect(page.locator("#rookieui-shell-title")).toHaveText("RookieUI");
+  await page.locator("#rookieui-preset").selectOption("sdxl");
+  await expect(page.locator("#rookieui-width-slider")).toHaveAttribute("max", "4096");
+  await expect(page.locator("#rookieui-width")).toHaveAttribute("step", "32");
+  await page.locator("#rookieui-width").fill("2720");
+  await expect(page.locator("#rookieui-width-slider")).toHaveValue("2720");
+  expect((await generate(page)).width).toBe(2720);
+
+  await page.locator("#rookieui-preset").selectOption("sd15");
+  await expect(page.locator("#rookieui-width-slider")).toHaveAttribute("max", "2048");
+  await expect(page.locator("#rookieui-width")).toHaveValue("512");
+});
+
+// A page that was not open when the values arrived puts its saved state back when it opens.
+async function expectFittedSize(page, prefix) {
+  await expect(page.locator(`#rookieui-${prefix}width`)).toHaveValue("2048");
+  await expect(page.locator(`#rookieui-${prefix}height`)).toHaveValue("1152");
+  await expect(page.locator(`#rookieui-${prefix}width-slider`)).toHaveValue("2048");
+  await expect(page.locator(`#rookieui-${prefix}height-slider`)).toHaveValue("1152");
+}
+
+test("keeps a fitted size when Txt2Img is opened after a PNG Info restore", async ({ page }) => {
+  await page.goto("test-harness.html?importSize=4096x2304");
+  await expect(page.locator("#rookieui-shell-title")).toHaveText("RookieUI");
+  await page.locator("#rookieui-tab-pnginfo").click();
+  await page.setInputFiles("#rookieui-pnginfo-image-file", {
+    name: "pnginfo.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO7ZrY4AAAAASUVORK5CYII=",
+      "base64",
+    ),
+  });
+  await expect(page.locator("#rookieui-pnginfo-status")).toContainText("Ready to apply txt2img fields");
+  await page.locator("#rookieui-pnginfo-apply-txt2img").click();
+  await expect(page.locator("#rookieui-pnginfo-status")).toContainText("Applied txt2img fields");
+  await page.locator("#rookieui-tab-txt2img").click();
+
+  await expectFittedSize(page, "");
+});
+
+test("keeps a fitted size when Img2Img opens with a picture sent to it", async ({ page }) => {
+  await page.goto("test-harness.html?importSize=4096x2304");
+  await expect(page.locator("#rookieui-shell-title")).toHaveText("RookieUI");
+  await generate(page);
+  await page.locator("#rookieui-txt2img-action-target").selectOption("img2img");
+  await page.locator("#rookieui-txt2img-apply-action-target").click();
+  await expect(page.locator("#rookieui-pane-img2img")).toBeVisible();
+
+  await expectFittedSize(page, "img2img-");
+  await expect(page.locator("#rookieui-img2img-status")).toContainText("Size set to 2048 x 1152");
+});
